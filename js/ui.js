@@ -57,8 +57,10 @@ window.ARK = window.ARK || {};
     isTouchUI = !!enabled;
     const hud = el('hud');
     const tc = el('touch-controls');
+    const pm = el('pause-modal');
     if (hud) hud.classList.toggle('touch-mode', isTouchUI);
     if (tc) tc.classList.toggle('hidden', !isTouchUI);
+    if (pm) pm.classList.toggle('touch-mode', isTouchUI);
     applyTouchCtrlMode(touchCtrlMode, false);
     checkOrientationGuard();
   }
@@ -451,7 +453,19 @@ window.ARK = window.ARK || {};
     el('btn-mouse-toggle').textContent = snap.mouseFollow ? '鼠标跟随' : '键盘 WASD';
   }
 
+  function getEvoHintForRelic(relicId, snap) {
+    const evos = Object.values(D.EVOLUTIONS || {});
+    const match = evos.find((ev) => ev.relicId === relicId);
+    if (!match) return '';
+    const sup = D.SUPPORTS[match.supportId];
+    if (!sup) return '';
+    const owned = snap && snap.supports && snap.supports.find((s) => s.id === match.supportId);
+    const label = owned ? `可觉醒【${sup.name}】` : `搭配【${sup.name}】精二可觉醒`;
+    return `<div class="evo-hint-badge">★ ${label}</div>`;
+  }
+
   function renderLevelCards(choices) {
+    const snap = Engine.getHudSnapshot();
     const grid = el('levelup-grid');
     grid.innerHTML = '';
     choices.forEach((c) => {
@@ -472,7 +486,8 @@ window.ARK = window.ARK || {};
         for (let p = 1; p <= 5; p++) pips += `<i class="${p <= c.nextLv ? 'on' : ''} ${p === 5 && c.nextLv === 5 ? 'e2' : ''}"></i>`;
         pipsHtml = `<div class="lv-pips">${pips}</div>`;
         if (sd && sd.evoRelic && D.RELICS[sd.evoRelic]) {
-          hintHtml = `<div class="draft-evo-hint">模组：精二 +【${D.RELICS[sd.evoRelic].name}】+ 宝箱 → ${sd.evoName}</div>`;
+          const hasRel = snap && snap.relics && snap.relics.indexOf(sd.evoRelic) !== -1;
+          hintHtml = `<div class="evo-hint-badge">★ ${hasRel ? '已持有' : '模组：'}【${D.RELICS[sd.evoRelic].name}】→ ${sd.evoName}</div>`;
         }
       } else if (c.kind === 'relic') {
         const rd = D.RELICS[c.id];
@@ -480,6 +495,7 @@ window.ARK = window.ARK || {};
         iconFallback = rd ? rd.icon : '藏';
         const rar = (rd && rd.rarity) || 'R';
         badgeHtml = `<span class="rarity-tag tag-${rar.toLowerCase()}">${rar}</span>`;
+        hintHtml = getEvoHintForRelic(c.id, snap);
       } else {
         iconSrc = Assets.getSrc('supply_medkit');
         badgeHtml = `<span class="rarity-tag tag-n">补给</span>`;
@@ -569,6 +585,7 @@ window.ARK = window.ARK || {};
             </div>
           </div>
           <div class="draft-desc">${r.desc}</div>
+          ${getEvoHintForRelic(r.id, snap)}
           <div class="draft-price-pill ${canBuy ? '' : 'dim'}">${isSold ? '已购入' : `◆ ${r.price} 源石锭`}</div>
         `;
         card.onclick = () => {
@@ -652,6 +669,24 @@ window.ARK = window.ARK || {};
       <div class="res-stat"><div class="val">Lv.${res.level}</div><div class="lbl">最终等级</div></div>
       <div class="res-stat"><div class="val">${res.ingots}</div><div class="lbl">剩余源石锭</div></div>
     `;
+    const dpsEl = el('res-dps-chart');
+    if (dpsEl) {
+      const stats = (res.dmgStats || []).slice(0, 7);
+      if (stats.length === 0) {
+        dpsEl.classList.add('hidden');
+      } else {
+        dpsEl.classList.remove('hidden');
+        const maxDmg = stats[0].dmg || 1;
+        const fmtNum = (n) => (n >= 10000 ? `${(n / 10000).toFixed(1)}w` : String(n));
+        dpsEl.innerHTML = `<div class="dps-title mono">DAMAGE REPORT // 干员输出占比</div>` + stats.map((st, idx) => `
+          <div class="dps-row">
+            <div class="dps-name">${idx === 0 ? '<span class="dps-mvp mono">MVP</span>' : ''}<span>${st.name}</span></div>
+            <div class="dps-bar-track"><div class="dps-bar-fill" style="width:${Math.max(2, Math.round((st.dmg / maxDmg) * 100))}%;background:${idx === 0 ? '#c89b3c' : st.color}"></div></div>
+            <div class="dps-val mono">${fmtNum(st.dmg)} (${st.pct}%)</div>
+          </div>
+        `).join('');
+      }
+    }
     el('res-loadout').innerHTML = res.relics
       .map((rid) => {
         const r = D.RELICS[rid];
@@ -931,6 +966,28 @@ window.ARK = window.ARK || {};
     const m = Audio.toggleMute();
     el('btn-mute').textContent = m ? '🔇 已静音' : '🔊 已开启';
   };
+  const bgmSlider = el('slider-bgm');
+  const sfxSlider = el('slider-sfx');
+  if (bgmSlider && Audio.getBgmVolume) {
+    const initBgm = Math.round(Audio.getBgmVolume() * 100);
+    bgmSlider.value = String(initBgm);
+    el('lbl-bgm-vol').textContent = `${initBgm}%`;
+    bgmSlider.oninput = () => {
+      const v = Number(bgmSlider.value);
+      el('lbl-bgm-vol').textContent = `${v}%`;
+      Audio.setBgmVolume(v / 100);
+    };
+  }
+  if (sfxSlider && Audio.getSfxVolume) {
+    const initSfx = Math.round(Audio.getSfxVolume() * 100);
+    sfxSlider.value = String(initSfx);
+    el('lbl-sfx-vol').textContent = `${initSfx}%`;
+    sfxSlider.oninput = () => {
+      const v = Number(sfxSlider.value);
+      el('lbl-sfx-vol').textContent = `${v}%`;
+      Audio.setSfxVolume(v / 100);
+    };
+  }
   el('btn-settings').onclick = togglePause;
   el('btn-resume').onclick = togglePause;
   el('btn-restart-pause').onclick = returnHome;

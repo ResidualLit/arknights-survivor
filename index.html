@@ -322,10 +322,30 @@
       <div class="settings-list">
         <div class="setting-row">
           <div class="setting-meta">
-            <div class="setting-label">战斗音效</div>
-            <div class="setting-sub">切换攻击、受击、升级与警报音效</div>
+            <div class="setting-label">全局静音</div>
+            <div class="setting-sub">一键开关所有战斗音效与背景音乐</div>
           </div>
           <button id="btn-mute" class="btn btn-outline btn-sm setting-action" type="button">🔊 已开启</button>
+        </div>
+        <div class="setting-row">
+          <div class="setting-meta">
+            <div class="setting-label">背景音乐音量</div>
+            <div class="setting-sub">工业电子氛围循环 · Boss 战自动提速</div>
+          </div>
+          <div class="setting-slider-wrap">
+            <input id="slider-bgm" class="setting-slider" type="range" min="0" max="100" value="45" />
+            <span id="lbl-bgm-vol" class="setting-vol mono">45%</span>
+          </div>
+        </div>
+        <div class="setting-row">
+          <div class="setting-meta">
+            <div class="setting-label">音效音量</div>
+            <div class="setting-sub">攻击、受击、拾取、技能与警报音量</div>
+          </div>
+          <div class="setting-slider-wrap">
+            <input id="slider-sfx" class="setting-slider" type="range" min="0" max="100" value="80" />
+            <span id="lbl-sfx-vol" class="setting-vol mono">80%</span>
+          </div>
         </div>
         <div class="setting-row">
           <div class="setting-meta">
@@ -334,14 +354,14 @@
           </div>
           <button id="btn-fullscreen-hud" class="btn btn-outline btn-sm setting-action" type="button">⛶ 切换全屏</button>
         </div>
-        <div class="setting-row">
+        <div class="setting-row setting-touch-only">
           <div class="setting-meta">
             <div class="setting-label">触屏操控模式</div>
             <div class="setting-sub">十字键最稳，可按需切回指向或摇杆</div>
           </div>
           <button id="btn-touch-ctrl" class="btn btn-outline btn-sm setting-action" type="button">八向十字键</button>
         </div>
-        <div class="setting-row">
+        <div class="setting-row setting-desk-only">
           <div class="setting-meta">
             <div class="setting-label">电脑移动方式</div>
             <div class="setting-sub">快捷键 M · 键盘方向或鼠标跟随</div>
@@ -460,6 +480,7 @@
       <p id="res-desc" class="enc-text"></p>
       <div id="res-orundum" class="res-orundum mono">+0 合成玉</div>
       <div id="res-stats" class="result-stats"></div>
+      <div id="res-dps-chart" class="res-dps-chart"></div>
       <div id="res-loadout" class="result-loadout"></div>
       <div class="modal-actions-row">
         <button id="btn-result-endless" class="btn btn-danger hidden">进入无尽模式</button>

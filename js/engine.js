@@ -567,13 +567,18 @@ window.ARK.Engine = (function () {
 
       spawnTimer: 0.5,
       eliteTimer: 26,
-      hudTimer: 0
+      hudTimer: 0,
+      hitstop: 0,
+      dmgBySource: {},
+      waveEventTimer: 115,
+      waveEventIdx: 0
     };
 
     seedInitialHazards();
     seedWorldPOIs();
     seedInitialProps();
     seedAmbients();
+    window.ARK.Audio.startBgm('battle');
     if (uiCallbacks.onHudUpdate) uiCallbacks.onHudUpdate(getHudSnapshot());
     lastTs = performance.now();
     if (rafId) cancelAnimationFrame(rafId);
@@ -595,6 +600,7 @@ window.ARK.Engine = (function () {
 
   function stopRun() {
     resetTouchJoy();
+    window.ARK.Audio.stopBgm();
     if (state) state.running = false;
     if (rafId) {
       cancelAnimationFrame(rafId);
@@ -950,6 +956,7 @@ window.ARK.Engine = (function () {
       spawnDmgNum(p.x, p.y - 26, `-${cost} 郁`, '#c084fc', false);
     }
     state.shake = Math.max(state.shake, 11);
+    state.hitstop = Math.max(state.hitstop || 0, 0.055);
     window.ARK.Audio.skill();
     if (uiCallbacks.onSkillCutin) uiCallbacks.onSkillCutin(state.leadDef);
     spawnBurst(p.x, p.y, state.leadDef.color, 28, 280);
@@ -983,6 +990,24 @@ window.ARK.Engine = (function () {
       if (d2 < bestD2) best = state.boss;
     }
     return best;
+  }
+
+  let currentDmgSource = 'lead';
+
+  function withDmgSource(src, fn) {
+    const prevSrc = currentDmgSource;
+    const startIdx = state ? state.playerProjs.length : 0;
+    currentDmgSource = src;
+    try {
+      fn();
+    } finally {
+      if (state) {
+        for (let pi = startIdx; pi < state.playerProjs.length; pi++) {
+          if (!state.playerProjs[pi].src) state.playerProjs[pi].src = src;
+        }
+      }
+      currentDmgSource = prevSrc;
+    }
   }
 
   function dealDamage(target, rawDmg, dmgType, opts) {
@@ -1024,6 +1049,10 @@ window.ARK.Engine = (function () {
     dmg = Math.max(1, Math.round(dmg));
     target.hp -= dmg;
     target.flash = 0.7;
+    if (state && state.dmgBySource) {
+      const srcKey = (opts && opts.src) || currentDmgSource || 'lead';
+      state.dmgBySource[srcKey] = (state.dmgBySource[srcKey] || 0) + dmg;
+    }
 
     if (opts && opts.slow) {
       target.slowTimer = Math.max(target.slowTimer || 0, opts.slow);
@@ -1232,12 +1261,14 @@ window.ARK.Engine = (function () {
     window.ARK.Audio.clear();
     spawnBurst(boss.x, boss.y, boss.color, 52, 340);
     state.shake = 18;
+    state.hitstop = Math.max(state.hitstop || 0, 0.07);
     const def = window.ARK.DATA.BOSSES[boss.id];
 
     if (state.endless) {
       state.boss = null;
       state.ingots += 30;
       healPlayer(Math.round(state.player.maxHp * 0.3));
+      window.ARK.Audio.setBgmMode('battle');
       addToast(`无尽头目【${boss.name}】击破！+30 源石锭`, '#facc15');
       return;
     }
@@ -1246,6 +1277,25 @@ window.ARK.Engine = (function () {
     if (state.challengeMode) title += ' [突袭]';
     if (state.robbedKannott) title += ' · 「行商噩梦」';
     endRun(true, 'OPERATION CLEAR', title, def.endingDesc, boss.id);
+  }
+
+  function buildDmgStats() {
+    if (!state || !state.dmgBySource) return [];
+    const D = window.ARK.DATA;
+    const entries = Object.keys(state.dmgBySource).map((id) => {
+      const dmg = state.dmgBySource[id] || 0;
+      if (id === 'lead') {
+        return { id: state.leadId, name: state.leadDef.name, color: state.leadDef.color, dmg, isLead: true };
+      }
+      if (id === 'relic') {
+        return { id: 'relic', name: '战术藏品', color: '#c89b3c', dmg, isLead: false };
+      }
+      const sd = D.SUPPORTS[id];
+      return { id, name: sd ? sd.name : id, color: sd ? sd.color : '#9ab3c2', dmg, isLead: false };
+    }).filter((e) => e.dmg > 0);
+    entries.sort((a, b) => b.dmg - a.dmg);
+    const total = entries.reduce((sum, e) => sum + e.dmg, 0) || 1;
+    return entries.map((e) => Object.assign(e, { pct: Math.round((e.dmg / total) * 100) }));
   }
 
   function calcOrundum(victory) {
@@ -1258,6 +1308,7 @@ window.ARK.Engine = (function () {
 
   function endRun(victory, banner, endingTitle, endingDesc, defeatedBossId) {
     resetTouchJoy();
+    window.ARK.Audio.stopBgm();
     state.ended = true;
     state.paused = true;
     if (!victory) window.ARK.Audio.fail();
@@ -1277,6 +1328,7 @@ window.ARK.Engine = (function () {
         level: state.level,
         relics: state.relics.slice(),
         supports: Object.keys(state.supports).map((id) => ({ id, level: state.supports[id].level })),
+        dmgStats: buildDmgStats(),
         robbedKannott: state.robbedKannott,
         challengeMode: state.challengeMode,
         endless: state.endless,
@@ -1344,6 +1396,7 @@ window.ARK.Engine = (function () {
   }
 
   function spawnBoss() {
+    window.ARK.Audio.setBgmMode('boss');
     const def = getActiveBossDef();
     const p = state.player;
     const a = -Math.PI / 2;
@@ -1427,7 +1480,11 @@ window.ARK.Engine = (function () {
 
     try {
       if (!state.paused && !state.ended && !hasBlockingModalOpen()) {
-        update(dt);
+        if (state.hitstop > 0) {
+          state.hitstop = Math.max(0, state.hitstop - dt);
+        } else {
+          update(dt);
+        }
       }
       render();
     } catch (err) {
@@ -1476,9 +1533,11 @@ window.ARK.Engine = (function () {
         state.lightningTimer = 4.0;
         const pool = state.boss && state.boss.hp > 0 ? state.enemies.concat([state.boss]) : state.enemies;
         if (pool.length > 0) {
-          pool.slice().sort(() => Math.random() - 0.5).slice(0, 3).forEach((t) => {
-            state.beams.push({ x1: t.x, y1: t.y - 260, x2: t.x, y2: t.y, color: '#60a5fa', style: 'lightning', life: 0.25, maxLife: 0.25 });
-            dealDamage(t, 78, 'arts', { stun: 0.45 });
+          withDmgSource('relic', () => {
+            pool.slice().sort(() => Math.random() - 0.5).slice(0, 3).forEach((t) => {
+              state.beams.push({ x1: t.x, y1: t.y - 260, x2: t.x, y2: t.y, color: '#60a5fa', style: 'lightning', life: 0.25, maxLife: 0.25 });
+              dealDamage(t, 78, 'arts', { stun: 0.45 });
+            });
           });
         }
       }
@@ -1624,9 +1683,37 @@ window.ARK.Engine = (function () {
       p.sp = Math.min(p.spMax, p.sp + getSpRegenRate() * dt);
     }
 
-    updateLeadCombat(dt);
-    updateTurrets(dt);
+    withDmgSource('lead', () => updateLeadCombat(dt));
+    withDmgSource('lead', () => updateTurrets(dt));
     updateSupports(dt);
+
+    // Rotating tactical wave events every 115s (outside Boss fights)
+    if (!state.boss) {
+      state.waveEventTimer = (state.waveEventTimer != null ? state.waveEventTimer : 115) - dt;
+      if (state.waveEventTimer <= 0) {
+        state.waveEventTimer = 115;
+        const ev = state.waveEventIdx % 3;
+        state.waveEventIdx++;
+        if (ev === 0) {
+          const eid = state.map.enemies[0];
+          for (let k = 0; k < 10; k++) spawnEnemy(eid, false);
+          addToast('战术警报：源石虫/先遣队狂潮正在合围！', '#c89b3c');
+          window.ARK.Audio.bossWarn();
+        } else if (ev === 1) {
+          const ang = Math.random() * Math.PI * 2;
+          const dpos = clampToWorld(p.x + Math.cos(ang) * 340, p.y + Math.sin(ang) * 340, 48);
+          state.pickups.push({ type: 'chest', x: dpos.x, y: dpos.y, val: 1, life: 90 });
+          addToast('战术空投：附近出现额外精英补给箱！', '#9ab3c2');
+          window.ARK.Audio.pickup();
+        } else {
+          const eid = state.map.enemies[state.map.enemies.length - 1];
+          spawnEnemy(eid, true, 1.35);
+          spawnEnemy(eid, true, 1.35);
+          addToast('高压警戒：2 名精英敌方先遣单位已切入战场！', '#c94a44');
+          window.ARK.Audio.bossWarn();
+        }
+      }
+    }
 
     // Spawn waves (8-minute escalating curve)
     if (!state.boss) {
@@ -1989,6 +2076,7 @@ window.ARK.Engine = (function () {
     const atkMult = getAtkSpeedMult();
 
     if (state.supports.exusiai) {
+      withDmgSource('exusiai', () => {
       const sup = state.supports.exusiai;
       const lv = sup.level;
       sup.timer -= dt * atkMult;
@@ -2011,9 +2099,11 @@ window.ARK.Engine = (function () {
           }
         }
       }
+          });
     }
 
     if (state.supports.eyja) {
+      withDmgSource('eyja', () => {
       const sup = state.supports.eyja;
       const lv = sup.level;
       sup.timer -= dt;
@@ -2044,9 +2134,11 @@ window.ARK.Engine = (function () {
           }
         }
       }
+          });
     }
 
     if (state.supports.hoshiguma) {
+      withDmgSource('hoshiguma', () => {
       const sup = state.supports.hoshiguma;
       const lv = sup.level;
       const shieldCount = sup.evolved ? 6 : [2, 2, 3, 3, 4][Math.min(4, lv - 1)];
@@ -2080,9 +2172,11 @@ window.ARK.Engine = (function () {
           }
         }
       }
+          });
     }
 
     if (state.supports.saria) {
+      withDmgSource('saria', () => {
       const sup = state.supports.saria;
       const lv = sup.level;
       sup.timer -= dt;
@@ -2104,9 +2198,11 @@ window.ARK.Engine = (function () {
           }
         });
       }
+          });
     }
 
     if (state.supports.texas) {
+      withDmgSource('texas', () => {
       const sup = state.supports.texas;
       const lv = sup.level;
       sup.timer -= dt;
@@ -2135,9 +2231,11 @@ window.ARK.Engine = (function () {
         }
         state.shake = Math.max(state.shake, sup.evolved ? 8 : 5);
       }
+          });
     }
 
     if (state.supports.goldenglow) {
+      withDmgSource('goldenglow', () => {
       const sup = state.supports.goldenglow;
       const lv = sup.level;
       sup.timer -= dt;
@@ -2159,9 +2257,11 @@ window.ARK.Engine = (function () {
           });
         }
       }
+          });
     }
 
     if (state.supports.skalter) {
+      withDmgSource('skalter', () => {
       const sup = state.supports.skalter;
       const lv = sup.level;
       sup.timer -= dt;
@@ -2175,9 +2275,11 @@ window.ARK.Engine = (function () {
           damageEnemiesInRadius(p.x, p.y, 205, 46, 'true');
         }
       }
+          });
     }
 
     if (state.supports.lappland) {
+      withDmgSource('lappland', () => {
       const sup = state.supports.lappland;
       const lv = sup.level;
       sup.timer -= dt * atkMult;
@@ -2209,10 +2311,12 @@ window.ARK.Engine = (function () {
           });
         }
       }
+          });
     }
 
     // 9 NEW SUPPORT OPERATORS
     if (state.supports.mudrock) {
+      withDmgSource('mudrock', () => {
       const sup = state.supports.mudrock;
       const lv = sup.level;
       sup.timer -= dt;
@@ -2225,9 +2329,11 @@ window.ARK.Engine = (function () {
         state.zones.push({ type: 'ring', x: p.x, y: p.y, r, life: 0.4, maxLife: 0.4, color: '#a8a29e' });
         damageEnemiesInRadius(p.x, p.y, r, 24 + lv * 10, 'phys', { stun: lv >= 4 ? (lv >= 5 ? 1.6 : 0.8) : 0 });
       }
+          });
     }
 
     if (state.supports.suzuran) {
+      withDmgSource('suzuran', () => {
       const sup = state.supports.suzuran;
       const lv = sup.level;
       sup.timer -= dt;
@@ -2245,9 +2351,11 @@ window.ARK.Engine = (function () {
           }
         });
       }
+          });
     }
 
     if (state.supports.ifrit) {
+      withDmgSource('ifrit', () => {
       const sup = state.supports.ifrit;
       const lv = sup.level;
       sup.timer -= dt;
@@ -2280,9 +2388,11 @@ window.ARK.Engine = (function () {
           });
         }
       }
+          });
     }
 
     if (state.supports.kaltsit) {
+      withDmgSource('kaltsit', () => {
       const sup = state.supports.kaltsit;
       const lv = sup.level;
       if (!state.mon3tr) {
@@ -2325,9 +2435,11 @@ window.ARK.Engine = (function () {
         m3.healTimer = 5.0;
         healPlayer(10);
       }
+          });
     }
 
     if (state.supports.angelina) {
+      withDmgSource('angelina', () => {
       const sup = state.supports.angelina;
       const lv = sup.level;
       sup.timer -= dt * atkMult;
@@ -2348,9 +2460,11 @@ window.ARK.Engine = (function () {
           }
         }
       }
+          });
     }
 
     if (state.supports.mountain) {
+      withDmgSource('mountain', () => {
       const sup = state.supports.mountain;
       const lv = sup.level;
       sup.timer -= dt * atkMult;
@@ -2369,9 +2483,11 @@ window.ARK.Engine = (function () {
         }
         if (lv >= 3) healPlayer(lv >= 5 ? 3 : 2);
       }
+          });
     }
 
     if (state.supports.blaze) {
+      withDmgSource('blaze', () => {
       const sup = state.supports.blaze;
       const lv = sup.level;
       sup.timer -= dt * atkMult;
@@ -2386,9 +2502,11 @@ window.ARK.Engine = (function () {
           damageEnemiesInCone(p.x, p.y, ang, range, cone, 28 + lv * 11, 'phys', { burn: lv >= 3 });
         }
       }
+          });
     }
 
     if (state.supports.thorns) {
+      withDmgSource('thorns', () => {
       const sup = state.supports.thorns;
       const lv = sup.level;
       sup.timer -= dt * atkMult;
@@ -2411,9 +2529,11 @@ window.ARK.Engine = (function () {
           }
         }
       }
+          });
     }
 
     if (state.supports.phantom) {
+      withDmgSource('phantom', () => {
       const sup = state.supports.phantom;
       const lv = sup.level;
       sup.timer -= dt;
@@ -2432,9 +2552,11 @@ window.ARK.Engine = (function () {
           }
         }
       }
+          });
     }
 
     if (state.supports.mlynar) {
+      withDmgSource('mlynar', () => {
       const sup = state.supports.mlynar;
       const lv = sup.level;
       const maxCd = (sup.evolved ? 3.4 : [8.0, 7.2, 6.4, 5.6, 4.8][Math.min(4, lv - 1)]) * cdMult;
@@ -2459,6 +2581,7 @@ window.ARK.Engine = (function () {
         state.shake = Math.max(state.shake, sup.evolved ? 7 : 4.5);
         window.ARK.Audio.explosion();
       }
+          });
     }
   }
 
@@ -2510,11 +2633,13 @@ window.ARK.Engine = (function () {
         if (dist(pr.x, pr.y, e.x, e.y) < pr.r + e.radius) {
           if (pr.explodeR) {
             state.zones.push({ type: 'blast', x: pr.x, y: pr.y, r: pr.explodeR, life: 0.3, maxLife: 0.3, color: pr.color });
-            damageEnemiesInRadius(pr.x, pr.y, pr.explodeR, pr.dmg, pr.type, { isSkill: pr.isSkill });
+            withDmgSource(pr.src || 'lead', () => {
+              damageEnemiesInRadius(pr.x, pr.y, pr.explodeR, pr.dmg, pr.type, { isSkill: pr.isSkill });
+            });
             hit = true;
             break;
           }
-          dealDamage(e, pr.dmg, pr.type, { slow: pr.slow, isSkill: pr.isSkill, silence: pr.silence, burn: pr.burn, poison: pr.poison });
+          dealDamage(e, pr.dmg, pr.type, { slow: pr.slow, isSkill: pr.isSkill, silence: pr.silence, burn: pr.burn, poison: pr.poison, src: pr.src || 'lead' });
           if (pr.pierce > 0) {
             pr.pierce--;
             if (!pr.hitIds) pr.hitIds = [];
@@ -2708,9 +2833,35 @@ window.ARK.Engine = (function () {
 
     if (b.phase === 1 && b.hp < b.maxHp * 0.5) {
       b.phase = 2;
-      addToast(`【${b.name}】进入二阶段狂暴！`, '#ef4444');
-      state.shake = 12;
-      spawnBurst(b.x, b.y, b.color, 30, 260);
+      state.shake = 14;
+      state.hitstop = Math.max(state.hitstop || 0, 0.06);
+      window.ARK.Audio.bossWarn();
+      spawnBurst(b.x, b.y, b.color, 36, 290);
+      if (b.id === 'frostnova') {
+        addToast('【霜星 · 二阶段】“凛冬已至！”——全图冰锁降临！', '#7dd3fc');
+        for (let k = 0; k < 4; k++) {
+          const ang = (k * Math.PI) / 2;
+          state.zones.push({ type: 'boss_freeze', x: p.x + Math.cos(ang) * 110, y: p.y + Math.sin(ang) * 110, r: 90, life: 1.35, maxLife: 1.35, dmg: 24, color: '#38bdf8' });
+        }
+      } else if (b.id === 'patriot') {
+        addToast('【爱国者 · 二阶段】“毁灭行军！”——长戟齐射与炮击覆盖！', '#c89b3c');
+        fireAimedFan(b.x, b.y, p.x, p.y, 5, 0.16, 400, '#f59e0b', 28);
+        state.zones.push({ type: 'mortar', x: p.x, y: p.y, r: 105, life: 1.1, maxLife: 1.1, dmg: 32, color: '#c94a44' });
+      } else if (b.id === 'isharmla') {
+        addToast('【伊莎玛拉 · 二阶段】“归于溟海！”——溟痕狂潮扩散！', '#c084fc');
+        for (let k = 0; k < 3; k++) spawnNetherseaPatch(p.x + (k - 1) * 120, p.y + (Math.random() - 0.5) * 90, 90);
+      } else if (b.id === 'andoain') {
+        addToast('【安多恩 · 二阶段】“圣光裁决！”——弹幕圣环展开！', '#facc15');
+        fireRing(b.x, b.y, 20, 250, '#fde047', 16);
+        for (let k = 0; k < 3; k++) state.zones.push({ type: 'mortar', x: p.x + (Math.random() - 0.5) * 180, y: p.y + (Math.random() - 0.5) * 180, r: 80, life: 1.15, maxLife: 1.15, dmg: 22, color: '#c89b3c' });
+      } else if (b.id === 'free') {
+        state.yanMode = state.yanMode === 'bright' ? 'dark' : 'bright';
+        addToast(`【自在 · 二阶段】“晦明颠倒！”——阵势切换为【${state.yanMode === 'bright' ? '明' : '晦'}】！`, '#e8eaed');
+        fireRing(b.x, b.y, 16, 220, '#10b981', 16);
+        fireRing(b.x, b.y, 16, 175, '#ef4444', 16);
+      } else {
+        addToast(`【${b.name}】进入二阶段狂暴！`, '#c94a44');
+      }
     }
 
     const dx = p.x - b.x;
@@ -3360,7 +3511,7 @@ window.ARK.Engine = (function () {
       // Vertical beacon light pillar
       const grad = ctx.createLinearGradient(0, -80, 0, 8);
       grad.addColorStop(0, 'rgba(0,0,0,0)');
-      grad.addColorStop(1, poi.type === 'patriot_emblem' ? 'rgba(245, 158, 11, 0.34)' : 'rgba(0, 216, 255, 0.32)');
+      grad.addColorStop(1, poi.type === 'patriot_emblem' ? 'rgba(200, 155, 60, 0.34)' : 'rgba(232, 234, 237, 0.22)');
       ctx.fillStyle = grad;
       ctx.fillRect(-14, -80, 28, 88);
       // Pixel sprite
@@ -3872,6 +4023,18 @@ window.ARK.Engine = (function () {
       ctx.restore();
     }
 
+    // Low-HP crimson warning vignette (<28% HP)
+    if (state.player && state.player.hp / state.player.maxHp < 0.28) {
+      const pulse = 0.26 + Math.sin(state.time * 7) * 0.14;
+      const vg = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.28, w / 2, h / 2, Math.max(w, h) * 0.66);
+      vg.addColorStop(0, 'rgba(0,0,0,0)');
+      vg.addColorStop(1, `rgba(184, 58, 52, ${pulse.toFixed(3)})`);
+      ctx.save();
+      ctx.fillStyle = vg;
+      ctx.fillRect(0, 0, w, h);
+      ctx.restore();
+    }
+
     // Off-screen directional arrows for POIs, Chests & Boss
     renderEdgeArrows(w, h);
 
@@ -3983,9 +4146,9 @@ window.ARK.Engine = (function () {
     ctx.save();
     ctx.beginPath();
     ctx.rect(mx, my, size, size);
-    ctx.fillStyle = 'rgba(9, 13, 19, 0.78)';
+    ctx.fillStyle = 'rgba(18, 20, 22, 0.84)';
     ctx.fill();
-    ctx.strokeStyle = 'rgba(0, 216, 255, 0.5)';
+    ctx.strokeStyle = 'rgba(232, 234, 237, 0.34)';
     ctx.lineWidth = 1.5;
     ctx.stroke();
     ctx.clip();
@@ -4054,12 +4217,12 @@ window.ARK.Engine = (function () {
     }
 
     // Player at center
-    ctx.fillStyle = '#00d8ff';
+    ctx.fillStyle = '#e8eaed';
     ctx.beginPath();
     ctx.arc(cx, cy, 3.2, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = 'rgba(226,232,240,0.75)';
+    ctx.fillStyle = '#c89b3c';
     ctx.font = '700 9px "Consolas", monospace';
     ctx.fillText('PRTS RADAR', mx + 6, my + 12);
     ctx.restore();

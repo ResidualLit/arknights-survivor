@@ -293,25 +293,25 @@ window.ARK.DATA = {
       talentName: '余震',
       talentDesc: '爆炸类攻击的作用范围 +15%。'
     },
-    mlynar: {
-      id: 'mlynar',
-      name: '玛恩纳',
-      role: '解放者近卫',
-      color: '#eab308',
-      accent: '#fef08a',
-      icon: '玛',
-      quote: '荣光，早已不在。',
-      hp: 165,
-      speed: 214,
-      atk: 24,
-      atkCd: 0.56,
-      spMax: 58,
-      spRegen: 3.9,
-      skillName: '未照耀的荣光',
-      skillDur: 5.0,
-      skillDesc: '5s 内向四周挥出宽广金辉剑气，同时造成物理与真实混合高额伤害。',
-      talentName: '积蓄',
-      talentDesc: '未释放大招时持续蓄力，最多为普攻与大招提供 +60% 伤害。'
+    entelechia: {
+      id: 'entelechia',
+      name: '隐德来希',
+      role: '收割者近卫',
+      color: '#e11d48',
+      accent: '#fda4af',
+      icon: '隐',
+      quote: '这抹猩红，将为你奏响终幕。',
+      hp: 158,
+      speed: 224,
+      atk: 26,
+      atkCd: 0.52,
+      spMax: 52,
+      spRegen: 3.8,
+      skillName: '猩红终幕',
+      skillDur: 5.5,
+      skillDesc: '5.5s 内高速旋转猩红巨镰 360° 收割周围敌潮，并引爆血色残响，期间攻击吸血翻倍！',
+      talentName: '鲜血的馈赠',
+      talentDesc: '镰刀横扫命中回复生命，击杀敌人额外回复 +1 HP 并有概率触发血爆溅射。'
     }
   },
 
@@ -641,6 +641,25 @@ window.ARK.DATA = {
         '斩击附带 1.2s 眩晕效果',
         '精二「夜幕突袭」：本体+虚影双重瞬杀爆发'
       ]
+    },
+    mlynar: {
+      id: 'mlynar',
+      name: '玛恩纳',
+      role: '解放者近卫',
+      color: '#eab308',
+      icon: '玛',
+      evoRelic: 'old_fan',
+      evoName: '照耀卡西米尔的荣光',
+      baseDesc: '平日静默蓄力不普攻；受击反弹真伤，蓄满爆发「未照耀的荣光」金辉真伤巨波',
+      e2Name: '未照耀的荣光',
+      e2Desc: '【精二】蓄力大幅缩短，释放 4 向宽幅物理+真实混合金辉剑气！',
+      levels: [
+        '静默蓄力 8s，爆发 2 向金辉物理+真伤波并反弹受击真伤',
+        '蓄力缩至 7.2s，剑气范围与伤害提升',
+        '蓄力缩至 6.4s，升级为 3 向金辉剑气波',
+        '蓄力缩至 5.6s，反伤与真伤爆发大幅强化',
+        '精二「未照耀的荣光」：4.8s 蓄力，4 向宽幅金辉物理+真伤清场'
+      ]
     }
   },
 
@@ -969,6 +988,13 @@ window.ARK.DATA = {
       name: '至高之术·海渊剧毒',
       color: '#22d3ee',
       desc: '4 连发高毒穿透飞针席卷屏幕并传播致命毒素！'
+    },
+    mlynar: {
+      supportId: 'mlynar',
+      relicId: 'old_fan',
+      name: '照耀卡西米尔的荣光',
+      color: '#fef08a',
+      desc: '蓄力大幅缩短，每次爆发释放 8 向金辉真伤巨浪席卷全屏！'
     }
   },
 

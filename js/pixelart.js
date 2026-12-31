@@ -118,6 +118,14 @@ window.ARK.PixelArt = (function () {
       ears: 'horse', earCol: '#ca8a04', tail: 'gold',
       weapon: 'broadsword', wpCol: '#fde047'
     },
+    entelechia: {
+      hair: '#881337', hairHi: '#e11d48', hairSh: '#4c0519', eyes: '#fda4af',
+      skin: '#f8e6ea', skinSh: '#dec0c8',
+      coat: '#18181b', coatHi: '#27272a', trim: '#e11d48', pants: '#0f0a0c', boots: '#4c0519',
+      accent: '#fda4af', longHair: true, hairExtra: 'crimson', skirt: '#4c0519', scarf: '#e11d48',
+      ears: 'sarkaz', earCol: '#1c1917',
+      weapon: 'scythe', wpCol: '#e11d48'
+    },
 
     // --- 18 Support Operators ---
     exusiai: {
@@ -520,6 +528,18 @@ window.ARK.PixelArt = (function () {
       px(ctx, 22, 19, 4, 2, '#fef08a');
       px(ctx, 3, 18, 6, 6, spec.wpCol);
       px(ctx, 4, 19, 4, 2, '#fef08a');
+    } else if (wp === 'scythe') {
+      // Curved crimson-gold Sarkaz vampire reaper scythe
+      px(ctx, 25, 4, 2, 24, '#27272a');
+      px(ctx, 24, 3, 3, 2, '#facc15');
+      // Curved crescent blade sweeping left from top of shaft
+      px(ctx, 19, 1, 7, 3, '#be123c');
+      px(ctx, 16, 2, 5, 3, '#e11d48');
+      px(ctx, 14, 4, 4, 3, '#e11d48');
+      px(ctx, 13, 6, 3, 3, '#9f1239');
+      px(ctx, 17, 1, 6, 1, '#fda4af');
+      px(ctx, 15, 2, 3, 1, '#fecdd3');
+      px(ctx, 14, 5, 2, 1, '#facc15');
     }
 
     return c;

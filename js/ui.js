@@ -344,7 +344,6 @@ window.ARK = window.ARK || {};
     if (snap.inHazardSlow) tags.push('寒气减速');
     if (snap.inHaloBoost) tags.push('光环共振+');
     if (snap.inYanMatch) tags.push('晦明双倍伤');
-    if (snap.mlynarChargePct > 0) tags.push(`蓄力 ${snap.mlynarChargePct}%`);
     if (snap.shield > 0) tags.push(`护盾 ${snap.shield}`);
     el('hud-status-tags').textContent = tags.join(' · ');
 

@@ -16,7 +16,8 @@
 | 假日威龙陈 (`chen`) | `chen_avatar.png` | `chen_cutin.png` | `chen_sprite.png` |
 | 史尔特尔 (`surtr`) | `surtr_avatar.png` | `surtr_cutin.png` | `surtr_sprite.png` |
 | 维什戴尔 (`wisadel`) | `wisadel_avatar.png` | `wisadel_cutin.png` | `wisadel_sprite.png` |
-| 玛恩纳 (`mlynar`) | `mlynar_avatar.png` | `mlynar_cutin.png` | `mlynar_sprite.png` |
+| 隐德来希 (`entelechia`) | `entelechia_avatar.png` | `entelechia_cutin.png` | `entelechia_sprite.png` |
+| 玛恩纳 (`mlynar`) | `mlynar_avatar.png` | — | `mlynar_sprite.png` |
 | 能天使 (`exusiai`) | `exusiai_avatar.png` | — | `exusiai_sprite.png` |
 | 艾雅法拉 (`eyja`) | `eyja_avatar.png` | — | `eyja_sprite.png` |
 | 星熊 (`hoshiguma`) | `hoshiguma_avatar.png` | — | `hoshiguma_sprite.png` |

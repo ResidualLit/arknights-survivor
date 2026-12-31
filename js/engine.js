@@ -227,7 +227,6 @@ window.ARK.Engine = (function () {
         inYanMatch: false,
         ringTimer: 0,
         ptilopsisCd: 0,
-        mlynarCharge: 0,
         dashTimer: 0,
         dashCd: 0,
         dashMaxCd: 2.4,
@@ -572,9 +571,6 @@ window.ARK.Engine = (function () {
       const skBonus = [0.10, 0.16, 0.22, 0.28, 0.35][Math.min(4, sk.level - 1)];
       mult *= 1 + skBonus;
     }
-    if (state.leadId === 'mlynar') {
-      mult *= 1 + p.mlynarCharge;
-    }
     return mult;
   }
 
@@ -816,6 +812,17 @@ window.ARK.Engine = (function () {
       damageEnemiesInRadius(p.x, p.y, 165, 22, 'arts', { stun: 1.4, slow: 3.0 });
     }
 
+    // Mlynar Liberator Guard True-damage counter-reflection
+    if (state.supports.mlynar) {
+      const mSup = state.supports.mlynar;
+      const ox = mSup.x != null ? mSup.x : p.x;
+      const oy = mSup.y != null ? mSup.y : p.y;
+      const reflectDmg = 22 + mSup.level * 10;
+      state.zones.push({ type: 'ring', x: p.x, y: p.y, r: 140, life: 0.3, maxLife: 0.3, color: '#fef08a' });
+      damageEnemiesInRadius(p.x, p.y, 140, reflectDmg, 'true');
+      spawnBurst(ox, oy, '#fde047', 10, 140);
+    }
+
     const pti = state.supports.ptilopsis;
     if (pti && pti.level >= 5 && p.hp > 0 && p.hp / p.maxHp < 0.3 && p.ptilopsisCd <= 0) {
       p.invuln = 2.0;
@@ -854,6 +861,14 @@ window.ARK.Engine = (function () {
     state.kills++;
     if (state.leadId === 'amiya') {
       state.player.sp = Math.min(state.player.spMax, state.player.sp + 3);
+    }
+    if (state.leadId === 'entelechia') {
+      healPlayer(1);
+      if (Math.random() < 0.22) {
+        const br = 68 * getBlastMult();
+        state.zones.push({ type: 'blast', x: e.x, y: e.y, r: br, life: 0.32, maxLife: 0.32, color: '#e11d48' });
+        damageEnemiesInRadius(e.x, e.y, br, 24, 'arts');
+      }
     }
     if (hasRelic('vampire_fang')) {
       state.vampireCounter++;
@@ -1081,11 +1096,6 @@ window.ARK.Engine = (function () {
     if (p.flash > 0) p.flash = Math.max(0, p.flash - dt * 4);
     if (p.ptilopsisCd > 0) p.ptilopsisCd -= dt;
     if (p.dashCd > 0) p.dashCd = Math.max(0, p.dashCd - dt);
-
-    // Mlynar passive charge
-    if (state.leadId === 'mlynar' && p.skillTimer <= 0) {
-      p.mlynarCharge = Math.min(0.6, p.mlynarCharge + dt * 0.035);
-    }
 
     // King's Ring shield regen
     if (hasRelic('kings_ring') && p.hp / p.maxHp < 0.3) {
@@ -1438,9 +1448,6 @@ window.ARK.Engine = (function () {
 
     if (p.skillTimer > 0) {
       p.skillTimer -= dt;
-      if (p.skillTimer <= 0 && state.leadId === 'mlynar') {
-        p.mlynarCharge = 0;
-      }
       p.skillTick -= dt;
       if (p.skillTick <= 0) {
         if (state.leadId === 'silverash') {
@@ -1497,16 +1504,23 @@ window.ARK.Engine = (function () {
           spawnBurst(tx, ty, '#facc15', 16, 200);
           damageEnemiesInRadius(tx, ty, r, 86, 'phys', { isSkill: true, big: true });
           window.ARK.Audio.explosion();
-        } else if (state.leadId === 'mlynar') {
-          p.skillTick = 0.46;
-          const base = state.time * 1.4;
-          for (let i = 0; i < 4; i++) {
-            const ang = base + (i * Math.PI) / 2;
-            state.slashArcs.push({ x: p.x, y: p.y, ang, range: 265, halfCone: 0.52, life: 0.28, maxLife: 0.28, color: '#fef08a', stroke: '#eab308' });
-            damageEnemiesInCone(p.x, p.y, ang, 265, 0.52, 54, 'phys', { isSkill: true, big: true });
-            damageEnemiesInCone(p.x, p.y, ang, 265, 0.52, 34, 'true', { isSkill: true });
+        } else if (state.leadId === 'entelechia') {
+          p.skillTick = 0.32;
+          const range = 195;
+          const rot = state.time * 4.5;
+          state.slashArcs.push({ x: p.x, y: p.y, ang: rot, range, halfCone: Math.PI, life: 0.26, maxLife: 0.26, color: '#e11d48', stroke: '#fda4af' });
+          const hits = damageEnemiesInCone(p.x, p.y, rot, range, Math.PI, 58, 'phys', { isSkill: true, big: true })
+            + damageEnemiesInCone(p.x, p.y, rot, range, Math.PI, 36, 'arts', { isSkill: true });
+          if (hits > 0) {
+            healPlayer(4);
+            const br = 72 * getBlastMult();
+            const near = state.enemies.filter((e) => dist(p.x, p.y, e.x, e.y) <= range + e.radius).slice(0, 2);
+            near.forEach((ne) => {
+              state.zones.push({ type: 'blast', x: ne.x, y: ne.y, r: br, life: 0.32, maxLife: 0.32, color: '#be123c' });
+              damageEnemiesInRadius(ne.x, ne.y, br, 34, 'arts', { isSkill: true });
+            });
           }
-          state.shake = Math.max(state.shake, 5);
+          state.shake = Math.max(state.shake, 4);
           window.ARK.Audio.shoot();
         }
       }
@@ -1558,12 +1572,19 @@ window.ARK.Engine = (function () {
             vx: Math.cos(ang) * 420, vy: Math.sin(ang) * 420,
             r: 9, dmg: lead.atk, type: 'phys', color: '#facc15', life: 1.0, explodeR: 72 * getBlastMult(), pierce: 0
           });
-        } else if (state.leadId === 'mlynar') {
-          state.playerProjs.push({
-            x: p.x, y: p.y,
-            vx: Math.cos(ang) * 500, vy: Math.sin(ang) * 500,
-            r: 13, dmg: lead.atk, type: 'phys', color: '#fde047', life: 0.9, pierce: 2, shape: 'crescent', ang
-          });
+        } else if (state.leadId === 'entelechia') {
+          const range = 145;
+          const halfCone = (55 * Math.PI) / 180;
+          state.slashArcs.push({ x: p.x, y: p.y, ang, range, halfCone, life: 0.22, maxLife: 0.22, color: '#e11d48', stroke: '#fda4af' });
+          const hits = damageEnemiesInCone(p.x, p.y, ang, range, halfCone, lead.atk, 'phys');
+          if (hits > 0) {
+            healPlayer(2);
+            if (Math.random() < 0.2) {
+              const br = 68 * getBlastMult();
+              state.zones.push({ type: 'blast', x: target.x, y: target.y, r: br, life: 0.3, maxLife: 0.3, color: '#e11d48' });
+              damageEnemiesInRadius(target.x, target.y, br, Math.round(lead.atk * 0.9), 'arts');
+            }
+          }
         }
         window.ARK.Audio.shoot();
       }
@@ -2038,6 +2059,34 @@ window.ARK.Engine = (function () {
         }
       }
     }
+
+    if (state.supports.mlynar) {
+      const sup = state.supports.mlynar;
+      const lv = sup.level;
+      const maxCd = (sup.evolved ? 3.4 : [8.0, 7.2, 6.4, 5.6, 4.8][Math.min(4, lv - 1)]) * cdMult;
+      sup.maxCd = maxCd;
+      if (sup.charge == null) sup.charge = maxCd * 0.45;
+      sup.charge += dt;
+      if (sup.charge >= maxCd) {
+        sup.charge = 0;
+        const ox = sup.x != null ? sup.x : p.x;
+        const oy = sup.y != null ? sup.y : p.y;
+        const count = sup.evolved ? 8 : lv >= 5 ? 4 : lv >= 3 ? 3 : 2;
+        const range = sup.evolved ? 340 : 210 + lv * 24;
+        const base = state.time * 1.1;
+        for (let i = 0; i < count; i++) {
+          const ang = base + (i * Math.PI * 2) / count;
+          const halfCone = sup.evolved ? 0.56 : 0.48;
+          state.slashArcs.push({ x: ox, y: oy, ang, range, halfCone, life: 0.34, maxLife: 0.34, color: '#fef08a', stroke: '#eab308' });
+          damageEnemiesInCone(ox, oy, ang, range, halfCone, sup.evolved ? 95 : 44 + lv * 14, 'phys', { isSkill: true, big: true });
+          damageEnemiesInCone(ox, oy, ang, range, halfCone, sup.evolved ? 72 : 24 + lv * 10, 'true', { isSkill: true });
+        }
+        state.zones.push({ type: 'ring', x: ox, y: oy, r: range * 0.72, life: 0.32, maxLife: 0.32, color: '#fef08a' });
+        state.shake = Math.max(state.shake, sup.evolved ? 7 : 4.5);
+        window.ARK.Audio.explosion();
+        spawnDmgNum(ox, oy - 36, sup.evolved ? '照耀卡西米尔!' : '未照耀的荣光!', '#fef08a', true);
+      }
+    }
   }
 
   function updateProjectiles(dt) {
@@ -2483,6 +2532,7 @@ window.ARK.Engine = (function () {
       }
     }
     const targets = state.boss && state.boss.hp > 0 ? state.enemies.concat([state.boss]) : state.enemies;
+    let hits = 0;
     for (let i = 0; i < targets.length; i++) {
       const e = targets[i];
       const d = dist(x, y, e.x, e.y);
@@ -2490,9 +2540,13 @@ window.ARK.Engine = (function () {
         const ea = Math.atan2(e.y - y, e.x - x);
         let diff = Math.abs(ea - ang);
         if (diff > Math.PI) diff = Math.PI * 2 - diff;
-        if (diff <= halfCone) dealDamage(e, dmg, type, opts);
+        if (diff <= halfCone) {
+          dealDamage(e, dmg, type, opts);
+          hits++;
+        }
       }
     }
+    return hits;
   }
 
   function spawnBurst(x, y, color, count, speed) {
@@ -2779,7 +2833,6 @@ window.ARK.Engine = (function () {
       skillActive: p.skillTimer > 0,
       dashCd: p.dashCd,
       dashMaxCd: getDashMaxCd(),
-      mlynarChargePct: state.leadId === 'mlynar' ? Math.round((p.mlynarCharge / 0.6) * 100) : 0,
       inHazardSlow: p.inHazardSlow,
       inHaloBoost: p.inHaloBoost,
       inYanMatch: p.inYanMatch,
@@ -3063,6 +3116,16 @@ window.ARK.Engine = (function () {
       const sup = state.supports[id];
       const def = window.ARK.DATA.SUPPORTS[id];
       if (!def || sup.x == null) return;
+      if (id === 'mlynar' && sup.maxCd) {
+        const ratio = Math.max(0, Math.min(1, (sup.charge || 0) / sup.maxCd));
+        ctx.save();
+        ctx.strokeStyle = ratio > 0.8 ? '#fef08a' : 'rgba(234, 179, 8, 0.7)';
+        ctx.lineWidth = ratio > 0.8 ? 3 : 2;
+        ctx.beginPath();
+        ctx.arc(sup.x, sup.y, 18, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * ratio);
+        ctx.stroke();
+        ctx.restore();
+      }
       const key = window.ARK.Assets.getImage(`op_${id}_sprite`) ? `op_${id}_sprite` : `op_${id}_avatar`;
       window.ARK.Assets.drawEntitySprite(ctx, key, sup.x, sup.y, 12, {
         borderColor: sup.evolved ? '#00d8ff' : sup.level >= 5 ? '#facc15' : def.color,

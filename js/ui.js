@@ -799,6 +799,8 @@ window.ARK = window.ARK || {};
     }
   });
 
+  setTouchMode(isTouchUI);
+
   const PC_KEYS = new Set([
     'KeyW', 'KeyA', 'KeyS', 'KeyD',
     'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight',
@@ -891,16 +893,14 @@ window.ARK = window.ARK || {};
   el('btn-restart-pause').onclick = returnHome;
   el('btn-cast-skill').onclick = () => Engine.tryCastSkill();
   el('dash-btn').onclick = () => Engine.tryDash();
-  el('touch-skill-btn').addEventListener('touchstart', (e) => {
+  el('touch-skill-btn').addEventListener('pointerdown', (e) => {
     e.preventDefault();
     Engine.tryCastSkill();
-  }, { passive: false });
-  el('touch-skill-btn').onclick = () => Engine.tryCastSkill();
-  el('touch-dash-btn').addEventListener('touchstart', (e) => {
+  });
+  el('touch-dash-btn').addEventListener('pointerdown', (e) => {
     e.preventDefault();
     Engine.tryDash();
-  }, { passive: false });
-  el('touch-dash-btn').onclick = () => Engine.tryDash();
+  });
   el('btn-shop-close').onclick = () => {
     Audio.click();
     el('shop-modal').classList.add('hidden');

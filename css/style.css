@@ -1075,6 +1075,88 @@ kbd {
   flex-wrap: wrap;
 }
 
+/* Mobile Virtual Joystick (Dedicated DOM + PointerCapture Zone) */
+.touch-joy-zone {
+  position: fixed;
+  left: 0;
+  bottom: 0;
+  width: 48vw;
+  height: 74vh;
+  z-index: 14;
+  pointer-events: auto;
+  touch-action: none;
+  display: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.hud.touch-mode .touch-joy-zone {
+  display: block;
+}
+.touch-joy-base {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 112px;
+  height: 112px;
+  margin-left: -56px;
+  margin-top: -56px;
+  border-radius: 50%;
+  background: rgba(9, 13, 22, 0.34);
+  border: 2px solid rgba(0, 216, 255, 0.45);
+  box-shadow: 0 0 18px rgba(0, 216, 255, 0.14);
+  opacity: 0.42;
+  pointer-events: none;
+  will-change: transform;
+  transition: opacity 0.12s ease;
+}
+.touch-joy-base.active {
+  opacity: 0.92;
+  border-color: rgba(0, 216, 255, 0.82);
+}
+.touch-joy-ring {
+  position: absolute;
+  inset: 14px;
+  border-radius: 50%;
+  border: 1px dashed rgba(0, 216, 255, 0.38);
+  pointer-events: none;
+}
+.touch-joy-ring::before,
+.touch-joy-ring::after {
+  content: "";
+  position: absolute;
+  background: rgba(224, 242, 254, 0.25);
+  pointer-events: none;
+}
+.touch-joy-ring::before {
+  left: 50%;
+  top: 4px;
+  bottom: 4px;
+  width: 1px;
+  transform: translateX(-50%);
+}
+.touch-joy-ring::after {
+  top: 50%;
+  left: 4px;
+  right: 4px;
+  height: 1px;
+  transform: translateY(-50%);
+}
+.touch-joy-knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 46px;
+  height: 46px;
+  margin-left: -23px;
+  margin-top: -23px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, rgba(224, 242, 254, 0.95), rgba(0, 216, 255, 0.62) 55%, rgba(2, 132, 199, 0.45));
+  border: 2px solid #e0f2fe;
+  box-shadow: 0 0 14px rgba(0, 216, 255, 0.55);
+  pointer-events: none;
+  will-change: transform;
+}
+
 /* Mobile Touch Controls */
 .touch-controls {
   position: fixed;

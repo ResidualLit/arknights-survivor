@@ -24,16 +24,40 @@ window.ARK.Engine = (function () {
   let mouseScreenY = 0;
   const touchJoy = {
     active: false,
-    id: null,
+    pointerId: null,
     originX: 0,
     originY: 0,
-    curX: 0,
-    curY: 0,
     dx: 0,
-    dy: 0,
-    smoothDx: 0,
-    smoothDy: 0
+    dy: 0
   };
+  let joyZone = null;
+  let joyBase = null;
+  let joyKnob = null;
+
+  function updateJoyVisual(ox, oy, kx, ky, isActive) {
+    if (!joyBase || !joyKnob) return;
+    joyBase.style.transform = `translate3d(${ox}px, ${oy}px, 0)`;
+    joyKnob.style.transform = `translate3d(${kx}px, ${ky}px, 0)`;
+    joyBase.classList.toggle('active', !!isActive);
+  }
+
+  function positionJoyIdle() {
+    const w = window.innerWidth || 1280;
+    const h = window.innerHeight || 720;
+    const ox = Math.max(82, Math.min(118, w * 0.13));
+    const oy = h - Math.max(82, Math.min(112, h * 0.2));
+    touchJoy.originX = ox;
+    touchJoy.originY = oy;
+    updateJoyVisual(ox, oy, 0, 0, false);
+  }
+
+  function resetTouchJoy() {
+    touchJoy.active = false;
+    touchJoy.pointerId = null;
+    touchJoy.dx = 0;
+    touchJoy.dy = 0;
+    positionJoyIdle();
+  }
 
   // Game state
   let state = null;
@@ -42,7 +66,11 @@ window.ARK.Engine = (function () {
     canvas = canvasEl;
     ctx = canvas.getContext('2d');
     uiCallbacks = callbacks || {};
+    joyZone = document.getElementById('touch-joy-zone');
+    joyBase = document.getElementById('touch-joy-base');
+    joyKnob = document.getElementById('touch-joy-knob');
     resize();
+    positionJoyIdle();
     window.addEventListener('resize', resize);
 
     window.addEventListener('keydown', (e) => {
@@ -82,93 +110,99 @@ window.ARK.Engine = (function () {
       }
     });
 
-    // Touch floating virtual joystick (anchored base so circular sweeps stay silky-smooth)
-    function resetTouchJoy() {
-      touchJoy.active = false;
-      touchJoy.id = null;
-      touchJoy.dx = 0;
-      touchJoy.dy = 0;
-      touchJoy.smoothDx = 0;
-      touchJoy.smoothDy = 0;
-    }
+    // Dedicated DOM Virtual Joystick with PointerCapture (zero drift, instant 360° reversal)
+    const JOY_MAX_R = 46;
+    const JOY_FOLLOW_R = 54;
+    const JOY_DEAD = 4;
 
-    canvas.addEventListener('touchstart', (e) => {
-      if (!state || !state.running || state.paused || state.ended) return;
-      e.preventDefault();
-      if (uiCallbacks.onTouchDetected) uiCallbacks.onTouchDetected();
-      if (!touchJoy.active && e.changedTouches.length > 0) {
-        const t = e.changedTouches[0];
+    if (joyZone) {
+      // Prevent iOS Safari / WebView scrolling, rubber-banding, or zoom gestures on joystick zone
+      const preventNativeTouch = (e) => {
+        if (state && state.running && !state.paused && !state.ended) {
+          e.preventDefault();
+        }
+      };
+      joyZone.addEventListener('touchstart', preventNativeTouch, { passive: false });
+      joyZone.addEventListener('touchmove', preventNativeTouch, { passive: false });
+
+      joyZone.addEventListener('pointerdown', (e) => {
+        if (!state || !state.running || state.paused || state.ended) return;
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        if (touchJoy.active) return;
+        e.preventDefault();
+        if (e.pointerType === 'touch' && uiCallbacks.onTouchDetected) {
+          uiCallbacks.onTouchDetected();
+        }
+        try {
+          joyZone.setPointerCapture(e.pointerId);
+        } catch (err) {}
+        const w = window.innerWidth || 1280;
+        const h = window.innerHeight || 720;
+        const ox = Math.max(64, Math.min(w * 0.48, e.clientX));
+        const oy = Math.max(72, Math.min(h - 64, e.clientY));
         touchJoy.active = true;
-        touchJoy.id = t.identifier;
-        touchJoy.originX = t.clientX;
-        touchJoy.originY = t.clientY;
-        touchJoy.curX = t.clientX;
-        touchJoy.curY = t.clientY;
+        touchJoy.pointerId = e.pointerId;
+        touchJoy.originX = ox;
+        touchJoy.originY = oy;
         touchJoy.dx = 0;
         touchJoy.dy = 0;
-        touchJoy.smoothDx = 0;
-        touchJoy.smoothDy = 0;
-      }
-    }, { passive: false });
+        updateJoyVisual(ox, oy, 0, 0, true);
+      });
 
-    window.addEventListener('touchmove', (e) => {
-      if (!touchJoy.active) return;
-      if (!state || !state.running || state.paused || state.ended) {
-        resetTouchJoy();
-        return;
-      }
-      for (let i = 0; i < e.changedTouches.length; i++) {
-        const t = e.changedTouches[i];
-        if (t.identifier === touchJoy.id) {
-          e.preventDefault();
-          const maxR = 52;
-          const leashR = 115;
-          const dead = 3;
-          let rawDx = t.clientX - touchJoy.originX;
-          let rawDy = t.clientY - touchJoy.originY;
-          let d = Math.hypot(rawDx, rawDy);
-          // Only gently pull the base if thumb drifts very far away (>115px)
-          if (d > leashR) {
-            const nx0 = rawDx / d;
-            const ny0 = rawDy / d;
-            touchJoy.originX = t.clientX - nx0 * leashR;
-            touchJoy.originY = t.clientY - ny0 * leashR;
-            rawDx = t.clientX - touchJoy.originX;
-            rawDy = t.clientY - touchJoy.originY;
-            d = leashR;
-          }
-          if (d < dead) {
-            touchJoy.dx = 0;
-            touchJoy.dy = 0;
-            touchJoy.curX = touchJoy.originX;
-            touchJoy.curY = touchJoy.originY;
-          } else {
-            const nx = rawDx / d;
-            const ny = rawDy / d;
-            const mag = Math.min(1, (d - dead) / (maxR - dead));
-            touchJoy.dx = nx * mag;
-            touchJoy.dy = ny * mag;
-            const clamped = Math.min(d, maxR);
-            touchJoy.curX = touchJoy.originX + nx * clamped;
-            touchJoy.curY = touchJoy.originY + ny * clamped;
-          }
-          break;
-        }
-      }
-    }, { passive: false });
-
-    function endTouchJoy(e) {
-      if (!touchJoy.active) return;
-      const list = (e && e.changedTouches) || [];
-      for (let i = 0; i < list.length; i++) {
-        if (list[i].identifier === touchJoy.id) {
+      joyZone.addEventListener('pointermove', (e) => {
+        if (!touchJoy.active || e.pointerId !== touchJoy.pointerId) return;
+        if (!state || !state.running || state.paused || state.ended) {
           resetTouchJoy();
-          break;
+          return;
         }
-      }
+        e.preventDefault();
+        const w = window.innerWidth || 1280;
+        const h = window.innerHeight || 720;
+        let rawDx = e.clientX - touchJoy.originX;
+        let rawDy = e.clientY - touchJoy.originY;
+        let d = Math.hypot(rawDx, rawDy);
+        // Tight follow margin keeps the thumb right next to the knob for instant reversal
+        if (d > JOY_FOLLOW_R) {
+          const nx0 = rawDx / d;
+          const ny0 = rawDy / d;
+          touchJoy.originX = Math.max(56, Math.min(w - 56, e.clientX - nx0 * JOY_FOLLOW_R));
+          touchJoy.originY = Math.max(56, Math.min(h - 56, e.clientY - ny0 * JOY_FOLLOW_R));
+          rawDx = e.clientX - touchJoy.originX;
+          rawDy = e.clientY - touchJoy.originY;
+          d = Math.hypot(rawDx, rawDy);
+        }
+        if (d < JOY_DEAD) {
+          touchJoy.dx = 0;
+          touchJoy.dy = 0;
+          updateJoyVisual(touchJoy.originX, touchJoy.originY, 0, 0, true);
+        } else {
+          const nx = rawDx / d;
+          const ny = rawDy / d;
+          const mag = Math.min(1, (d - JOY_DEAD) / (JOY_MAX_R - JOY_DEAD));
+          touchJoy.dx = nx * mag;
+          touchJoy.dy = ny * mag;
+          const clamped = Math.min(d, JOY_MAX_R);
+          updateJoyVisual(touchJoy.originX, touchJoy.originY, nx * clamped, ny * clamped, true);
+        }
+      });
+
+      const endPointerJoy = (e) => {
+        if (touchJoy.active && (!e || e.pointerId === touchJoy.pointerId)) {
+          resetTouchJoy();
+        }
+      };
+      joyZone.addEventListener('pointerup', endPointerJoy);
+      joyZone.addEventListener('pointercancel', endPointerJoy);
+      joyZone.addEventListener('lostpointercapture', endPointerJoy);
     }
-    window.addEventListener('touchend', endTouchJoy, { passive: true });
-    window.addEventListener('touchcancel', endTouchJoy, { passive: true });
+
+    // Auto-switch hybrid/tablet devices into touch mode on first screen tap
+    canvas.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'touch' && uiCallbacks.onTouchDetected) {
+        uiCallbacks.onTouchDetected();
+      }
+    });
+
     window.addEventListener('blur', resetTouchJoy);
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) resetTouchJoy();
@@ -185,6 +219,7 @@ window.ARK.Engine = (function () {
     canvas.style.width = w + 'px';
     canvas.style.height = h + 'px';
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (!touchJoy.active) positionJoyIdle();
   }
 
   function toggleMouseFollow() {
@@ -329,7 +364,7 @@ window.ARK.Engine = (function () {
   }
 
   function stopRun() {
-    touchJoy.active = false; touchJoy.id = null; touchJoy.dx = 0; touchJoy.dy = 0; touchJoy.smoothDx = 0; touchJoy.smoothDy = 0;
+    resetTouchJoy();
     if (state) state.running = false;
     if (rafId) {
       cancelAnimationFrame(rafId);
@@ -341,7 +376,7 @@ window.ARK.Engine = (function () {
     if (!state) return;
     state.paused = p;
     if (p) {
-      touchJoy.active = false; touchJoy.id = null; touchJoy.dx = 0; touchJoy.dy = 0; touchJoy.smoothDx = 0; touchJoy.smoothDy = 0;
+      resetTouchJoy();
     } else {
       lastTs = performance.now();
     }
@@ -992,7 +1027,7 @@ window.ARK.Engine = (function () {
   }
 
   function endRun(victory, banner, endingTitle, endingDesc, defeatedBossId) {
-    touchJoy.active = false; touchJoy.id = null; touchJoy.dx = 0; touchJoy.dy = 0; touchJoy.smoothDx = 0; touchJoy.smoothDy = 0;
+    resetTouchJoy();
     state.ended = true;
     state.paused = true;
     if (!victory) window.ARK.Audio.fail();
@@ -1256,19 +1291,9 @@ window.ARK.Engine = (function () {
       if (keys['KeyA'] || keys['ArrowLeft']) mx -= 1;
       if (keys['KeyD'] || keys['ArrowRight']) mx += 1;
 
-      // Smooth joystick output vector for silky curved sweeps
-      const jLerp = Math.min(1, dt * 28);
-      if (touchJoy.active) {
-        touchJoy.smoothDx += (touchJoy.dx - touchJoy.smoothDx) * jLerp;
-        touchJoy.smoothDy += (touchJoy.dy - touchJoy.smoothDy) * jLerp;
-      } else {
-        touchJoy.smoothDx = 0;
-        touchJoy.smoothDy = 0;
-      }
-
-      if (mx === 0 && my === 0 && touchJoy.active && (Math.abs(touchJoy.smoothDx) > 0.01 || Math.abs(touchJoy.smoothDy) > 0.01)) {
-        mx = touchJoy.smoothDx;
-        my = touchJoy.smoothDy;
+      if (mx === 0 && my === 0 && touchJoy.active && (Math.abs(touchJoy.dx) > 0.01 || Math.abs(touchJoy.dy) > 0.01)) {
+        mx = touchJoy.dx;
+        my = touchJoy.dy;
       } else if (mx === 0 && my === 0 && mouseFollow) {
         const worldMx = state.cam.x - window.innerWidth / 2 + mouseScreenX;
         const worldMy = state.cam.y - window.innerHeight / 2 + mouseScreenY;
@@ -2688,7 +2713,7 @@ window.ARK.Engine = (function () {
   }
 
   function triggerLevelUp() {
-    touchJoy.active = false; touchJoy.id = null; touchJoy.dx = 0; touchJoy.dy = 0; touchJoy.smoothDx = 0; touchJoy.smoothDy = 0;
+    resetTouchJoy();
     window.ARK.Audio.levelUp();
     state.paused = true;
     const choices = buildLevelChoices();
@@ -2726,7 +2751,7 @@ window.ARK.Engine = (function () {
   }
 
   function triggerEncounter(preferMapEvent) {
-    touchJoy.active = false; touchJoy.id = null; touchJoy.dx = 0; touchJoy.dy = 0; touchJoy.smoothDx = 0; touchJoy.smoothDy = 0;
+    resetTouchJoy();
     state.paused = true;
     const all = window.ARK.DATA.ENCOUNTERS;
     let pool = all.filter((e) => !state.usedEncounters[e.id] && (e.maps.indexOf(state.mapId) !== -1 || e.maps.indexOf('all') !== -1));
@@ -2755,7 +2780,7 @@ window.ARK.Engine = (function () {
   }
 
   function triggerShop() {
-    touchJoy.active = false; touchJoy.id = null; touchJoy.dx = 0; touchJoy.dy = 0; touchJoy.smoothDx = 0; touchJoy.smoothDy = 0;
+    resetTouchJoy();
     state.paused = true;
     const D = window.ARK.DATA;
     const avail = Object.keys(D.RELICS).filter((id) => id !== 'patriot_emblem' && !hasRelic(id));
@@ -2813,7 +2838,7 @@ window.ARK.Engine = (function () {
   }
 
   function openEliteChest() {
-    touchJoy.active = false; touchJoy.id = null; touchJoy.dx = 0; touchJoy.dy = 0; touchJoy.smoothDx = 0; touchJoy.smoothDy = 0;
+    resetTouchJoy();
     window.ARK.Audio.chest();
     state.paused = true;
     const D = window.ARK.DATA;
@@ -3578,39 +3603,6 @@ window.ARK.Engine = (function () {
 
     // PRTS Tactical Minimap (player-centered)
     renderMinimap(w);
-
-    // Virtual Joystick overlay when active on touch devices
-    if (touchJoy.active) {
-      ctx.save();
-      // Base pad
-      ctx.beginPath();
-      ctx.arc(touchJoy.originX, touchJoy.originY, 52, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(9, 13, 22, 0.36)';
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(0, 216, 255, 0.55)';
-      ctx.lineWidth = 2;
-      ctx.stroke();
-      // Subtle directional line
-      ctx.beginPath();
-      ctx.moveTo(touchJoy.originX, touchJoy.originY);
-      ctx.lineTo(touchJoy.curX, touchJoy.curY);
-      ctx.strokeStyle = 'rgba(0, 216, 255, 0.5)';
-      ctx.lineWidth = 3;
-      ctx.stroke();
-      // Glowing thumb nub
-      ctx.beginPath();
-      ctx.arc(touchJoy.curX, touchJoy.curY, 21, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(0, 216, 255, 0.42)';
-      ctx.fill();
-      ctx.strokeStyle = '#e0f2fe';
-      ctx.lineWidth = 2.2;
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(touchJoy.curX, touchJoy.curY, 6, 0, Math.PI * 2);
-      ctx.fillStyle = '#f8fafc';
-      ctx.fill();
-      ctx.restore();
-    }
   }
 
   function renderEdgeArrows(viewW, viewH) {

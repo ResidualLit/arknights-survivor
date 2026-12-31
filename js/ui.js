@@ -356,6 +356,7 @@ window.ARK = window.ARK || {};
     dashBtn.classList.toggle('cooling', dashCooling);
 
     // Sync mobile touch controls
+    el('hud').classList.toggle('touch-mode', isTouchUI);
     const tc = el('touch-controls');
     if (isTouchUI) tc.classList.remove('hidden');
     const tSkillBtn = el('touch-skill-btn');
@@ -709,6 +710,7 @@ window.ARK = window.ARK || {};
     onTouchDetected: () => {
       if (!isTouchUI) {
         isTouchUI = true;
+        el('hud').classList.add('touch-mode');
         el('touch-controls').classList.remove('hidden');
       }
       checkOrientationGuard();

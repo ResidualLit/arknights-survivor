@@ -48,12 +48,14 @@ html, body {
   border: 1px solid transparent;
   background: var(--surface-2);
   color: var(--text);
-  padding: 10px 18px;
+  padding: 10px 22px;
   font-size: 14px;
+  line-height: 1.3;
   font-weight: 700;
   cursor: pointer;
   letter-spacing: 0.5px;
-  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+  white-space: nowrap;
+  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
   transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
 }
 .btn:hover { transform: translateY(-1px); filter: brightness(1.1); }
@@ -419,6 +421,8 @@ kbd {
   align-items: center;
   gap: 6px;
   font-size: 12px;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 .chip-lbl { color: var(--muted); font-size: 11px; }
 .chip-val { font-weight: 800; color: #f8fafc; }
@@ -462,7 +466,7 @@ kbd {
 /* Boss Bar */
 .boss-bar-wrap {
   position: absolute;
-  top: 72px;
+  top: 86px;
   left: 50%;
   transform: translateX(-50%);
   width: min(560px, 86vw);
@@ -501,8 +505,11 @@ kbd {
   background: rgba(9, 13, 19, 0.84);
   border: 1px solid var(--border);
   padding: 10px;
-  min-width: 390px;
+  min-width: 430px;
   clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
+}
+.hud.touch-mode .hud-bottom-left .skill-btn {
+  display: none;
 }
 .lead-avatar {
   width: 62px;
@@ -543,10 +550,11 @@ kbd {
   justify-content: center;
   font-size: 11px;
   font-weight: 800;
+  white-space: nowrap;
   text-shadow: 0 1px 2px #000;
 }
 .sp-row { display: flex; gap: 6px; align-items: stretch; }
-.sp-row .sp-track { flex: 1; height: 26px; }
+.sp-row .sp-track { flex: 1; min-width: 110px; height: 26px; }
 .skill-btn {
   border: 1px solid #475569;
   background: #1e293b;
@@ -554,6 +562,8 @@ kbd {
   padding: 0 10px;
   font-size: 11px;
   font-weight: 800;
+  white-space: nowrap;
+  flex-shrink: 0;
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -650,13 +660,15 @@ kbd {
   position: fixed;
   left: 0;
   right: 0;
-  top: 26%;
-  height: 150px;
+  top: 24%;
+  min-height: 156px;
+  height: auto;
+  padding: 14px 0;
   z-index: 40;
   pointer-events: none;
   display: flex;
   align-items: center;
-  overflow: hidden;
+  overflow: visible;
   animation: cutinSlide 1.35s cubic-bezier(0.2, 0.85, 0.2, 1) forwards;
 }
 .cutin-stripe {
@@ -672,8 +684,9 @@ kbd {
   display: flex;
   align-items: center;
   gap: 20px;
-  padding-left: 8vw;
+  padding: 0 24px 0 8vw;
 }
+.cutin-text { min-width: 0; }
 .cutin-img {
   height: 146px;
   max-width: 240px;
@@ -924,25 +937,30 @@ kbd {
 /* Mobile Responsive Layout */
 @media (max-width: 720px) {
   .screen-overlay { padding: 16px 12px; }
+  .prep-bg { padding: 0; }
   .prep-header { flex-direction: column; }
   .game-title { font-size: 24px; }
   .map-grid { grid-template-columns: 1fr; }
-  .hud-top-row { padding: 6px 8px 2px; gap: 6px; }
+  .hud-top-row { padding: 6px 8px 2px; gap: 6px; flex-wrap: nowrap; overflow-x: auto; }
+  .hud-stats { flex-wrap: nowrap; }
   .hud-chip { padding: 2px 6px; font-size: 10px; gap: 4px; }
   .chip-lbl { font-size: 9px; }
-  .icon-btn { padding: 3px 7px; font-size: 10px; }
+  .icon-btn { padding: 3px 7px; font-size: 10px; white-space: nowrap; }
+  .boss-bar-wrap { top: 76px; }
   .hud-bottom-left {
     left: 8px;
     bottom: 10px;
     min-width: 0;
-    width: min(252px, calc(100vw - 112px));
-    padding: 6px;
+    width: min(236px, calc(100vw - 108px));
+    padding: 7px;
     gap: 6px;
+    clip-path: none;
+    border-radius: 6px;
   }
-  .lead-avatar { width: 44px; height: 44px; font-size: 18px; }
+  .lead-avatar { width: 42px; height: 42px; font-size: 18px; }
   .lead-name { font-size: 12px; }
-  .bar-track { height: 13px; }
-  .sp-row .sp-track { height: 18px; }
+  .bar-track { height: 14px; }
+  .sp-row .sp-track { height: 18px; min-width: 0; }
   .skill-btn kbd { display: none; }
   .skill-btn { padding: 0 6px; font-size: 10px; }
   .hud-bottom-right {
@@ -955,15 +973,20 @@ kbd {
   .sup-slot-icon { width: 28px; height: 28px; font-size: 12px; }
   .sup-lv { font-size: 9px; }
   .cutin-skill { font-size: 28px; }
+  .cutin-quote { font-size: 12px; }
   .boss-warn-title { font-size: 20px; }
   .result-stats, .archive-stats { grid-template-columns: repeat(2, 1fr); }
-  .modal-card { padding: 14px; }
+  .modal-card { padding: 16px; clip-path: none; border-radius: 6px; }
 }
 
 /* ============================================
    PRTS Multi-Step UI Polish & Landscape Mobile
    ============================================ */
-.btn-sm { padding: 7px 13px; font-size: 12px; }
+.btn-sm {
+  padding: 7px 16px;
+  font-size: 12px;
+  clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 6px 100%, 0 calc(100% - 6px));
+}
 
 .prep-bg {
   padding: 0;
@@ -971,8 +994,7 @@ kbd {
     radial-gradient(circle at 78% 18%, rgba(0, 216, 255, 0.16), transparent 42%),
     radial-gradient(circle at 18% 82%, rgba(250, 204, 21, 0.12), transparent 45%),
     linear-gradient(155deg, #070a0f 0%, #0d141e 55%, #090d14 100%);
-  align-items: stretch;
-  justify-content: center;
+  display: block;
 }
 .prep-grid-bg {
   position: fixed;
@@ -1000,10 +1022,11 @@ kbd {
   position: relative;
   z-index: 2;
   width: 100%;
-  min-height: 100vh;
+  min-height: 100%;
+  height: auto;
   max-width: 1180px;
   margin: 0 auto;
-  padding: 20px 26px;
+  padding: 20px 26px 32px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -1136,10 +1159,11 @@ kbd {
   grid-template-columns: 240px 1fr;
   gap: 24px;
   align-items: center;
-  clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 20px 100%, 0 calc(100% - 20px));
+  border-radius: 6px;
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.38);
   position: relative;
-  overflow: hidden;
+  overflow: visible;
+  flex-shrink: 0;
 }
 .showcase-portrait {
   height: 240px;
@@ -1298,10 +1322,11 @@ kbd {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 20px 100%, 0 calc(100% - 20px));
+  border-radius: 6px;
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.4);
   position: relative;
-  overflow: hidden;
+  overflow: visible;
+  flex-shrink: 0;
 }
 .briefing-banner {
   display: flex;
@@ -1425,46 +1450,52 @@ kbd {
 
 /* Dedicated Mobile Landscape HUD & Compact Prep */
 @media (max-height: 520px) and (orientation: landscape) {
-  .step-view { padding: 10px 16px; gap: 8px; }
-  .hero-emblem { width: 64px; height: 64px; }
+  .step-view { padding: 10px 16px 24px; gap: 10px; }
+  .hero-emblem { width: 60px; height: 60px; }
   .hero-title { font-size: 28px; }
   .hero-sub { font-size: 12px; }
   .btn-hero { padding: 10px 30px; font-size: 14px; }
-  .showcase-panel { grid-template-columns: 140px 1fr; padding: 10px 14px; gap: 12px; }
-  .showcase-portrait { height: 140px; }
-  .showcase-glyph { font-size: 46px; }
+  .showcase-panel { grid-template-columns: 120px 1fr; padding: 12px 14px; gap: 12px; }
+  .showcase-portrait { height: 120px; }
+  .showcase-glyph { font-size: 42px; }
   .showcase-name { font-size: 22px; }
   .roster-strip { grid-template-columns: repeat(6, 1fr); gap: 6px; }
   .roster-card { padding: 5px 4px; }
   .roster-thumb { width: 34px; height: 34px; }
   .briefing-panel { padding: 12px 16px; gap: 10px; }
   .briefing-title { font-size: 20px; }
-  .hud-top-row { padding: 4px 10px 2px; }
+  .hud-top-row { padding: 4px 10px 2px; flex-wrap: nowrap; overflow-x: auto; }
+  .hud-stats { flex-wrap: nowrap; }
   .hud-chip { padding: 2px 6px; font-size: 10px; }
+  .boss-bar-wrap { top: 48px; padding: 5px 10px; }
   .hud-bottom-left {
     left: 10px;
     bottom: 8px;
     min-width: 0;
-    width: 245px;
+    width: min(230px, 38vw);
     padding: 6px;
     gap: 6px;
+    clip-path: none;
+    border-radius: 6px;
   }
-  .lead-avatar { width: 42px; height: 42px; font-size: 17px; }
-  .bar-track { height: 12px; }
-  .sp-row .sp-track { height: 18px; }
+  .lead-avatar { width: 40px; height: 40px; font-size: 17px; }
+  .bar-track { height: 13px; }
+  .sp-row .sp-track { height: 17px; min-width: 0; }
   .skill-btn kbd { display: none; }
   .hud-bottom-right {
-    left: 264px;
+    left: calc(min(230px, 38vw) + 18px);
     right: auto;
     bottom: 8px;
     gap: 4px;
   }
-  .sup-slot { width: 36px; height: 44px; padding: 2px; }
-  .sup-slot-icon { width: 26px; height: 26px; font-size: 12px; }
+  .sup-slot { width: 34px; height: 42px; padding: 2px; }
+  .sup-slot-icon { width: 24px; height: 24px; font-size: 11px; }
   .sup-lv { font-size: 9px; }
   .touch-controls { right: 12px; bottom: 10px; gap: 8px; }
   .touch-dash-btn { width: 52px; height: 52px; }
   .touch-skill-btn { width: 68px; height: 68px; }
-  .cutin-skill { font-size: 32px; }
+  .cutin-skill { font-size: 30px; }
+  .cutin-quote { font-size: 12px; }
   .boss-warn-title { font-size: 22px; }
+  .modal-card { padding: 14px 16px; clip-path: none; border-radius: 6px; }
 }

@@ -264,13 +264,9 @@
       <span id="hud-yan-chip" class="tele-yan hidden"><b id="hud-yan-val">明</b></span>
     </div>
 
-    <!-- Top-Right: Ultra-Compact Controls -->
+    <!-- Top-Right: Single Settings Trigger (auto-pauses; Esc on PC) -->
     <div class="hud-top-right">
-      <button id="btn-touch-ctrl" class="icon-btn touch-only-btn" title="切换操控模式">🎮十字</button>
-      <button id="btn-fullscreen-hud" class="icon-btn icon-sq" title="全屏横屏">⛶</button>
-      <button id="btn-mouse-toggle" class="icon-btn icon-sq desk-only-btn" title="切换鼠标跟随 (M)">🖱关</button>
-      <button id="btn-mute" class="icon-btn icon-sq" title="静音切换">🔊</button>
-      <button id="btn-pause" class="icon-btn icon-sq" title="暂停 (P)">⏸</button>
+      <button id="btn-settings" class="icon-btn icon-settings" title="系统设置 / 暂停 (Esc)">⚙ 设置</button>
     </div>
 
     <!-- Boss HP Bar -->
@@ -318,14 +314,44 @@
     </div>
   </div>
 
-  <!-- Pause Overlay -->
+  <!-- System Settings & Pause Modal (opens automatically paused; Esc on PC) -->
   <div id="pause-modal" class="modal-backdrop hidden">
-    <div class="modal-card modal-sm">
-      <div class="modal-kicker">OPERATION PAUSED</div>
-      <h2>行动已暂停</h2>
+    <div class="modal-card modal-settings">
+      <div class="modal-kicker">PRTS // SYSTEM SETTINGS</div>
+      <h2>系统设置 · 行动已暂停</h2>
+      <div class="settings-list">
+        <div class="setting-row">
+          <div class="setting-meta">
+            <div class="setting-label">战斗音效</div>
+            <div class="setting-sub">切换攻击、受击、升级与警报音效</div>
+          </div>
+          <button id="btn-mute" class="btn btn-outline btn-sm setting-action" type="button">🔊 已开启</button>
+        </div>
+        <div class="setting-row">
+          <div class="setting-meta">
+            <div class="setting-label">全屏 / 横屏</div>
+            <div class="setting-sub">进入或退出浏览器全屏显示</div>
+          </div>
+          <button id="btn-fullscreen-hud" class="btn btn-outline btn-sm setting-action" type="button">⛶ 切换全屏</button>
+        </div>
+        <div class="setting-row">
+          <div class="setting-meta">
+            <div class="setting-label">触屏操控模式</div>
+            <div class="setting-sub">十字键最稳，可按需切回指向或摇杆</div>
+          </div>
+          <button id="btn-touch-ctrl" class="btn btn-outline btn-sm setting-action" type="button">八向十字键</button>
+        </div>
+        <div class="setting-row">
+          <div class="setting-meta">
+            <div class="setting-label">电脑移动方式</div>
+            <div class="setting-sub">快捷键 M · 键盘方向或鼠标跟随</div>
+          </div>
+          <button id="btn-mouse-toggle" class="btn btn-outline btn-sm setting-action" type="button">键盘 WASD</button>
+        </div>
+      </div>
       <div class="modal-actions-col">
-        <button id="btn-resume" class="btn btn-primary">继续行动</button>
-        <button id="btn-restart-pause" class="btn btn-outline">返回部署界面</button>
+        <button id="btn-resume" class="btn btn-primary" type="button">继续行动 (Esc)</button>
+        <button id="btn-restart-pause" class="btn btn-outline" type="button">返回部署界面</button>
       </div>
     </div>
   </div>

@@ -529,6 +529,46 @@ kbd {
   font-size: 12px;
 }
 .icon-btn:hover { border-color: #e8eaed; color: #e8eaed; background: #272b30; }
+.icon-settings {
+  height: 30px;
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  letter-spacing: 0.8px;
+  background: rgba(18, 20, 22, 0.88);
+  border: 1px solid rgba(232, 234, 237, 0.28);
+  color: #e8eaed;
+}
+.modal-settings {
+  max-width: 440px;
+  text-align: left;
+}
+.settings-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  background: #17191c;
+  border: 1px solid rgba(232, 234, 237, 0.14);
+}
+.setting-meta { min-width: 0; flex: 1; }
+.setting-label { font-size: 13px; font-weight: 800; color: #e8eaed; }
+.setting-sub { font-size: 11px; color: var(--muted); margin-top: 2px; line-height: 1.35; }
+.setting-action {
+  min-width: 102px;
+  text-align: center;
+  flex-shrink: 0;
+  clip-path: none;
+}
 
 .hud-relics {
   display: flex;

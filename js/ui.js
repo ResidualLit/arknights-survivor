@@ -23,7 +23,7 @@ window.ARK = window.ARK || {};
 
   const TOUCH_CTRL_KEY = 'ark_touch_ctrl_v1';
   const TOUCH_CTRL_ORDER = ['dpad', 'follow', 'joy'];
-  const TOUCH_CTRL_LABELS = { dpad: '🎮十字', follow: '🎮指向', joy: '🎮摇杆' };
+  const TOUCH_CTRL_LABELS = { dpad: '八向十字键', follow: '按住指向跟随', joy: '浮动摇杆' };
   const TOUCH_CTRL_TIPS = {
     dpad: '操控模式：八向十字键（按住 ◀/▶ 即可纯左右移动，不触发浏览器翻页）',
     follow: '操控模式：按住屏幕指向跟随（按住任意位置，干员自动朝手指移动）',
@@ -448,7 +448,7 @@ window.ARK = window.ARK || {};
       })
       .join('');
 
-    el('btn-mouse-toggle').textContent = `🖱${snap.mouseFollow ? '开' : '关'}`;
+    el('btn-mouse-toggle').textContent = snap.mouseFollow ? '鼠标跟随' : '键盘 WASD';
   }
 
   function renderLevelCards(choices) {
@@ -803,6 +803,7 @@ window.ARK = window.ARK || {};
   }
 
   function togglePause() {
+    if (!inBattle) return;
     const blocking = ['levelup-modal', 'shop-modal', 'encounter-modal', 'chest-modal', 'result-modal'];
     if (blocking.some((id) => { const node = el(id); return node && !node.classList.contains('hidden'); })) {
       return;
@@ -824,13 +825,14 @@ window.ARK = window.ARK || {};
     onShop: showShopModal,
     onChestOpen: showChestModal,
     onGameOver: showResultModal,
+    onTogglePause: togglePause,
     onTouchDetected: () => {
       if (!isTouchUI) setTouchMode(true);
       else checkOrientationGuard();
     },
     onMouseModeChange: (m) => {
-      el('btn-mouse-toggle').textContent = `🖱${m ? '开' : '关'}`;
-      showToast(m ? '已开启鼠标跟随移动' : '已切换为键盘移动', '#00d8ff');
+      el('btn-mouse-toggle').textContent = m ? '鼠标跟随' : '键盘 WASD';
+      showToast(m ? '已开启鼠标跟随移动' : '已切换为键盘移动', '#9ab3c2');
     }
   });
 
@@ -927,9 +929,9 @@ window.ARK = window.ARK || {};
   el('btn-mouse-toggle').onclick = () => Engine.toggleMouseFollow();
   el('btn-mute').onclick = () => {
     const m = Audio.toggleMute();
-    el('btn-mute').textContent = m ? '🔇' : '🔊';
+    el('btn-mute').textContent = m ? '🔇 已静音' : '🔊 已开启';
   };
-  el('btn-pause').onclick = togglePause;
+  el('btn-settings').onclick = togglePause;
   el('btn-resume').onclick = togglePause;
   el('btn-restart-pause').onclick = returnHome;
   el('btn-cast-skill').onclick = () => Engine.tryCastSkill();

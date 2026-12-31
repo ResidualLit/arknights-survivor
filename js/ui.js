@@ -120,33 +120,8 @@ window.ARK = window.ARK || {};
     el('step-lead').classList.toggle('hidden', step !== 'lead');
     el('step-map').classList.toggle('hidden', step !== 'map');
     el('header-orundum').textContent = meta.orundum;
-    if (step === 'title') renderTitleParade();
     if (step === 'lead') renderLeadStep();
     if (step === 'map') renderMapStep();
-  }
-
-  function renderTitleParade() {
-    const box = el('title-op-parade');
-    if (!box) return;
-    box.innerHTML = '';
-    Object.values(D.LEADS).forEach((op) => {
-      const av = Assets.getSrc(`op_${op.id}_avatar`);
-      const badge = document.createElement('button');
-      badge.type = 'button';
-      badge.className = 'parade-badge';
-      badge.style.setProperty('--op-col', op.color);
-      badge.title = `${op.name}（${op.role}）`;
-      badge.innerHTML = `
-        <div class="parade-thumb">${av ? `<img src="${av}" alt="${op.name}">` : op.icon}</div>
-        <span class="parade-name">${op.name}</span>
-      `;
-      badge.onclick = () => {
-        Audio.click();
-        selectedLeadId = op.id;
-        showPrepStep('lead');
-      };
-      box.appendChild(badge);
-    });
   }
 
   function renderLeadStep() {
@@ -440,7 +415,7 @@ window.ARK = window.ARK || {};
       })
       .join('');
 
-    el('btn-mouse-toggle').textContent = `鼠标:${snap.mouseFollow ? '开' : '关'}`;
+    el('btn-mouse-toggle').textContent = `🖱${snap.mouseFollow ? '开' : '关'}`;
   }
 
   function renderLevelCards(choices) {
@@ -819,7 +794,7 @@ window.ARK = window.ARK || {};
       else checkOrientationGuard();
     },
     onMouseModeChange: (m) => {
-      el('btn-mouse-toggle').textContent = `鼠标:${m ? '开' : '关'}`;
+      el('btn-mouse-toggle').textContent = `🖱${m ? '开' : '关'}`;
       showToast(m ? '已开启鼠标跟随移动' : '已切换为键盘移动', '#00d8ff');
     }
   });
@@ -909,7 +884,7 @@ window.ARK = window.ARK || {};
   el('btn-mouse-toggle').onclick = () => Engine.toggleMouseFollow();
   el('btn-mute').onclick = () => {
     const m = Audio.toggleMute();
-    el('btn-mute').textContent = `音效:${m ? '关' : '开'}`;
+    el('btn-mute').textContent = m ? '🔇' : '🔊';
   };
   el('btn-pause').onclick = togglePause;
   el('btn-resume').onclick = togglePause;

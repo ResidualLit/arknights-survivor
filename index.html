@@ -47,46 +47,57 @@
     <div class="prep-grid-bg"></div>
     <div class="prep-diagonal-line"></div>
 
-    <!-- Step 0: Title Splash -->
+    <!-- Step 0: Title Splash (Arknights PRTS Terminal) -->
     <div id="step-title" class="step-view title-screen">
+      <div class="title-watermark" aria-hidden="true">TERRA BREAKOUT // 01</div>
+      <div class="title-scanline" aria-hidden="true"></div>
+
       <header class="title-topbar">
-        <div class="prts-kicker">RHODES ISLAND // PRTS TERMINAL v0.3</div>
+        <div class="prts-brand">
+          <span class="prts-brand-mark">◈</span>
+          <span class="prts-kicker">RHODES ISLAND // PRTS TERMINAL</span>
+        </div>
         <div class="prep-header-actions">
           <div class="orundum-pill">合成玉 <span id="header-orundum" class="mono">0</span></div>
-          <button id="btn-open-meta" class="btn btn-outline">后勤强化 & 档案</button>
-          <button id="btn-open-assets" class="btn btn-outline">官方素材工坊</button>
-          <button id="btn-fullscreen-title" class="btn btn-outline">全屏</button>
+          <button id="btn-open-meta" class="btn btn-outline btn-sm">后勤 &amp; 档案</button>
+          <button id="btn-open-assets" class="btn btn-outline btn-sm">素材工坊</button>
+          <button id="btn-fullscreen-title" class="btn btn-outline btn-sm">⛶</button>
         </div>
       </header>
 
-      <main class="title-hero">
-        <div class="hero-emblem" aria-hidden="true">
-          <svg viewBox="0 0 120 120" class="emblem-svg">
-            <polygon points="60,6 114,60 60,114 6,60" fill="none" stroke="rgba(0,216,255,0.45)" stroke-width="2" />
-            <polygon points="60,20 100,60 60,100 20,60" fill="rgba(0,216,255,0.08)" stroke="#facc15" stroke-width="2" />
-            <polygon points="60,36 84,60 60,84 36,60" fill="rgba(250,204,21,0.14)" stroke="#00d8ff" stroke-width="2" />
-            <line x1="60" y1="0" x2="60" y2="120" stroke="rgba(255,255,255,0.12)" stroke-width="1" />
-            <line x1="0" y1="60" x2="120" y2="60" stroke="rgba(255,255,255,0.12)" stroke-width="1" />
+      <main class="title-hero-ak">
+        <div class="ak-hero-left">
+          <div class="ak-caution-bar" aria-hidden="true"></div>
+          <div class="ak-hero-kicker">INTEGRATED STRATEGIES // FAN PROTOCOL</div>
+          <h1 class="ak-hero-title">泰拉突围<br /><span>集成协议</span></h1>
+          <p class="ak-hero-sub">非商业《明日方舟》同人弹幕幸存者 · 纯为爱发电</p>
+          <div class="ak-hero-actions">
+            <button id="btn-enter-prep" class="btn btn-ak-start">
+              <span class="start-arrow">▸</span>
+              <span>START // 开始唤醒</span>
+            </button>
+          </div>
+          <div class="ak-spec-line mono">
+            <span>04 ZONES</span><i>/</i><span>06 LEADS</span><i>/</i><span>19 SUPPORTS</span><i>/</i><span>28 RELICS</span><i>/</i><span>11 MODULES</span>
+          </div>
+        </div>
+        <div class="ak-hero-right" aria-hidden="true">
+          <svg viewBox="0 0 220 220" class="ak-emblem-svg">
+            <polygon points="110,12 208,110 110,208 12,110" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="1.5" />
+            <polygon points="110,32 188,110 110,188 32,110" fill="rgba(0,216,255,0.04)" stroke="rgba(0,216,255,0.45)" stroke-width="2" />
+            <polygon points="110,58 162,110 110,162 58,110" fill="rgba(250,204,21,0.08)" stroke="#facc15" stroke-width="2" />
+            <polygon points="110,84 136,110 110,136 84,110" fill="#00d8ff" fill-opacity="0.22" stroke="#e0f2fe" stroke-width="1.5" />
+            <line x1="110" y1="0" x2="110" y2="220" stroke="rgba(255,255,255,0.1)" stroke-width="1" stroke-dasharray="4 6" />
+            <line x1="0" y1="110" x2="220" y2="110" stroke="rgba(255,255,255,0.1)" stroke-width="1" stroke-dasharray="4 6" />
+            <rect x="96" y="108" width="28" height="4" fill="#facc15" />
+            <rect x="108" y="96" width="4" height="28" fill="#facc15" />
           </svg>
         </div>
-        <div class="hero-kicker">ARKNIGHTS FAN-MADE ROGUELITE SURVIVOR</div>
-        <h1 class="hero-title">泰拉突围：<span>集成协议</span></h1>
-        <p class="hero-sub">纯为爱发电的非商业同人游戏 · 集成战略构筑 × 无限地图弹幕割草</p>
-        <div class="hero-pills">
-          <span>4 张无限区域</span>
-          <span>6 名主控干员</span>
-          <span>19 名支援编队</span>
-          <span>28 件战略藏品</span>
-          <span>11 套模组觉醒</span>
-        </div>
-        <div id="title-op-parade" class="title-op-parade" aria-label="主控干员一览"></div>
-        <button id="btn-enter-prep" class="btn btn-primary btn-hero">
-          <span>START // 进入作战终端</span>
-        </button>
       </main>
 
-      <footer class="title-footer">
-        角色与世界观版权归属鹰角网络（Hypergryph）｜ 手机推荐横屏全屏体验
+      <footer class="title-footer ak-footer">
+        <span>COPYRIGHT © HYPERGRYPH (角色与世界观版权归属鹰角网络)</span>
+        <span class="mono">PRTS v0.4 · MOBILE LANDSCAPE READY</span>
       </footer>
     </div>
 
@@ -140,52 +151,73 @@
     </div>
   </div>
 
-  <!-- Live Battle HUD -->
+  <!-- Live Battle HUD (Top-Left Lead Card keeps Bottom-Left 100% clear for joystick) -->
   <div id="hud" class="hud hidden">
-    <!-- Top Bar -->
-    <div class="hud-top">
-      <div class="hud-xp-wrap">
-        <div id="hud-xp-fill" class="hud-xp-fill"></div>
-      </div>
-      <div class="hud-top-row">
-        <div class="hud-stats">
-          <div class="hud-chip">
-            <span class="chip-lbl">区域</span>
-            <span id="hud-map-name" class="chip-val">-</span>
-          </div>
-          <div class="hud-chip">
-            <span class="chip-lbl">时间</span>
-            <span id="hud-timer" class="chip-val mono">00:00</span>
-          </div>
-          <div id="hud-yan-chip" class="hud-chip hidden">
-            <span class="chip-lbl">画境灵气</span>
-            <span id="hud-yan-val" class="chip-val">明</span>
-          </div>
-          <div class="hud-chip">
-            <span class="chip-lbl">Lv</span>
-            <span id="hud-level" class="chip-val mono">1</span>
-          </div>
-          <div class="hud-chip">
-            <span class="chip-lbl">击破</span>
-            <span id="hud-kills" class="chip-val mono">0</span>
-          </div>
-          <div class="hud-chip ingot-chip">
-            <span class="chip-lbl">源石锭</span>
-            <span id="hud-ingots" class="chip-val mono">12</span>
-          </div>
-          <div class="hud-chip">
-            <span class="chip-lbl">强敌抵达</span>
-            <span id="hud-boss-cd" class="chip-val mono">08:00</span>
-          </div>
+    <!-- Thin Full-Width XP Bar -->
+    <div class="hud-xp-wrap">
+      <div id="hud-xp-fill" class="hud-xp-fill"></div>
+    </div>
+
+    <!-- Top-Left: Compact Lead Status + Relics -->
+    <div class="hud-top-left">
+      <div class="hud-lead-card">
+        <div class="hud-avatar-wrap">
+          <div id="hud-lead-avatar" class="lead-avatar"></div>
+          <span class="hud-lv-badge mono">Lv.<b id="hud-level">1</b></span>
         </div>
-        <div class="hud-actions">
-          <button id="btn-fullscreen-hud" class="icon-btn" title="全屏横屏">全屏</button>
-          <button id="btn-mouse-toggle" class="icon-btn" title="切换鼠标跟随 (M)">鼠标:关</button>
-          <button id="btn-mute" class="icon-btn" title="静音切换">音效:开</button>
-          <button id="btn-pause" class="icon-btn" title="暂停 (P)">暂停</button>
+        <div class="lead-bars">
+          <div class="lead-name-row">
+            <span id="hud-lead-name" class="lead-name">银灰</span>
+            <span id="hud-status-tags" class="status-tags"></span>
+          </div>
+          <div class="bar-track hp-track">
+            <div id="hud-hp-fill" class="bar-fill hp-fill"></div>
+            <div id="hud-hp-text" class="bar-text mono">155 / 155</div>
+          </div>
+          <div class="sp-row">
+            <div class="bar-track sp-track">
+              <div id="hud-sp-fill" class="bar-fill sp-fill"></div>
+              <div id="hud-sp-text" class="bar-text mono">SP 0 / 55</div>
+            </div>
+            <button id="btn-cast-skill" class="skill-btn">
+              <span id="hud-skill-name">真银斩</span>
+              <kbd>Space</kbd>
+            </button>
+            <button id="dash-btn" class="skill-btn dash-btn">
+              <span id="hud-dash-cd">闪避</span>
+              <kbd>Shift</kbd>
+            </button>
+          </div>
+          <div id="hud-nervous-wrap" class="bar-group hidden">
+            <div class="bar-track nervous-track">
+              <div id="hud-nervous-fill" class="bar-fill nervous-fill"></div>
+              <div id="hud-nervous-text" class="bar-text mono">神经损伤 0%</div>
+            </div>
+          </div>
         </div>
       </div>
       <div id="hud-relics" class="hud-relics"></div>
+    </div>
+
+    <!-- Top-Center: Consolidated Compact Telemetry Pill -->
+    <div class="hud-telemetry">
+      <span id="hud-map-name" class="tele-map">切尔诺伯格</span>
+      <span class="tele-item"><i class="tele-ico">⏱</i><b id="hud-timer" class="mono">00:00</b></span>
+      <span class="tele-sep"></span>
+      <span class="tele-item"><i class="tele-ico">☠</i><b id="hud-kills" class="mono">0</b></span>
+      <span class="tele-sep"></span>
+      <span class="tele-item ingot"><i class="tele-ico">◆</i><b id="hud-ingots" class="mono">12</b></span>
+      <span class="tele-sep"></span>
+      <span class="tele-item boss"><i class="tele-ico">!</i><b id="hud-boss-cd" class="mono">08:00</b></span>
+      <span id="hud-yan-chip" class="tele-yan hidden"><b id="hud-yan-val">明</b></span>
+    </div>
+
+    <!-- Top-Right: Ultra-Compact Controls -->
+    <div class="hud-top-right">
+      <button id="btn-fullscreen-hud" class="icon-btn icon-sq" title="全屏横屏">⛶</button>
+      <button id="btn-mouse-toggle" class="icon-btn icon-sq desk-only-btn" title="切换鼠标跟随 (M)">🖱关</button>
+      <button id="btn-mute" class="icon-btn icon-sq" title="静音切换">🔊</button>
+      <button id="btn-pause" class="icon-btn icon-sq" title="暂停 (P)">⏸</button>
     </div>
 
     <!-- Boss HP Bar -->
@@ -200,47 +232,10 @@
       </div>
     </div>
 
-    <!-- Bottom Left Lead Panel -->
-    <div class="hud-bottom-left">
-      <div id="hud-lead-avatar" class="lead-avatar"></div>
-      <div class="lead-bars">
-        <div class="lead-name-row">
-          <span id="hud-lead-name" class="lead-name">银灰</span>
-          <span id="hud-status-tags" class="status-tags"></span>
-        </div>
-        <div class="bar-group">
-          <div class="bar-track hp-track">
-            <div id="hud-hp-fill" class="bar-fill hp-fill"></div>
-            <div id="hud-hp-text" class="bar-text mono">155 / 155</div>
-          </div>
-        </div>
-        <div id="hud-nervous-wrap" class="bar-group hidden">
-          <div class="bar-track nervous-track">
-            <div id="hud-nervous-fill" class="bar-fill nervous-fill"></div>
-            <div id="hud-nervous-text" class="bar-text mono">神经损伤 0%</div>
-          </div>
-        </div>
-        <div class="bar-group sp-row">
-          <div class="bar-track sp-track">
-            <div id="hud-sp-fill" class="bar-fill sp-fill"></div>
-            <div id="hud-sp-text" class="bar-text mono">SP 0 / 55</div>
-          </div>
-          <button id="btn-cast-skill" class="skill-btn">
-            <span id="hud-skill-name">真银斩</span>
-            <kbd>Space</kbd>
-          </button>
-          <button id="dash-btn" class="skill-btn dash-btn">
-            <span id="hud-dash-cd">闪避</span>
-            <kbd>Shift</kbd>
-          </button>
-        </div>
-      </div>
-    </div>
+    <!-- Bottom-Center: Slim Support Squad Dock (clear of left joystick & right action buttons) -->
+    <div id="hud-supports" class="hud-bottom-center"></div>
 
-    <!-- Bottom Right Support Squad -->
-    <div id="hud-supports" class="hud-bottom-right"></div>
-
-    <!-- Mobile Touch Action Buttons -->
+    <!-- Mobile Touch Action Buttons (Bottom-Right) -->
     <div id="touch-controls" class="touch-controls hidden">
       <button id="touch-dash-btn" class="touch-btn touch-dash-btn" type="button">
         <span id="touch-dash-lbl">闪避</span>

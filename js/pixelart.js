@@ -943,20 +943,105 @@ window.ARK.PixelArt = (function () {
   }
 
   function drawPropSprite(kind) {
+    if (kind === 'prop_crate' || kind === 'pickup_chest' || kind === 'poi_drop' || kind === 'poi_emblem' || kind === 'hazard_frost_crystal' || kind === 'hazard_gelato_pylon') {
+      const c = mkCanvas(28, 28);
+      const ctx = c.getContext('2d');
+      if (kind === 'prop_crate') {
+        // Authentic Arknights Originium Supply Crate (steel ribs + yellow/black hazard band + PRTS LED)
+        px(ctx, 2, 4, 24, 20, '#1e293b');
+        px(ctx, 4, 6, 20, 16, '#334155');
+        // Top reinforced lid bevel
+        px(ctx, 2, 4, 24, 3, '#475569');
+        px(ctx, 4, 4, 20, 1, '#94a3b8');
+        // Yellow/black caution stripe band across center
+        for (let sx = 4; sx < 24; sx += 4) {
+          px(ctx, sx, 13, 2, 3, '#facc15');
+          px(ctx, sx + 2, 13, 2, 3, '#0f172a');
+        }
+        // Steel corner brackets
+        px(ctx, 2, 4, 4, 4, '#64748b');
+        px(ctx, 22, 4, 4, 4, '#64748b');
+        px(ctx, 2, 20, 4, 4, '#64748b');
+        px(ctx, 22, 20, 4, 4, '#64748b');
+        // Vertical ribs
+        px(ctx, 7, 7, 2, 14, '#1e293b');
+        px(ctx, 19, 7, 2, 14, '#1e293b');
+        // Glowing cyan PRTS lock LED
+        px(ctx, 12, 8, 4, 3, '#0f172a');
+        px(ctx, 13, 9, 2, 1, '#00d8ff');
+      } else if (kind === 'pickup_chest') {
+        // Ornate Integrated Strategies Supply Chest
+        px(ctx, 2, 6, 24, 17, '#1e293b');
+        px(ctx, 3, 7, 22, 7, '#b45309');
+        px(ctx, 3, 8, 22, 3, '#f59e0b');
+        px(ctx, 3, 14, 22, 8, '#334155');
+        // Gold frame trim
+        px(ctx, 2, 6, 24, 2, '#facc15');
+        px(ctx, 2, 13, 24, 2, '#fde047');
+        px(ctx, 2, 21, 24, 2, '#ca8a04');
+        px(ctx, 2, 6, 2, 17, '#facc15');
+        px(ctx, 24, 6, 2, 17, '#facc15');
+        // Glowing central crest lock
+        px(ctx, 11, 11, 6, 6, '#facc15');
+        px(ctx, 12, 12, 4, 4, '#0f172a');
+        px(ctx, 13, 13, 2, 2, '#38bdf8');
+      } else if (kind === 'poi_drop') {
+        // Rhodes Island Tactical Airdrop Pod
+        px(ctx, 7, 2, 14, 4, '#00d8ff');
+        px(ctx, 9, 3, 10, 2, '#e0f2fe');
+        px(ctx, 5, 6, 18, 14, '#e2e8f0');
+        px(ctx, 6, 7, 16, 12, '#cbd5e1');
+        px(ctx, 5, 11, 18, 3, '#0f172a');
+        for (let sx = 6; sx < 22; sx += 4) {
+          px(ctx, sx, 11, 2, 3, '#facc15');
+        }
+        px(ctx, 11, 15, 6, 4, '#0284c7');
+        px(ctx, 12, 16, 4, 2, '#7dd3fc');
+        px(ctx, 4, 20, 20, 4, '#334155');
+        px(ctx, 7, 24, 4, 2, '#64748b');
+        px(ctx, 17, 24, 4, 2, '#64748b');
+      } else if (kind === 'poi_emblem') {
+        // Broken Wendigo Patriot Shield Emblem
+        px(ctx, 5, 3, 18, 14, '#334155');
+        px(ctx, 7, 17, 14, 5, '#334155');
+        px(ctx, 10, 22, 8, 3, '#1e293b');
+        px(ctx, 7, 5, 14, 12, '#0f172a');
+        // Crimson-gold Wendigo horns crest
+        px(ctx, 9, 7, 3, 5, '#f59e0b');
+        px(ctx, 16, 7, 3, 5, '#f59e0b');
+        px(ctx, 11, 10, 6, 5, '#dc2626');
+        px(ctx, 13, 11, 2, 3, '#fef08a');
+        // Crack slash
+        px(ctx, 18, 4, 2, 4, '#0b0f15');
+        px(ctx, 16, 8, 2, 4, '#0b0f15');
+      } else if (kind === 'hazard_frost_crystal') {
+        // Jagged Originium Ice Crystal spire
+        px(ctx, 6, 20, 16, 5, '#38bdf8');
+        px(ctx, 11, 3, 6, 19, '#0284c7');
+        px(ctx, 12, 4, 4, 16, '#38bdf8');
+        px(ctx, 13, 5, 2, 10, '#e0f2fe');
+        px(ctx, 5, 11, 6, 12, '#0369a1');
+        px(ctx, 7, 12, 3, 8, '#7dd3fc');
+        px(ctx, 17, 9, 6, 14, '#0369a1');
+        px(ctx, 18, 11, 3, 9, '#bae6fd');
+        px(ctx, 12, 17, 4, 5, '#0f172a');
+      } else if (kind === 'hazard_gelato_pylon') {
+        // Laterano Sankta Halo Resonator pillar
+        px(ctx, 6, 2, 16, 3, '#facc15');
+        px(ctx, 8, 3, 12, 1, '#fef9c3');
+        px(ctx, 11, 7, 6, 14, '#f5f5f4');
+        px(ctx, 12, 8, 2, 12, '#ffffff');
+        px(ctx, 15, 8, 2, 12, '#cbd5e1');
+        px(ctx, 9, 6, 10, 2, '#f59e0b');
+        px(ctx, 8, 21, 12, 4, '#78716c');
+        px(ctx, 10, 12, 8, 2, '#facc15');
+      }
+      return c;
+    }
+
     const c = mkCanvas(16, 16);
     const ctx = c.getContext('2d');
-    if (kind === 'prop_crate') {
-      px(ctx, 2, 2, 12, 12, '#78350f');
-      px(ctx, 3, 3, 10, 10, '#b45309');
-      px(ctx, 2, 2, 12, 2, '#facc15');
-      px(ctx, 2, 12, 12, 2, '#facc15');
-      px(ctx, 6, 6, 4, 4, '#fef08a');
-    } else if (kind === 'pickup_chest') {
-      px(ctx, 2, 4, 12, 9, '#b45309');
-      px(ctx, 2, 4, 12, 4, '#f59e0b');
-      px(ctx, 2, 8, 12, 1, '#fef08a');
-      px(ctx, 7, 7, 2, 3, '#fff');
-    } else if (kind === 'pickup_xp') {
+    if (kind === 'pickup_xp') {
       px(ctx, 7, 3, 2, 10, '#0284c7');
       px(ctx, 5, 5, 6, 6, '#38bdf8');
       px(ctx, 7, 6, 2, 4, '#e0f2fe');
@@ -979,11 +1064,6 @@ window.ARK.PixelArt = (function () {
       px(ctx, 5, 6, 6, 6, '#ef4444');
       px(ctx, 7, 2, 2, 3, '#facc15');
       px(ctx, 6, 1, 2, 2, '#fef08a');
-    } else {
-      px(ctx, 3, 2, 10, 4, '#38bdf8');
-      px(ctx, 5, 6, 6, 7, '#f8fafc');
-      px(ctx, 6, 7, 4, 4, '#0284c7');
-      px(ctx, 7, 8, 2, 2, '#facc15');
     }
     return c;
   }
@@ -1434,7 +1514,7 @@ window.ARK.PixelArt = (function () {
     Object.keys(D.BOSSES).forEach((id) => {
       registerSprite(`boss_${id}`, drawBoss36(id));
     });
-    ['prop_crate', 'pickup_chest', 'pickup_xp', 'pickup_ingot', 'pickup_med', 'pickup_magnet', 'pickup_nuke', 'poi_drop'].forEach((k) => {
+    ['prop_crate', 'pickup_chest', 'pickup_xp', 'pickup_ingot', 'pickup_med', 'pickup_magnet', 'pickup_nuke', 'poi_drop', 'poi_emblem', 'hazard_frost_crystal', 'hazard_gelato_pylon'].forEach((k) => {
       registerSprite(k, drawPropSprite(k));
     });
     Object.keys(D.MAPS).forEach((id) => {

@@ -3032,36 +3032,74 @@ window.ARK.Engine = (function () {
     renderHazards();
     renderZones();
 
-    // World POIs (supply airdrops / hidden emblem)
+    // World POIs (Rhodes Island tactical airdrop pod / Wendigo shield emblem beacon)
     state.worldPOIs.forEach((poi) => {
       if (poi.collected) return;
+      const pKey = poi.type === 'patriot_emblem' ? 'poi_emblem' : 'poi_drop';
+      const pSp = window.ARK.PixelArt ? window.ARK.PixelArt.getSprite(pKey) : null;
+      const pulse = 0.5 + 0.5 * Math.sin(state.time * 5);
+      const bob = Math.sin(state.time * 4) * 3;
       ctx.save();
+      ctx.translate(poi.x, poi.y);
+      // Diamond landing pad
       ctx.beginPath();
-      ctx.arc(poi.x, poi.y, 24 + Math.sin(state.time * 5) * 4, 0, Math.PI * 2);
-      ctx.strokeStyle = poi.color;
-      ctx.lineWidth = 2.5;
-      ctx.stroke();
-      ctx.fillStyle = 'rgba(15,23,42,0.85)';
+      ctx.moveTo(0, -28); ctx.lineTo(34, 0); ctx.lineTo(0, 28); ctx.lineTo(-34, 0);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(9, 13, 22, 0.72)';
       ctx.fill();
-      ctx.fillStyle = poi.color;
-      ctx.font = '900 16px "Microsoft YaHei", sans-serif';
+      ctx.strokeStyle = poi.color;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      // Expanding diamond pulse
+      const sc = 1 + pulse * 0.25;
+      ctx.globalAlpha = 0.45 * (1 - pulse * 0.6);
+      ctx.beginPath();
+      ctx.moveTo(0, -28 * sc); ctx.lineTo(34 * sc, 0); ctx.lineTo(0, 28 * sc); ctx.lineTo(-34 * sc, 0);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+      // Vertical beacon light pillar
+      const grad = ctx.createLinearGradient(0, -80, 0, 8);
+      grad.addColorStop(0, 'rgba(0,0,0,0)');
+      grad.addColorStop(1, poi.type === 'patriot_emblem' ? 'rgba(245, 158, 11, 0.34)' : 'rgba(0, 216, 255, 0.32)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(-14, -80, 28, 88);
+      // Pixel sprite
+      if (pSp) {
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(pSp, -20, -24 + bob, 40, 40);
+      } else {
+        ctx.fillStyle = poi.color;
+        ctx.font = '900 16px "Microsoft YaHei", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(poi.icon, 0, 0);
+      }
+      // Subtle label pill underneath
+      ctx.font = '800 10px "Microsoft YaHei", sans-serif';
       ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(poi.icon, poi.x, poi.y);
+      ctx.fillStyle = 'rgba(9, 13, 22, 0.85)';
+      ctx.fillRect(-28, 22, 56, 14);
+      ctx.fillStyle = poi.color;
+      ctx.fillText(poi.label || poi.icon, 0, 32);
       ctx.restore();
     });
 
-    // Destructible supply crates (pixel art)
+    // Destructible Originium supply crates (28x28 crisp pixel art with shadow)
     const crateSp = window.ARK.PixelArt ? window.ARK.PixelArt.getSprite('prop_crate') : null;
     state.props.forEach((pr) => {
       ctx.save();
       ctx.translate(pr.x, pr.y);
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
+      ctx.beginPath();
+      ctx.ellipse(0, 16, 19, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
       if (crateSp) {
         ctx.imageSmoothingEnabled = false;
-        ctx.drawImage(crateSp, -18, -18, 36, 36);
+        ctx.drawImage(crateSp, -20, -22, 40, 40);
         if (pr.flash > 0) {
-          ctx.fillStyle = `rgba(255,255,255,${Math.min(0.7, pr.flash)})`;
-          ctx.fillRect(-16, -16, 32, 32);
+          ctx.fillStyle = `rgba(255,255,255,${Math.min(0.75, pr.flash)})`;
+          ctx.fillRect(-17, -17, 34, 30);
         }
       } else {
         ctx.fillStyle = pr.flash > 0 ? '#ffffff' : '#92400e';
@@ -3644,9 +3682,9 @@ window.ARK.Engine = (function () {
   function renderMinimap(viewW) {
     const viewH = window.innerHeight;
     const isShort = viewH < 520;
-    const size = isShort ? 88 : viewW < 640 ? 96 : 144;
+    const size = isShort ? 82 : viewW < 640 ? 86 : 128;
     const mx = viewW - size - 12;
-    const my = isShort ? 52 : viewW < 640 ? 86 : 72;
+    const my = isShort ? 44 : 48;
     const cx = mx + size / 2;
     const cy = my + size / 2;
     const radarRange = 1600;
@@ -3738,49 +3776,152 @@ window.ARK.Engine = (function () {
   }
 
   function renderHazards() {
+    const PA = window.ARK.PixelArt;
+    const frostSp = PA ? PA.getSprite('hazard_frost_crystal') : null;
+    const pylonSp = PA ? PA.getSprite('hazard_gelato_pylon') : null;
     for (let i = 0; i < state.hazards.length; i++) {
       const h = state.hazards[i];
       const pulse = 0.85 + Math.sin(h.pulse) * 0.15;
       ctx.save();
-      ctx.beginPath();
-      ctx.arc(h.x, h.y, h.r, 0, Math.PI * 2);
+      ctx.translate(h.x, h.y);
 
       if (h.type === 'frost') {
-        ctx.fillStyle = 'rgba(56, 189, 248, 0.11)';
+        // Octagonal Originium ice crystal ground plate + fracture lines + crystal spire
+        const sides = 8;
+        ctx.beginPath();
+        for (let k = 0; k < sides; k++) {
+          const a = (k * Math.PI * 2) / sides + Math.PI / 8;
+          const r = h.r * (k % 2 === 0 ? 1.0 : 0.92);
+          if (k === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+          else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+        }
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.14)';
         ctx.fill();
-        ctx.strokeStyle = `rgba(125, 211, 252, ${0.42 * pulse})`;
-        ctx.lineWidth = 2;
+        ctx.strokeStyle = `rgba(186, 230, 253, ${0.52 * pulse})`;
+        ctx.lineWidth = 2.5;
         ctx.stroke();
-        ctx.fillStyle = '#7dd3fc';
-        ctx.translate(h.x, h.y);
-        ctx.rotate(Math.PI / 4);
-        ctx.fillRect(-7, -7, 14, 14);
+        // Radiating frost fracture lines
+        ctx.strokeStyle = `rgba(125, 211, 252, ${0.32 * pulse})`;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        for (let k = 0; k < 6; k++) {
+          const a = (k * Math.PI) / 3 + i * 0.5;
+          ctx.moveTo(Math.cos(a) * 14, Math.sin(a) * 14);
+          ctx.lineTo(Math.cos(a + 0.08) * h.r * 0.58, Math.sin(a + 0.08) * h.r * 0.58);
+          ctx.lineTo(Math.cos(a - 0.06) * h.r * 0.86, Math.sin(a - 0.06) * h.r * 0.86);
+        }
+        ctx.stroke();
+        // Center Originium ice crystal sprite
+        if (frostSp) {
+          ctx.imageSmoothingEnabled = false;
+          ctx.drawImage(frostSp, -20, -24, 40, 40);
+        }
       } else if (h.type === 'nethersea') {
-        ctx.fillStyle = 'rgba(139, 92, 246, 0.22)';
+        // Organic multi-lobed dark-violet Nethersea Brand biomass mat (NOT a circle!)
+        const lobes = 16;
+        ctx.beginPath();
+        for (let k = 0; k <= lobes; k++) {
+          const a = (k * Math.PI * 2) / lobes;
+          const wobble = 0.82 + 0.18 * Math.sin(a * 3 + i * 1.7 + state.time * 1.2) + 0.08 * Math.cos(a * 5 - i);
+          const rr = h.r * wobble;
+          if (k === 0) ctx.moveTo(Math.cos(a) * rr, Math.sin(a) * rr);
+          else ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
+        }
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(59, 7, 100, 0.42)';
         ctx.fill();
-        ctx.strokeStyle = `rgba(192, 132, 252, ${0.65 * pulse})`;
-        ctx.lineWidth = 2;
-        ctx.setLineDash([8, 6]);
+        ctx.strokeStyle = `rgba(192, 132, 252, ${0.72 * pulse})`;
+        ctx.lineWidth = 2.5;
         ctx.stroke();
+        // Creeping glowing veins
+        ctx.strokeStyle = 'rgba(34, 211, 238, 0.35)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        for (let k = 0; k < 5; k++) {
+          const a = (k * Math.PI * 2) / 5 + i;
+          ctx.moveTo(0, 0);
+          ctx.quadraticCurveTo(
+            Math.cos(a + 0.4) * h.r * 0.42,
+            Math.sin(a + 0.4) * h.r * 0.42,
+            Math.cos(a) * h.r * 0.72,
+            Math.sin(a) * h.r * 0.72
+          );
+        }
+        ctx.stroke();
+        // Abyssal bioluminescent spore cells
+        ctx.fillStyle = 'rgba(34, 211, 238, 0.55)';
+        for (let k = 0; k < 4; k++) {
+          const a = k * 1.57 + state.time * 0.4 + i;
+          ctx.beginPath();
+          ctx.arc(Math.cos(a) * h.r * 0.38, Math.sin(a) * h.r * 0.38, 3 + pulse, 0, Math.PI * 2);
+          ctx.fill();
+        }
       } else if (h.type === 'halo') {
-        ctx.fillStyle = 'rgba(250, 204, 21, 0.11)';
+        // Sacred Laterano Sankta Halo Seal + Resonator Pylon
+        ctx.fillStyle = 'rgba(250, 204, 21, 0.1)';
+        ctx.beginPath();
+        for (let k = 0; k < 8; k++) {
+          const a = (k * Math.PI) / 4 + Math.PI / 8;
+          if (k === 0) ctx.moveTo(Math.cos(a) * h.r, Math.sin(a) * h.r);
+          else ctx.lineTo(Math.cos(a) * h.r, Math.sin(a) * h.r);
+        }
+        ctx.closePath();
         ctx.fill();
-        ctx.strokeStyle = `rgba(251, 191, 36, ${0.75 * pulse})`;
-        ctx.lineWidth = 3;
+        ctx.strokeStyle = `rgba(251, 191, 36, ${0.72 * pulse})`;
+        ctx.lineWidth = 2.5;
         ctx.stroke();
+        // Rotating cross-axis rune & dashed halo
+        ctx.save();
+        ctx.rotate(state.time * 0.35);
+        ctx.setLineDash([12, 8]);
+        ctx.strokeStyle = 'rgba(254, 240, 138, 0.55)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, h.r * 0.72, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.beginPath();
+        ctx.moveTo(-h.r * 0.45, 0); ctx.lineTo(h.r * 0.45, 0);
+        ctx.moveTo(0, -h.r * 0.45); ctx.lineTo(0, h.r * 0.45);
+        ctx.stroke();
+        ctx.restore();
+        if (pylonSp) {
+          ctx.imageSmoothingEnabled = false;
+          ctx.drawImage(pylonSp, -18, -28, 36, 36);
+        }
       } else if (h.type === 'ink') {
+        // Authentic Who is Real chamfered square courtyard ink-seal tile
         const isBright = h.mode === 'bright';
         const match = h.mode === state.yanMode;
-        ctx.fillStyle = isBright ? `rgba(16, 185, 129, ${match ? 0.2 : 0.08})` : `rgba(239, 68, 68, ${match ? 0.2 : 0.08})`;
+        const s = h.r * 0.86;
+        const ch = 18;
+        ctx.beginPath();
+        ctx.moveTo(-s + ch, -s); ctx.lineTo(s - ch, -s); ctx.lineTo(s, -s + ch);
+        ctx.lineTo(s, s - ch); ctx.lineTo(s - ch, s); ctx.lineTo(-s + ch, s);
+        ctx.lineTo(-s, s - ch); ctx.lineTo(-s, -s + ch);
+        ctx.closePath();
+        ctx.fillStyle = isBright ? `rgba(16, 185, 129, ${match ? 0.24 : 0.09})` : `rgba(239, 68, 68, ${match ? 0.24 : 0.09})`;
         ctx.fill();
         ctx.strokeStyle = isBright ? '#10b981' : '#ef4444';
-        ctx.lineWidth = match ? 3.5 : 1.5;
+        ctx.lineWidth = match ? 3.5 : 1.8;
         ctx.stroke();
+        // Inner traditional lattice frame
+        const si = s * 0.82;
+        ctx.strokeStyle = isBright ? 'rgba(110, 231, 183, 0.45)' : 'rgba(252, 165, 165, 0.45)';
+        ctx.lineWidth = 1.4;
+        ctx.strokeRect(-si, -si, si * 2, si * 2);
+        // Center seal stamp
+        ctx.fillStyle = isBright ? 'rgba(6, 78, 59, 0.85)' : 'rgba(127, 29, 29, 0.85)';
+        ctx.fillRect(-18, -18, 36, 36);
+        ctx.strokeStyle = isBright ? '#34d399' : '#f87171';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(-18, -18, 36, 36);
         ctx.fillStyle = isBright ? '#6ee7b7' : '#fca5a5';
-        ctx.font = '900 18px "Microsoft YaHei", serif';
+        ctx.font = '900 20px "Microsoft YaHei", serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(isBright ? '明' : '晦', h.x, h.y);
+        ctx.fillText(isBright ? '明' : '晦', 0, 1);
       }
       ctx.restore();
     }

@@ -17,9 +17,18 @@ window.ARK = window.ARK || {};
   let currentShopItems = [];
   let rotateDismissed = false;
   let inBattle = false;
-  let isTouchUI = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+  let isTouchUI = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
 
   const el = (id) => document.getElementById(id);
+
+  function setTouchMode(enabled) {
+    isTouchUI = !!enabled;
+    const hud = el('hud');
+    const tc = el('touch-controls');
+    if (hud) hud.classList.toggle('touch-mode', isTouchUI);
+    if (tc) tc.classList.toggle('hidden', !isTouchUI);
+    checkOrientationGuard();
+  }
 
   function loadMeta() {
     const def = {
@@ -407,7 +416,7 @@ window.ARK = window.ARK || {};
     // Sync mobile touch controls
     el('hud').classList.toggle('touch-mode', isTouchUI);
     const tc = el('touch-controls');
-    if (isTouchUI) tc.classList.remove('hidden');
+    tc.classList.toggle('hidden', !isTouchUI);
     const tSkillBtn = el('touch-skill-btn');
     el('touch-skill-lbl').textContent = snap.skillActive ? '展开中' : skillReady ? snap.skillName : `SP ${snap.sp}`;
     tSkillBtn.classList.toggle('ready', skillReady);
@@ -804,12 +813,8 @@ window.ARK = window.ARK || {};
     onChestOpen: showChestModal,
     onGameOver: showResultModal,
     onTouchDetected: () => {
-      if (!isTouchUI) {
-        isTouchUI = true;
-        el('hud').classList.add('touch-mode');
-        el('touch-controls').classList.remove('hidden');
-      }
-      checkOrientationGuard();
+      if (!isTouchUI) setTouchMode(true);
+      else checkOrientationGuard();
     },
     onMouseModeChange: (m) => {
       el('btn-mouse-toggle').textContent = `鼠标:${m ? '开' : '关'}`;
@@ -817,6 +822,16 @@ window.ARK = window.ARK || {};
     }
   });
 
+  const PC_KEYS = new Set([
+    'KeyW', 'KeyA', 'KeyS', 'KeyD',
+    'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight',
+    'Space', 'ShiftLeft', 'ShiftRight'
+  ]);
+  window.addEventListener('keydown', (e) => {
+    if (inBattle && isTouchUI && PC_KEYS.has(e.code)) {
+      setTouchMode(false);
+    }
+  });
   window.addEventListener('resize', checkOrientationGuard);
   window.addEventListener('orientationchange', checkOrientationGuard);
   window.addEventListener('ark-asset-updated', () => {

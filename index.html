@@ -33,17 +33,12 @@
   <!-- Toast Container -->
   <div id="toast-container" class="toast-container"></div>
 
-  <!-- Portrait Orientation Guard Overlay -->
-  <div id="rotate-overlay" class="rotate-overlay hidden">
-    <div class="rotate-card">
-      <div class="rotate-icon">↻</div>
-      <div class="prts-kicker">PRTS DISPLAY ADVISORY</div>
-      <h2>建议横屏全屏游玩</h2>
-      <p>手机端横屏可获得更宽广的弹幕视野与更舒适的双拇指操作体验。</p>
-      <div class="rotate-actions">
-        <button id="btn-force-landscape" class="btn btn-primary btn-lg">一键全屏横屏</button>
-        <button id="btn-dismiss-rotate" class="btn btn-outline">继续竖屏游玩</button>
-      </div>
+  <!-- Non-blocking Portrait Orientation Hint Banner -->
+  <div id="rotate-overlay" class="rotate-banner hidden">
+    <span>↻ 横屏视野更佳（关闭竖屏锁定后直接横放手机）</span>
+    <div class="rotate-banner-actions">
+      <button id="btn-force-landscape" class="icon-btn rotate-try-btn" type="button">尝试横屏</button>
+      <button id="btn-dismiss-rotate" class="icon-btn" type="button" aria-label="关闭">×</button>
     </div>
   </div>
 

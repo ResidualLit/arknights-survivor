@@ -56,24 +56,42 @@ window.ARK = window.ARK || {};
     return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
   }
 
-  function enterFullscreenLandscape() {
+  function enterFullscreenLandscape(showFeedback) {
     const docEl = document.documentElement;
+    const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+    const tipMsg = '当前浏览器不支持网页自动全屏/锁横屏，请关闭手机「竖屏锁定」后直接横放手机';
+
+    if (showFeedback && isFs) {
+      const exit = document.exitFullscreen || document.webkitExitFullscreen;
+      if (exit) exit.call(document).catch(() => {});
+      return;
+    }
+
     try {
       const req = docEl.requestFullscreen || docEl.webkitRequestFullscreen || docEl.msRequestFullscreen;
-      if (req && !document.fullscreenElement && !document.webkitFullscreenElement) {
-        const res = req.call(docEl);
-        if (res && typeof res.then === 'function') {
-          res.then(() => {
-            if (screen.orientation && screen.orientation.lock) {
-              screen.orientation.lock('landscape').catch(() => {});
-            }
-          }).catch(() => {});
+      if (!req) {
+        if (showFeedback) showToast(tipMsg, '#facc15');
+        return;
+      }
+      const res = req.call(docEl);
+      const tryLock = () => {
+        if (screen.orientation && screen.orientation.lock) {
+          screen.orientation.lock('landscape').catch(() => {
+            if (showFeedback) showToast('已进入全屏；若未自动横屏，请关闭「竖屏锁定」后横放手机', '#facc15');
+          });
+        } else if (showFeedback) {
+          showToast('已进入全屏；若未自动横屏，请关闭「竖屏锁定」后横放手机', '#facc15');
         }
-      } else if (screen.orientation && screen.orientation.lock) {
-        screen.orientation.lock('landscape').catch(() => {});
+      };
+      if (res && typeof res.then === 'function') {
+        res.then(tryLock).catch(() => {
+          if (showFeedback) showToast(tipMsg, '#facc15');
+        });
+      } else {
+        tryLock();
       }
     } catch (e) {
-      // Unsupported browser (e.g. iOS Safari) - handled gracefully by rotate prompt
+      if (showFeedback) showToast(tipMsg, '#facc15');
     }
   }
 
@@ -665,7 +683,7 @@ window.ARK = window.ARK || {};
 
   function startRun() {
     Audio.click();
-    if (isTouchUI) enterFullscreenLandscape();
+    if (isTouchUI) enterFullscreenLandscape(false);
     isPaused = false;
     inBattle = true;
     rotateDismissed = false;
@@ -730,7 +748,7 @@ window.ARK = window.ARK || {};
   // Step navigation & fullscreen buttons
   el('btn-enter-prep').onclick = () => {
     Audio.click();
-    enterFullscreenLandscape();
+    enterFullscreenLandscape(false);
     showPrepStep('lead');
   };
   el('btn-back-title').onclick = () => {
@@ -747,15 +765,14 @@ window.ARK = window.ARK || {};
   };
   el('btn-fullscreen-title').onclick = () => {
     Audio.click();
-    enterFullscreenLandscape();
+    enterFullscreenLandscape(true);
   };
   el('btn-fullscreen-hud').onclick = () => {
     Audio.click();
-    enterFullscreenLandscape();
+    enterFullscreenLandscape(true);
   };
   el('btn-force-landscape').onclick = () => {
-    enterFullscreenLandscape();
-    rotateDismissed = false;
+    enterFullscreenLandscape(true);
     setTimeout(checkOrientationGuard, 300);
   };
   el('btn-dismiss-rotate').onclick = () => {

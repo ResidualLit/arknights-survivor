@@ -4,20 +4,25 @@ window.ARK.Assets = (function () {
   const STORAGE_PREFIX = 'ark_custom_img_v1_';
   const cache = {}; // key -> Image | null
   const customUrls = {}; // key -> dataUrl
+  let preloadTotal = 0;
+  let preloadDone = 0;
 
   function registerSlot(key, path) {
     if (customUrls[key]) return;
     if (key in cache) return;
     cache[key] = null;
+    preloadTotal++;
     const img = new Image();
     img.onload = function () {
+      preloadDone++;
       if (!customUrls[key]) {
         cache[key] = img;
-        window.dispatchEvent(new CustomEvent('ark-asset-updated', { detail: { key } }));
       }
+      window.dispatchEvent(new CustomEvent('ark-asset-updated', { detail: { key } }));
     };
     img.onerror = function () {
-      // Optional asset missing - silent fallback to vector emblem
+      preloadDone++;
+      window.dispatchEvent(new CustomEvent('ark-asset-updated', { detail: { key } }));
     };
     img.src = path;
   }
@@ -46,15 +51,14 @@ window.ARK.Assets = (function () {
       // localStorage may be restricted in some environments
     }
 
-    // Attempt optional local file preload
+    // Preload only the 51 real PNG assets (avoid 60+ dead 404 requests that stall mobile loading!)
+    // op_<id>_sprite & op_<id>_cutin automatically reuse op_<id>_avatar in getImage().
+    // Relics are rendered from PixelArt.drawRelic32 (32x32 outlined pixel art).
     Object.keys(D.LEADS).forEach((id) => {
       registerSlot(`op_${id}_avatar`, `assets/operators/${id}_avatar.png`);
-      registerSlot(`op_${id}_cutin`, `assets/operators/${id}_cutin.png`);
-      registerSlot(`op_${id}_sprite`, `assets/operators/${id}_sprite.png`);
     });
     Object.keys(D.SUPPORTS).forEach((id) => {
       registerSlot(`op_${id}_avatar`, `assets/operators/${id}_avatar.png`);
-      registerSlot(`op_${id}_sprite`, `assets/operators/${id}_sprite.png`);
     });
     Object.keys(D.BOSSES).forEach((id) => {
       registerSlot(`boss_${id}`, `assets/enemies/${id}.png`);
@@ -65,9 +69,6 @@ window.ARK.Assets = (function () {
     registerSlot('enemy_mon3tr', 'assets/enemies/mon3tr.png');
     Object.keys(D.MAPS).forEach((id) => {
       registerSlot(`map_${id}`, `assets/maps/${id}.png`);
-    });
-    Object.keys(D.RELICS).forEach((id) => {
-      registerSlot(`relic_${id}`, `assets/relics/${id}.png`);
     });
   }
 
@@ -252,6 +253,14 @@ window.ARK.Assets = (function () {
     ctx.restore();
   }
 
+  function getPreloadProgress() {
+    return {
+      loaded: preloadDone,
+      total: preloadTotal,
+      done: preloadTotal > 0 && preloadDone >= preloadTotal
+    };
+  }
+
   return {
     init,
     setCustomImage,
@@ -259,6 +268,7 @@ window.ARK.Assets = (function () {
     clearAllCustom,
     getImage,
     getSrc,
+    getPreloadProgress,
     drawEntitySprite
   };
 })();

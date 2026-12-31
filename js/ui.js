@@ -1102,7 +1102,19 @@ window.ARK = window.ARK || {};
   });
   window.addEventListener('resize', checkOrientationGuard);
   window.addEventListener('orientationchange', checkOrientationGuard);
+  function updatePreloadStatus() {
+    const statusEl = el('ak-status-text');
+    if (!statusEl || !Assets.getPreloadProgress) return;
+    const pr = Assets.getPreloadProgress();
+    if (pr.total > 0 && !pr.done) {
+      statusEl.textContent = `PRTS 资源同步中 (${pr.loaded}/${pr.total})`;
+    } else {
+      statusEl.textContent = 'PRTS TERMINAL v0.5 // SIGNAL STABLE';
+    }
+  }
+  updatePreloadStatus();
   window.addEventListener('ark-asset-updated', () => {
+    updatePreloadStatus();
     if (!el('prep-screen').classList.contains('hidden')) renderPrep();
   });
 

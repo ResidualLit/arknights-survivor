@@ -3324,9 +3324,11 @@ window.ARK.Engine = (function () {
   }
 
   function renderMinimap(viewW) {
-    const size = viewW < 640 ? 96 : 144;
+    const viewH = window.innerHeight;
+    const isShort = viewH < 520;
+    const size = isShort ? 88 : viewW < 640 ? 96 : 144;
     const mx = viewW - size - 12;
-    const my = viewW < 640 ? 86 : 72;
+    const my = isShort ? 52 : viewW < 640 ? 86 : 72;
     const cx = mx + size / 2;
     const cy = my + size / 2;
     const radarRange = 1600;

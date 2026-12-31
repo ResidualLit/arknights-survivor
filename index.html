@@ -33,40 +33,111 @@
   <!-- Toast Container -->
   <div id="toast-container" class="toast-container"></div>
 
-  <!-- Prep / Title Screen -->
-  <div id="prep-screen" class="screen-overlay">
-    <div class="prep-container">
-      <header class="prep-header">
-        <div>
-          <div class="prts-kicker">RHODES ISLAND // PRTS INTEGRATED PROTOCOL v0.1</div>
-          <h1 class="game-title">泰拉突围：<span>集成协议</span></h1>
-          <p class="game-sub">明日方舟非商业同人原型 · 四大主题地图 × 集成战略肉鸽 × 弹幕割草</p>
-        </div>
+  <!-- Portrait Orientation Guard Overlay -->
+  <div id="rotate-overlay" class="rotate-overlay hidden">
+    <div class="rotate-card">
+      <div class="rotate-icon">↻</div>
+      <div class="prts-kicker">PRTS DISPLAY ADVISORY</div>
+      <h2>建议横屏全屏游玩</h2>
+      <p>手机端横屏可获得更宽广的弹幕视野与更舒适的双拇指操作体验。</p>
+      <div class="rotate-actions">
+        <button id="btn-force-landscape" class="btn btn-primary btn-lg">一键全屏横屏</button>
+        <button id="btn-dismiss-rotate" class="btn btn-outline">继续竖屏游玩</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Multi-Step Prep & Title Screen -->
+  <div id="prep-screen" class="screen-overlay prep-bg">
+    <div class="prep-grid-bg"></div>
+    <div class="prep-diagonal-line"></div>
+
+    <!-- Step 0: Title Splash -->
+    <div id="step-title" class="step-view title-screen">
+      <header class="title-topbar">
+        <div class="prts-kicker">RHODES ISLAND // PRTS TERMINAL v0.3</div>
         <div class="prep-header-actions">
           <div class="orundum-pill">合成玉 <span id="header-orundum" class="mono">0</span></div>
           <button id="btn-open-meta" class="btn btn-outline">后勤强化 & 档案</button>
           <button id="btn-open-assets" class="btn btn-outline">官方素材工坊</button>
+          <button id="btn-fullscreen-title" class="btn btn-outline">全屏</button>
         </div>
       </header>
 
-      <section class="prep-section">
-        <div class="section-label"><span>01</span> 选择作战区域（4 张主题地图全实装）</div>
-        <div id="map-grid" class="map-grid"></div>
-      </section>
-
-      <section class="prep-section">
-        <div class="section-label"><span>02</span> 选择主控领队（初始干员）</div>
-        <div id="lead-grid" class="lead-grid"></div>
-      </section>
-
-      <footer class="prep-footer">
-        <div class="controls-hint">
-          电脑：<kbd>WASD</kbd> 移动 · <kbd>Shift</kbd>/右键 闪避 · <kbd>Space</kbd> 大招 · <kbd>M</kbd> 鼠标跟随 · <kbd>P</kbd> 暂停 ｜ 手机：左手滑动摇杆 · 右手点击大招/闪避
+      <main class="title-hero">
+        <div class="hero-emblem" aria-hidden="true">
+          <svg viewBox="0 0 120 120" class="emblem-svg">
+            <polygon points="60,6 114,60 60,114 6,60" fill="none" stroke="rgba(0,216,255,0.45)" stroke-width="2" />
+            <polygon points="60,20 100,60 60,100 20,60" fill="rgba(0,216,255,0.08)" stroke="#facc15" stroke-width="2" />
+            <polygon points="60,36 84,60 60,84 36,60" fill="rgba(250,204,21,0.14)" stroke="#00d8ff" stroke-width="2" />
+            <line x1="60" y1="0" x2="60" y2="120" stroke="rgba(255,255,255,0.12)" stroke-width="1" />
+            <line x1="0" y1="60" x2="120" y2="60" stroke="rgba(255,255,255,0.12)" stroke-width="1" />
+          </svg>
         </div>
+        <div class="hero-kicker">ARKNIGHTS FAN-MADE ROGUELITE SURVIVOR</div>
+        <h1 class="hero-title">泰拉突围：<span>集成协议</span></h1>
+        <p class="hero-sub">纯为爱发电的非商业同人游戏 · 集成战略构筑 × 无限地图弹幕割草</p>
+        <div class="hero-pills">
+          <span>4 张无限区域</span>
+          <span>6 名主控干员</span>
+          <span>18 名支援编队</span>
+          <span>28 件战略藏品</span>
+          <span>10 套模组觉醒</span>
+        </div>
+        <button id="btn-enter-prep" class="btn btn-primary btn-hero">
+          <span>START // 进入作战终端</span>
+        </button>
+      </main>
+
+      <footer class="title-footer">
+        角色与世界观版权归属鹰角网络（Hypergryph）｜ 手机推荐横屏全屏体验
+      </footer>
+    </div>
+
+    <!-- Step 1: Lead Operator Showcase -->
+    <div id="step-lead" class="step-view step-container hidden">
+      <header class="step-topbar">
+        <button id="btn-back-title" class="btn btn-outline btn-sm">← 返回标题</button>
+        <div class="step-breadcrumb">
+          <span class="crumb active"><b>01</b> 选择干员</span>
+          <span class="crumb-sep">›</span>
+          <span class="crumb"><b>02</b> 选择作战区域</span>
+        </div>
+        <div class="step-spacer"></div>
+      </header>
+
+      <section id="lead-showcase" class="showcase-panel"></section>
+      <div id="lead-roster" class="roster-strip"></div>
+
+      <footer class="step-footer">
+        <div class="controls-hint">
+          电脑：<kbd>WASD</kbd> 移动 · <kbd>Shift</kbd>/右键 闪避 · <kbd>Space</kbd> 大招 ｜ 手机：左手滑动摇杆 · 右手点击大招/闪避
+        </div>
+        <button id="btn-to-map" class="btn btn-primary btn-lg">下一步：选择作战区域 →</button>
+      </footer>
+    </div>
+
+    <!-- Step 2: Map Briefing & Launch -->
+    <div id="step-map" class="step-view step-container hidden">
+      <header class="step-topbar">
+        <button id="btn-back-lead" class="btn btn-outline btn-sm">← 更换干员</button>
+        <div class="step-breadcrumb">
+          <span class="crumb done"><b>✓</b> 选择干员</span>
+          <span class="crumb-sep">›</span>
+          <span class="crumb active"><b>02</b> 选择作战区域</span>
+        </div>
+        <div class="step-spacer"></div>
+      </header>
+
+      <div id="map-tabs" class="map-tabs"></div>
+      <section id="map-briefing" class="briefing-panel"></section>
+
+      <footer class="step-footer">
+        <div id="selected-lead-pill" class="selected-lead-pill"></div>
         <div class="prep-start-group">
           <button id="btn-mode-toggle" class="btn btn-outline">标准作战</button>
-          <button id="btn-start-run" class="btn btn-primary btn-lg">
-            START OPERATION // 开始行动
+          <button id="btn-start-run" class="btn btn-primary btn-lg btn-launch">
+            MISSION START // 开始行动
           </button>
         </div>
       </footer>
@@ -112,6 +183,7 @@
           </div>
         </div>
         <div class="hud-actions">
+          <button id="btn-fullscreen-hud" class="icon-btn" title="全屏横屏">全屏</button>
           <button id="btn-mouse-toggle" class="icon-btn" title="切换鼠标跟随 (M)">鼠标:关</button>
           <button id="btn-mute" class="icon-btn" title="静音切换">音效:开</button>
           <button id="btn-pause" class="icon-btn" title="暂停 (P)">暂停</button>

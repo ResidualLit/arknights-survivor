@@ -9,11 +9,14 @@ window.ARK = window.ARK || {};
   const META_KEY = 'ark_meta_v1';
   let meta = loadMeta();
 
+  let prepStep = 'title'; // 'title' | 'lead' | 'map'
   let selectedMapId = 'chernobog';
   let selectedLeadId = 'silverash';
   let challengeMode = false;
   let isPaused = false;
   let currentShopItems = [];
+  let rotateDismissed = false;
+  let inBattle = false;
   let isTouchUI = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
 
   const el = (id) => document.getElementById(id);
@@ -45,81 +48,192 @@ window.ARK = window.ARK || {};
   }
 
   function saveMeta() {
-    try {
-      localStorage.setItem(META_KEY, JSON.stringify(meta));
-    } catch (e) {}
+    try { localStorage.setItem(META_KEY, JSON.stringify(meta)); } catch (e) {}
   }
 
   function fmtTime(sec) {
     const s = Math.max(0, Math.floor(sec));
-    const m = Math.floor(s / 60);
-    const r = s % 60;
-    return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+    return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
   }
 
-  function avatarHtml(key, fallbackText, borderColor) {
-    const src = Assets.getSrc(key);
-    const style = borderColor ? `style="border-color:${borderColor}"` : '';
-    if (src) return `<div class="avatar-box" ${style}><img src="${src}" alt="" /></div>`;
-    return `<div class="avatar-box" ${style}>${fallbackText}</div>`;
+  function enterFullscreenLandscape() {
+    const docEl = document.documentElement;
+    try {
+      const req = docEl.requestFullscreen || docEl.webkitRequestFullscreen || docEl.msRequestFullscreen;
+      if (req && !document.fullscreenElement && !document.webkitFullscreenElement) {
+        const res = req.call(docEl);
+        if (res && typeof res.then === 'function') {
+          res.then(() => {
+            if (screen.orientation && screen.orientation.lock) {
+              screen.orientation.lock('landscape').catch(() => {});
+            }
+          }).catch(() => {});
+        }
+      } else if (screen.orientation && screen.orientation.lock) {
+        screen.orientation.lock('landscape').catch(() => {});
+      }
+    } catch (e) {
+      // Unsupported browser (e.g. iOS Safari) - handled gracefully by rotate prompt
+    }
   }
 
-  function renderPrep() {
+  function checkOrientationGuard() {
+    const overlay = el('rotate-overlay');
+    const isPortraitMobile = isTouchUI && window.innerHeight > window.innerWidth && window.innerWidth < 900;
+    if (inBattle && isPortraitMobile && !rotateDismissed) {
+      overlay.classList.remove('hidden');
+    } else {
+      overlay.classList.add('hidden');
+    }
+  }
+
+  function showPrepStep(step) {
+    prepStep = step;
+    el('step-title').classList.toggle('hidden', step !== 'title');
+    el('step-lead').classList.toggle('hidden', step !== 'lead');
+    el('step-map').classList.toggle('hidden', step !== 'map');
     el('header-orundum').textContent = meta.orundum;
+    if (step === 'lead') renderLeadStep();
+    if (step === 'map') renderMapStep();
+  }
 
+  function renderLeadStep() {
+    const ld = D.LEADS[selectedLeadId];
+    const hpVal = ld.hp + (meta.upgrades.hp || 0) * 15;
+    const atkPct = Math.round((ld.atk / 32) * 100);
+    const hpPct = Math.min(100, Math.round((hpVal / 240) * 100));
+    const spdPct = Math.min(100, Math.round((ld.speed / 250) * 100));
+    const spPct = Math.min(100, Math.round((ld.spRegen / 4.4) * 100));
+    const portraitSrc = Assets.getSrc(`op_${ld.id}_cutin`) || Assets.getSrc(`op_${ld.id}_avatar`);
+
+    el('lead-showcase').innerHTML = `
+      <div class="showcase-portrait" style="border-color:${ld.color}">
+        ${portraitSrc ? `<img src="${portraitSrc}" alt="" />` : `<div class="showcase-glyph" style="color:${ld.color}">${ld.icon}</div>`}
+      </div>
+      <div class="showcase-info">
+        <div class="showcase-head">
+          <div class="showcase-name">${ld.name}</div>
+          <div class="showcase-role" style="border-left-color:${ld.color};color:${ld.color}">${ld.role}</div>
+        </div>
+        ${ld.quote ? `<div class="showcase-quote">“${ld.quote}”</div>` : ''}
+        <div class="stat-bars">
+          <div class="stat-bar-item">
+            <div class="stat-bar-top"><span>生命</span><b class="mono">${hpVal}</b></div>
+            <div class="stat-bar-track"><div class="stat-bar-fill" style="width:${hpPct}%;background:#22c55e"></div></div>
+          </div>
+          <div class="stat-bar-item">
+            <div class="stat-bar-top"><span>机动</span><b class="mono">${ld.speed}</b></div>
+            <div class="stat-bar-track"><div class="stat-bar-fill" style="width:${spdPct}%;background:#38bdf8"></div></div>
+          </div>
+          <div class="stat-bar-item">
+            <div class="stat-bar-top"><span>火力</span><b class="mono">${ld.atk}</b></div>
+            <div class="stat-bar-track"><div class="stat-bar-fill" style="width:${Math.min(100, atkPct)}%;background:#f97316"></div></div>
+          </div>
+          <div class="stat-bar-item">
+            <div class="stat-bar-top"><span>技力回复</span><b class="mono">${ld.spRegen}/s</b></div>
+            <div class="stat-bar-track"><div class="stat-bar-fill" style="width:${spPct}%;background:#facc15"></div></div>
+          </div>
+        </div>
+        <div class="showcase-cards">
+          <div class="info-block" style="border-left-color:${ld.color}">
+            <b>主动大招 · ${ld.skillName}（SP ${ld.spMax}）</b>
+            <span>${ld.skillDesc}</span>
+          </div>
+          <div class="info-block talent">
+            <b>干员天赋 · ${ld.talentName}</b>
+            <span>${ld.talentDesc}</span>
+          </div>
+        </div>
+      </div>
+    `;
+
+    const roster = el('lead-roster');
+    roster.innerHTML = '';
+    Object.values(D.LEADS).forEach((op) => {
+      const av = Assets.getSrc(`op_${op.id}_avatar`);
+      const card = document.createElement('div');
+      card.className = `roster-card ${selectedLeadId === op.id ? 'active' : ''}`;
+      card.innerHTML = `
+        <div class="roster-thumb" style="border-color:${op.color}">${av ? `<img src="${av}" alt="">` : op.icon}</div>
+        <div class="roster-name">${op.name}</div>
+        <div class="roster-role">${op.role}</div>
+      `;
+      card.onclick = () => {
+        Audio.click();
+        selectedLeadId = op.id;
+        renderLeadStep();
+      };
+      roster.appendChild(card);
+    });
+  }
+
+  function renderMapStep() {
     const modeBtn = el('btn-mode-toggle');
     modeBtn.textContent = challengeMode ? '突袭模式 [CHALLENGE]' : '标准作战';
     modeBtn.className = challengeMode ? 'btn btn-challenge-on' : 'btn btn-outline';
 
-    const mapGrid = el('map-grid');
-    mapGrid.innerHTML = '';
+    const tabs = el('map-tabs');
+    tabs.innerHTML = '';
     Object.values(D.MAPS).forEach((m) => {
-      const boss = D.BOSSES[m.bossId];
       const cleared = meta.clearedMaps.indexOf(m.id) !== -1;
-      const card = document.createElement('div');
-      card.className = `select-card ${selectedMapId === m.id ? 'active' : ''}`;
-      card.innerHTML = `
-        <div class="card-accent-bar" style="background:linear-gradient(90deg,${m.accent},${m.accent2})"></div>
-        <div class="map-tag" style="color:${m.accent}">${m.topologyLabel || m.tag}${cleared ? ' · 已通关' : ''}</div>
-        <div class="card-title">${m.name}</div>
-        <div class="card-en">${m.enName}</div>
-        <div class="card-mech"><b>${m.hazardName}：</b>${m.hazardDesc}</div>
-        <div class="card-boss">关底 Boss：${boss.name}${m.hiddenBossId ? ' / 隐藏：爱国者' : ''}</div>
+      const tab = document.createElement('div');
+      tab.className = `map-tab ${selectedMapId === m.id ? 'active' : ''}`;
+      tab.innerHTML = `
+        <div class="map-tab-accent" style="background:linear-gradient(90deg,${m.accent},${m.accent2})"></div>
+        <div class="map-tab-name">${m.name}</div>
+        <div class="map-tab-sub">${m.topologyLabel}${cleared ? ' · 已通关' : ''}</div>
       `;
-      card.onclick = () => {
+      tab.onclick = () => {
         Audio.click();
         selectedMapId = m.id;
-        renderPrep();
+        renderMapStep();
       };
-      mapGrid.appendChild(card);
+      tabs.appendChild(tab);
     });
 
-    const leadGrid = el('lead-grid');
-    leadGrid.innerHTML = '';
-    Object.values(D.LEADS).forEach((ld) => {
-      const card = document.createElement('div');
-      card.className = `select-card lead-card ${selectedLeadId === ld.id ? 'active' : ''}`;
-      card.innerHTML = `
-        <div class="card-accent-bar" style="background:${ld.color}"></div>
-        ${avatarHtml(`op_${ld.id}_avatar`, ld.icon, ld.color)}
+    const m = D.MAPS[selectedMapId];
+    const boss = D.BOSSES[m.bossId];
+    const cleared = meta.clearedMaps.indexOf(m.id) !== -1;
+    const enemyChips = m.enemies.map((eid) => `<span class="enemy-chip">${D.ENEMIES[eid].name}</span>`).join('');
+
+    el('map-briefing').innerHTML = `
+      <div class="briefing-banner">
         <div>
-          <div class="card-title">${ld.name} <span style="font-size:11px;color:${ld.color};font-weight:700">${ld.role}</span></div>
-          <div class="lead-stats">
-            <span>生命 ${ld.hp + (meta.upgrades.hp || 0) * 15}</span>
-            <span>移速 ${ld.speed}</span>
-            <span>SP ${ld.spMax}</span>
-          </div>
-          <div class="lead-skill-line"><b>主动 · ${ld.skillName}：</b>${ld.skillDesc}</div>
-          <div class="lead-skill-line" style="margin-top:3px"><b>天赋 · ${ld.talentName}：</b>${ld.talentDesc}</div>
+          <div class="briefing-title" style="color:${m.accent}">${m.name}</div>
+          <div class="briefing-en">${m.enName}</div>
         </div>
-      `;
-      card.onclick = () => {
-        Audio.click();
-        selectedLeadId = ld.id;
-        renderPrep();
-      };
-      leadGrid.appendChild(card);
-    });
+        <div class="briefing-badges">
+          <span class="briefing-badge" style="border-color:${m.accent};color:${m.accent}">${m.topologyLabel}</span>
+          <span class="briefing-badge">单局 8 分钟</span>
+          ${cleared ? '<span class="briefing-badge cleared">✓ 已通关</span>' : ''}
+        </div>
+      </div>
+      <div class="briefing-grid">
+        <div class="info-block" style="border-left-color:${m.accent}">
+          <b>专属地形机制 · ${m.hazardName}</b>
+          <span>${m.hazardDesc}</span>
+        </div>
+        <div class="info-block talent">
+          <b>关底强敌 · ${boss.name}${m.hiddenBossId ? ' / 隐藏：爱国者' : ''}</b>
+          <span>${m.summary}</span>
+        </div>
+      </div>
+      <div class="info-block" style="border-left-color:#94a3b8">
+        <b>区域敌人生态</b>
+        <div class="enemy-chips">${enemyChips}</div>
+      </div>
+    `;
+
+    const ld = D.LEADS[selectedLeadId];
+    const av = Assets.getSrc(`op_${ld.id}_avatar`);
+    el('selected-lead-pill').innerHTML = `
+      ${av ? `<img src="${av}" alt="">` : `<span class="pill-icon" style="color:${ld.color}">${ld.icon}</span>`}
+      <span>主控领队：<b>${ld.name}</b> <span style="color:var(--muted);font-size:11px">(${ld.role})</span></span>
+    `;
+  }
+
+  function renderPrep() {
+    showPrepStep(prepStep);
   }
 
   function showToast(text, color) {
@@ -233,21 +347,13 @@ window.ARK = window.ARK || {};
     el('hud-skill-name').textContent = snap.skillName;
     const skillBtn = el('btn-cast-skill');
     const skillReady = snap.sp >= snap.spMax && !snap.skillActive;
-    if (skillReady) skillBtn.classList.add('ready');
-    else skillBtn.classList.remove('ready');
+    skillBtn.classList.toggle('ready', skillReady);
 
-    // Dash button
     const dashBtn = el('dash-btn');
     const dashCooling = snap.dashCd > 0.05;
-    if (dashCooling) {
-      el('hud-dash-cd').textContent = `${snap.dashCd.toFixed(1)}s`;
-      dashBtn.classList.remove('ready');
-      dashBtn.classList.add('cooling');
-    } else {
-      el('hud-dash-cd').textContent = '闪避';
-      dashBtn.classList.add('ready');
-      dashBtn.classList.remove('cooling');
-    }
+    el('hud-dash-cd').textContent = dashCooling ? `${snap.dashCd.toFixed(1)}s` : '闪避';
+    dashBtn.classList.toggle('ready', !dashCooling);
+    dashBtn.classList.toggle('cooling', dashCooling);
 
     // Sync mobile touch controls
     const tc = el('touch-controls');
@@ -415,7 +521,6 @@ window.ARK = window.ARK || {};
   }
 
   function showResultModal(res) {
-    // Update persistent meta profile
     meta.orundum += res.orundumEarned || 0;
     if (res.kills > meta.bestKills) meta.bestKills = res.kills;
     (res.relics || []).forEach((rid) => {
@@ -446,10 +551,7 @@ window.ARK = window.ARK || {};
       })
       .join('');
 
-    const endlessBtn = el('btn-result-endless');
-    if (res.victory && !res.endless) endlessBtn.classList.remove('hidden');
-    else endlessBtn.classList.add('hidden');
-
+    el('btn-result-endless').classList.toggle('hidden', !(res.victory && !res.endless));
     el('result-modal').classList.remove('hidden');
   }
 
@@ -484,7 +586,7 @@ window.ARK = window.ARK || {};
           saveMeta();
           Audio.levelUp();
           renderMetaModal();
-          renderPrep();
+          el('header-orundum').textContent = meta.orundum;
         };
       }
       grid.appendChild(card);
@@ -562,22 +664,28 @@ window.ARK = window.ARK || {};
 
   function startRun() {
     Audio.click();
+    if (isTouchUI) enterFullscreenLandscape();
     isPaused = false;
+    inBattle = true;
+    rotateDismissed = false;
     el('prep-screen').classList.add('hidden');
     el('result-modal').classList.add('hidden');
     el('pause-modal').classList.add('hidden');
     el('hud').classList.remove('hidden');
+    checkOrientationGuard();
     Engine.startRun(selectedMapId, selectedLeadId, { challengeMode, meta: meta.upgrades });
   }
 
   function returnHome() {
     Audio.click();
+    inBattle = false;
+    el('rotate-overlay').classList.add('hidden');
     Engine.stopRun();
     el('hud').classList.add('hidden');
     el('pause-modal').classList.add('hidden');
     el('result-modal').classList.add('hidden');
     el('prep-screen').classList.remove('hidden');
-    renderPrep();
+    showPrepStep('title');
   }
 
   function togglePause() {
@@ -603,6 +711,7 @@ window.ARK = window.ARK || {};
         isTouchUI = true;
         el('touch-controls').classList.remove('hidden');
       }
+      checkOrientationGuard();
     },
     onMouseModeChange: (m) => {
       el('btn-mouse-toggle').textContent = `鼠标:${m ? '开' : '关'}`;
@@ -610,16 +719,54 @@ window.ARK = window.ARK || {};
     }
   });
 
+  window.addEventListener('resize', checkOrientationGuard);
+  window.addEventListener('orientationchange', checkOrientationGuard);
   window.addEventListener('ark-asset-updated', () => {
     if (!el('prep-screen').classList.contains('hidden')) renderPrep();
   });
 
-  // Wire buttons
+  // Step navigation & fullscreen buttons
+  el('btn-enter-prep').onclick = () => {
+    Audio.click();
+    enterFullscreenLandscape();
+    showPrepStep('lead');
+  };
+  el('btn-back-title').onclick = () => {
+    Audio.click();
+    showPrepStep('title');
+  };
+  el('btn-to-map').onclick = () => {
+    Audio.click();
+    showPrepStep('map');
+  };
+  el('btn-back-lead').onclick = () => {
+    Audio.click();
+    showPrepStep('lead');
+  };
+  el('btn-fullscreen-title').onclick = () => {
+    Audio.click();
+    enterFullscreenLandscape();
+  };
+  el('btn-fullscreen-hud').onclick = () => {
+    Audio.click();
+    enterFullscreenLandscape();
+  };
+  el('btn-force-landscape').onclick = () => {
+    enterFullscreenLandscape();
+    rotateDismissed = false;
+    setTimeout(checkOrientationGuard, 300);
+  };
+  el('btn-dismiss-rotate').onclick = () => {
+    rotateDismissed = true;
+    el('rotate-overlay').classList.add('hidden');
+  };
+
+  // Wire gameplay buttons
   el('btn-start-run').onclick = startRun;
   el('btn-mode-toggle').onclick = () => {
     Audio.click();
     challengeMode = !challengeMode;
-    renderPrep();
+    renderMapStep();
   };
   el('btn-open-meta').onclick = () => {
     Audio.click();
@@ -687,5 +834,5 @@ window.ARK = window.ARK || {};
   el('btn-result-retry').onclick = startRun;
   el('btn-result-home').onclick = returnHome;
 
-  renderPrep();
+  showPrepStep('title');
 })();

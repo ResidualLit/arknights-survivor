@@ -97,6 +97,38 @@ window.ARK = window.ARK || {};
     try { localStorage.setItem(META_KEY, JSON.stringify(meta)); } catch (e) {}
   }
 
+  function encodeSaveCode(data) {
+    const json = JSON.stringify(data);
+    const bytes = encodeURIComponent(json).replace(/%([0-9A-F]{2})/g, (_, h) => String.fromCharCode(parseInt(h, 16)));
+    return 'ARK1:' + btoa(bytes);
+  }
+
+  function decodeSaveCode(raw) {
+    const trimmed = String(raw || '').trim();
+    if (!trimmed.startsWith('ARK1:')) throw new Error('Invalid prefix');
+    const bin = atob(trimmed.slice(5).trim());
+    const uri = Array.prototype.map.call(bin, (ch) => '%' + ('00' + ch.charCodeAt(0).toString(16)).slice(-2)).join('');
+    const parsed = JSON.parse(decodeURIComponent(uri));
+    if (!parsed || typeof parsed !== 'object') throw new Error('Invalid payload');
+    const cleanUpgrades = { hp: 0, atk: 0, spd: 0, ingot: 0, squad: 0, sp: 0, xp: 0, pickup: 0, reroll: 0, revive: 0 };
+    const srcUp = parsed.upgrades || {};
+    Object.keys(cleanUpgrades).forEach((k) => {
+      const def = D.META_UPGRADES && D.META_UPGRADES[k];
+      const maxLv = def ? def.maxLv : 5;
+      const val = Math.floor(Number(srcUp[k]) || 0);
+      cleanUpgrades[k] = Math.max(0, Math.min(maxLv, val));
+    });
+    return {
+      orundum: Math.max(0, Math.floor(Number(parsed.orundum) || 0)),
+      upgrades: cleanUpgrades,
+      clearedMaps: Array.isArray(parsed.clearedMaps) ? parsed.clearedMaps.filter((x) => typeof x === 'string') : [],
+      endings: Array.isArray(parsed.endings) ? parsed.endings.filter((x) => typeof x === 'string') : [],
+      relics: Array.isArray(parsed.relics) ? parsed.relics.filter((x) => typeof x === 'string') : [],
+      medals: Array.isArray(parsed.medals) ? parsed.medals.filter((x) => typeof x === 'string') : [],
+      bestKills: Math.max(0, Math.floor(Number(parsed.bestKills) || 0))
+    };
+  }
+
   function fmtTime(sec) {
     const s = Math.max(0, Math.floor(sec));
     return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
@@ -1022,6 +1054,38 @@ window.ARK = window.ARK || {};
     Audio.click();
     renderMetaModal();
     el('meta-modal').classList.remove('hidden');
+  };
+  el('btn-meta-export').onclick = () => {
+    try {
+      const code = encodeSaveCode(meta);
+      Audio.click();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(code).then(() => {
+          showToast('存档码已复制到剪贴板！可在其他设备「导入存档」恢复进度。', '#c89b3c');
+        }).catch(() => {
+          window.prompt('复制下面的存档码（以 ARK1: 开头）：', code);
+        });
+      } else {
+        window.prompt('复制下面的存档码（以 ARK1: 开头）：', code);
+      }
+    } catch (e) {
+      showToast('导出存档失败，请稍后重试。', '#c94a44');
+    }
+  };
+  el('btn-meta-import').onclick = () => {
+    const raw = window.prompt('粘贴之前导出的存档码（以 ARK1: 开头）：');
+    if (raw == null || !raw.trim()) return;
+    try {
+      const next = decodeSaveCode(raw);
+      meta = next;
+      saveMeta();
+      Audio.levelUp();
+      renderMetaModal();
+      el('header-orundum').textContent = meta.orundum;
+      showToast(`存档导入成功！合成玉：${meta.orundum}，蚀刻章：${meta.medals.length}`, '#4fa372');
+    } catch (e) {
+      showToast('存档码无效或已损坏（需以 ARK1: 开头）。', '#c94a44');
+    }
   };
   el('btn-meta-reset').onclick = () => {
     let refund = 0;

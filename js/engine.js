@@ -709,7 +709,7 @@ window.ARK.Engine = (function () {
   }
 
   function dealDamage(target, rawDmg, dmgType, opts) {
-    if (!target || target.hp <= 0) return;
+    if (!target || target._dead || target.hp <= 0) return;
     let type = hasRelic('civilight') ? 'true' : (dmgType || 'phys');
     let dmg = rawDmg * getDmgMult(opts && opts.isSkill);
 
@@ -789,7 +789,7 @@ window.ARK.Engine = (function () {
 
     if (target.hp <= 0) {
       if (target.isBoss) onBossDefeated(target);
-      else onEnemyKilled(target);
+      else onEnemyKilled(target, opts);
     }
   }
 
@@ -884,17 +884,20 @@ window.ARK.Engine = (function () {
     }
   }
 
-  function onEnemyKilled(e) {
+  function onEnemyKilled(e, opts) {
+    if (!e || e._dead) return;
+    e._dead = true;
+    e.hp = 0;
     state.kills++;
     if (state.leadId === 'amiya') {
       state.player.sp = Math.min(state.player.spMax, state.player.sp + 3);
     }
     if (state.leadId === 'entelechia') {
       healPlayer(1);
-      if (Math.random() < 0.22) {
+      if (!(opts && opts.fromDeathBurst) && Math.random() < 0.22) {
         const br = 68 * getBlastMult();
         state.zones.push({ type: 'blast', x: e.x, y: e.y, r: br, life: 0.32, maxLife: 0.32, color: '#e11d48' });
-        damageEnemiesInRadius(e.x, e.y, br, 24, 'arts');
+        damageEnemiesInRadius(e.x, e.y, br, 24, 'arts', { fromDeathBurst: true });
       }
     }
     if (hasRelic('vampire_fang')) {
@@ -1107,11 +1110,17 @@ window.ARK.Engine = (function () {
     const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
     lastTs = ts;
 
-    if (!state.paused && !state.ended) {
-      update(dt);
+    try {
+      if (!state.paused && !state.ended) {
+        update(dt);
+      }
+      render();
+    } catch (err) {
+      console.error('[ARK loop error]', err);
     }
-    render();
-    rafId = requestAnimationFrame(loop);
+    if (state && state.running) {
+      rafId = requestAnimationFrame(loop);
+    }
   }
 
   function update(dt) {
@@ -1325,6 +1334,7 @@ window.ARK.Engine = (function () {
     updateZones(dt);
     updateEnemies(dt);
     updateBoss(dt);
+    if (state.paused || state.ended) return;
     updatePickups(dt);
     updateEffects(dt);
 
@@ -2496,9 +2506,10 @@ window.ARK.Engine = (function () {
           addToast('战术震撼弹引爆：清除当前屏幕所有常规敌人！', '#facc15');
           for (let j = state.enemies.length - 1; j >= 0; j--) {
             const en = state.enemies[j];
-            if (!en.isElite && dist(p.x, p.y, en.x, en.y) < 760) {
-              onEnemyKilled(en);
+            if (!en._dead && !en.isElite && dist(p.x, p.y, en.x, en.y) < 760) {
+              en.hp = 0;
               state.enemies.splice(j, 1);
+              onEnemyKilled(en, { fromDeathBurst: true });
             }
           }
           if (state.boss && state.boss.hp > 0) dealDamage(state.boss, 250, 'true', { big: true });
@@ -2506,6 +2517,7 @@ window.ARK.Engine = (function () {
           openEliteChest();
         }
         state.pickups.splice(i, 1);
+        if (state.paused || state.ended) break;
       }
     }
   }

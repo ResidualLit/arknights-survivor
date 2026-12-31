@@ -349,6 +349,7 @@ window.ARK = window.ARK || {};
     el('hud-relics').innerHTML = snap.relics
       .map((rid) => {
         const r = D.RELICS[rid];
+        if (!r) return '';
         const src = Assets.getSrc(`relic_${rid}`);
         return `<div class="relic-badge" style="border-color:${r.color}" title="${r.name}：${r.desc}">${src ? `<img src="${src}" alt="">` : r.icon}</div>`;
       })
@@ -637,6 +638,7 @@ window.ARK = window.ARK || {};
     el('res-loadout').innerHTML = res.relics
       .map((rid) => {
         const r = D.RELICS[rid];
+        if (!r) return '';
         const src = Assets.getSrc(`relic_${rid}`);
         return `<span class="relic-chip" style="border-color:${r.color}" title="${r.desc}">${src ? `<img src="${src}" alt="">` : ''}<span>${r.name}</span></span>`;
       })
@@ -780,6 +782,10 @@ window.ARK = window.ARK || {};
   }
 
   function togglePause() {
+    const blocking = ['levelup-modal', 'shop-modal', 'encounter-modal', 'chest-modal', 'result-modal'];
+    if (blocking.some((id) => { const node = el(id); return node && !node.classList.contains('hidden'); })) {
+      return;
+    }
     isPaused = !isPaused;
     Engine.setPaused(isPaused);
     el('pause-modal').classList.toggle('hidden', !isPaused);

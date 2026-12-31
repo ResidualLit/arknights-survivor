@@ -68,7 +68,7 @@ window.ARK = window.ARK || {};
   function loadMeta() {
     const def = {
       orundum: 0,
-      upgrades: { hp: 0, atk: 0, spd: 0, ingot: 0 },
+      upgrades: { hp: 0, atk: 0, spd: 0, ingot: 0, squad: 0, sp: 0, xp: 0, pickup: 0, reroll: 0, revive: 0 },
       clearedMaps: [],
       endings: [],
       relics: [],
@@ -80,7 +80,7 @@ window.ARK = window.ARK || {};
       const parsed = JSON.parse(raw);
       return {
         orundum: Number(parsed.orundum) || 0,
-        upgrades: Object.assign({ hp: 0, atk: 0, spd: 0, ingot: 0 }, parsed.upgrades || {}),
+        upgrades: Object.assign({ hp: 0, atk: 0, spd: 0, ingot: 0, squad: 0, sp: 0, xp: 0, pickup: 0, reroll: 0, revive: 0 }, parsed.upgrades || {}),
         clearedMaps: Array.isArray(parsed.clearedMaps) ? parsed.clearedMaps : [],
         endings: Array.isArray(parsed.endings) ? parsed.endings : [],
         relics: Array.isArray(parsed.relics) ? parsed.relics : [],
@@ -521,10 +521,18 @@ window.ARK = window.ARK || {};
     });
   }
 
-  function showLevelUpModal(choices, level, rerollCost, ingots) {
-    el('levelup-title').textContent = `Lv.${level} — 选择招募干员或藏品`;
+  function showLevelUpModal(choices, level, rerollCost, ingots, freeRerolls) {
+    const snap = Engine.getHudSnapshot();
+    const curSup = snap && snap.supports ? snap.supports.length : 0;
+    const maxSup = (snap && snap.maxSupports) || 6;
+    el('levelup-title').textContent = `Lv.${level} — 选择招募干员或藏品（编队 ${curSup} / ${maxSup}）`;
     const rrBtn = el('btn-levelup-reroll');
-    rrBtn.textContent = rerollCost === 0 ? '刷新选项 (骰子免费)' : `刷新选项 (${rerollCost} 锭 / 持有 ${ingots})`;
+    const fmtReroll = (cost, ing, free) => {
+      if (cost === 0) return '刷新选项 (骰子免费)';
+      if (free > 0) return `免费刷新 (剩余 ${free} 次)`;
+      return `刷新选项 (${cost} 锭 / 持有 ${ing})`;
+    };
+    rrBtn.textContent = fmtReroll(rerollCost, ingots, freeRerolls || 0);
     rrBtn.onclick = () => {
       const res = Engine.rerollLevelUp();
       if (!res) {
@@ -532,7 +540,7 @@ window.ARK = window.ARK || {};
         return;
       }
       Audio.click();
-      rrBtn.textContent = res.cost === 0 ? '刷新选项 (骰子免费)' : `刷新选项 (${res.cost} 锭 / 持有 ${res.ingots})`;
+      rrBtn.textContent = fmtReroll(res.cost, res.ingots, res.freeRerolls || 0);
       renderLevelCards(res.choices);
     };
     renderLevelCards(choices);
@@ -708,15 +716,21 @@ window.ARK = window.ARK || {};
       const lv = meta.upgrades[up.id] || 0;
       const maxed = lv >= up.maxLv;
       const cost = up.baseCost + lv * up.costStep;
+      let pips = '';
+      for (let pi = 0; pi < up.maxLv; pi++) pips += `<i class="${pi < lv ? 'on' : ''}"></i>`;
       const card = document.createElement('div');
       card.className = 'meta-card';
       card.style.borderTop = `3px solid ${up.color}`;
       card.innerHTML = `
-        <div class="meta-card-title">${up.name}</div>
+        <div class="meta-card-head">
+          <span class="meta-card-icon" style="color:${up.color};border-color:${up.color}">${up.icon || '◈'}</span>
+          <div class="meta-card-title">${up.name}</div>
+        </div>
         <div class="meta-card-desc">${up.desc}</div>
-        <div class="meta-card-lv">当前等级：Lv.${lv} / ${up.maxLv}</div>
-        <button class="btn ${maxed ? 'btn-outline' : 'btn-primary'}" ${maxed ? 'disabled' : ''}>
-          ${maxed ? '已满级' : `强化 · ${cost} 合成玉`}
+        <div class="meta-pips">${pips}</div>
+        <div class="meta-card-lv mono">Lv.${lv} / ${up.maxLv}</div>
+        <button class="btn btn-sm ${maxed ? 'btn-outline' : 'btn-primary'}" ${maxed ? 'disabled' : ''}>
+          ${maxed ? '已满级' : `强化 · ${cost} 玉`}
         </button>
       `;
       const btn = card.querySelector('button');
@@ -935,6 +949,24 @@ window.ARK = window.ARK || {};
     Audio.click();
     renderMetaModal();
     el('meta-modal').classList.remove('hidden');
+  };
+  el('btn-meta-reset').onclick = () => {
+    let refund = 0;
+    Object.values(D.META_UPGRADES).forEach((up) => {
+      const lv = meta.upgrades[up.id] || 0;
+      for (let i = 0; i < lv; i++) refund += up.baseCost + i * up.costStep;
+      meta.upgrades[up.id] = 0;
+    });
+    if (refund <= 0) {
+      showToast('当前没有可返还的后勤强化。', '#9ab3c2');
+      return;
+    }
+    meta.orundum += refund;
+    saveMeta();
+    Audio.click();
+    renderMetaModal();
+    el('header-orundum').textContent = meta.orundum;
+    showToast(`已重置全部后勤强化，全额返还 ${refund} 合成玉！`, '#c89b3c');
   };
   el('btn-meta-close').onclick = () => {
     Audio.click();

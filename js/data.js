@@ -1038,6 +1038,66 @@ window.ARK.DATA = {
       costStep: 60,
       color: '#facc15',
       icon: '锭'
+    },
+    squad: {
+      id: 'squad',
+      name: '编队扩容',
+      desc: '支援干员最大携带数 +1 / 级（初始 6，最高 9）',
+      maxLv: 3,
+      baseCost: 140,
+      costStep: 120,
+      color: '#e8eaed',
+      icon: '编'
+    },
+    sp: {
+      id: 'sp',
+      name: '技力整备',
+      desc: '技力自然回复速度 +10% / 级',
+      maxLv: 5,
+      baseCost: 95,
+      costStep: 80,
+      color: '#9ab3c2',
+      icon: '技'
+    },
+    xp: {
+      id: 'xp',
+      name: '作战记录',
+      desc: '局内经验获取 +10% / 级',
+      maxLv: 5,
+      baseCost: 90,
+      costStep: 75,
+      color: '#38bdf8',
+      icon: '经'
+    },
+    pickup: {
+      id: 'pickup',
+      name: '磁力拾取',
+      desc: '战利品自动吸附范围 +22% / 级',
+      maxLv: 4,
+      baseCost: 75,
+      costStep: 65,
+      color: '#a78bfa',
+      icon: '吸'
+    },
+    reroll: {
+      id: 'reroll',
+      name: '战术刷新',
+      desc: '每局升级免费刷新次数 +1 / 级',
+      maxLv: 3,
+      baseCost: 110,
+      costStep: 95,
+      color: '#c89b3c',
+      icon: '刷'
+    },
+    revive: {
+      id: 'revive',
+      name: '紧急复苏',
+      desc: '每局致命伤触发 1 次复苏（回血 50% + 2.5s 无敌清场）',
+      maxLv: 1,
+      baseCost: 280,
+      costStep: 0,
+      color: '#f87171',
+      icon: '复'
     }
   },
 

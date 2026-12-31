@@ -288,21 +288,43 @@ body.in-battle {
 .meta-head-right { display: flex; align-items: center; gap: 10px; }
 .meta-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   gap: 10px;
 }
-@media (max-width: 780px) { .meta-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 960px) { .meta-grid { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 680px) { .meta-grid { grid-template-columns: repeat(2, 1fr); } }
 .meta-card {
-  background: var(--surface-2);
+  background: #17191c;
   border: 1px solid var(--border);
-  padding: 12px;
+  padding: 11px;
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
-.meta-card-title { font-size: 15px; font-weight: 900; }
-.meta-card-desc { font-size: 12px; color: #cbd5e1; flex: 1; }
-.meta-card-lv { font-size: 11px; color: var(--yellow); font-weight: 800; }
+.meta-card-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.meta-card-icon {
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #24282d;
+  border: 1.5px solid var(--border);
+  font-size: 13px;
+  font-weight: 900;
+  flex-shrink: 0;
+}
+.meta-card-title { font-size: 14px; font-weight: 900; color: #e8eaed; }
+.meta-card-desc { font-size: 11px; color: #b7bec7; line-height: 1.45; flex: 1; }
+.meta-card-lv { font-size: 10px; color: var(--yellow); font-weight: 800; }
+.meta-pips { display: flex; gap: 3px; }
+.meta-pips i { display: inline-block; height: 3px; flex: 1; background: #2b3036; }
+.meta-pips i.on { background: #c89b3c; }
+.meta-head-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .archive-box {
   background: var(--surface-2);
   border: 1px solid var(--border);
@@ -834,7 +856,10 @@ kbd {
   transform: translateX(-50%);
   bottom: 10px;
   display: flex;
-  gap: 6px;
+  flex-wrap: nowrap;
+  max-width: calc(100vw - 260px);
+  justify-content: center;
+  gap: 5px;
   pointer-events: none;
 }
 .sup-slot {

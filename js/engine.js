@@ -480,6 +480,12 @@ window.ARK.Engine = (function () {
       endlessBossCount: 0,
       metaDmgMult: 1 + (meta.atk || 0) * 0.08,
       metaSpdMult: 1 + (meta.spd || 0) * 0.06,
+      maxSupports: 6 + (meta.squad || 0),
+      metaSpMult: 1 + (meta.sp || 0) * 0.1,
+      metaXpMult: 1 + (meta.xp || 0) * 0.1,
+      metaPickupMult: 1 + (meta.pickup || 0) * 0.22,
+      freeRerolls: meta.reroll || 0,
+      revivesLeft: meta.revive || 0,
 
       mapId,
       map,
@@ -895,6 +901,7 @@ window.ARK.Engine = (function () {
     }
     if (hasRelic('shattered_crown')) rate *= 1.25;
     if (p.inHaloBoost) rate *= 1.6;
+    if (state.metaSpMult) rate *= state.metaSpMult;
     return rate;
   }
 
@@ -1166,9 +1173,42 @@ window.ARK.Engine = (function () {
     }
 
     if (p.hp <= 0) {
-      p.hp = 0;
-      endRun(false, 'MISSION FAILED', '干员撤离 · 行动失败', '小队在泰拉的战火中暂时撤离。调整构筑与走位后再战吧。');
+      if (!tryEmergencyRevive()) {
+        p.hp = 0;
+        endRun(false, 'MISSION FAILED', '干员撤离 · 行动失败', '小队在泰拉的战火中暂时撤离。调整构筑与走位后再战吧。');
+      }
     }
+  }
+
+  function tryEmergencyRevive() {
+    if (!state || !state.revivesLeft || state.revivesLeft <= 0) return false;
+    const p = state.player;
+    state.revivesLeft--;
+    p.hp = Math.max(1, Math.round(p.maxHp * 0.5));
+    p.invuln = 2.5;
+    p.nervous = 0;
+    p.stunTimer = 0;
+    state.screenFlash = 0.7;
+    state.shake = 14;
+    state.hitstop = Math.max(state.hitstop || 0, 0.07);
+    for (let i = 0; i < state.enemies.length; i++) {
+      const e = state.enemies[i];
+      const dx = e.x - p.x;
+      const dy = e.y - p.y;
+      const d = Math.hypot(dx, dy);
+      if (d < 240) {
+        const push = (240 - d) + 70;
+        const np = clampToWorld(e.x + (dx / (d || 1)) * push, e.y + (dy / (d || 1)) * push, e.radius + 8);
+        e.x = np.x;
+        e.y = np.y;
+        e.stunTimer = Math.max(e.stunTimer || 0, 1.0);
+      }
+    }
+    spawnBurst(p.x, p.y, '#e8eaed', 32, 260);
+    window.ARK.Audio.levelUp();
+    addToast('【紧急复苏】罗德岛医疗应急装置启动！恢复 50% 生命！', '#f87171');
+    if (uiCallbacks.onHudUpdate) uiCallbacks.onHudUpdate(getHudSnapshot());
+    return true;
   }
 
   function addNervous(amount) {
@@ -1184,8 +1224,10 @@ window.ARK.Engine = (function () {
       spawnBurst(p.x, p.y, '#a855f7', 24, 210);
       spawnDmgNum(p.x, p.y - 34, '神经损伤爆发 -28!', '#c084fc', true);
       if (p.hp <= 0) {
-        p.hp = 0;
-        endRun(false, 'MISSION FAILED', '神经崩溃 · 行动失败', '溟痕的低语淹没了理智，下次可留意「精神治疗录像带」。');
+        if (!tryEmergencyRevive()) {
+          p.hp = 0;
+          endRun(false, 'MISSION FAILED', '神经崩溃 · 行动失败', '溟痕的低语淹没了理智，下次可留意「精神治疗录像带」。');
+        }
       }
     }
   }
@@ -2938,7 +2980,7 @@ window.ARK.Engine = (function () {
 
   function updatePickups(dt) {
     const p = state.player;
-    const magnetR = hasRelic('rhodes_medallion') ? 196 : 135;
+    const magnetR = (hasRelic('rhodes_medallion') ? 196 : 135) * (state.metaPickupMult || 1);
     for (let i = state.pickups.length - 1; i >= 0; i--) {
       const pk = state.pickups[i];
       pk.life -= dt;
@@ -2956,7 +2998,7 @@ window.ARK.Engine = (function () {
       if (d < p.radius + 16) {
         if (pk.type === 'xp') {
           window.ARK.Audio.pickup();
-          const xpMult = (hasRelic('rhodes_medallion') ? 1.3 : 1) * (hasRelic('cursed_coin') ? 0.9 : 1);
+          const xpMult = (hasRelic('rhodes_medallion') ? 1.3 : 1) * (hasRelic('cursed_coin') ? 0.9 : 1) * (state.metaXpMult || 1);
           state.xp += Math.round(pk.val * xpMult);
           if (state.xp >= state.xpNeed) {
             state.xp -= state.xpNeed;
@@ -3108,7 +3150,7 @@ window.ARK.Engine = (function () {
 
     const supPool = supportIds.filter((id) => {
       const cur = state.supports[id];
-      if (!cur) return ownedCount < 6;
+      if (!cur) return ownedCount < (state.maxSupports || 6);
       return cur.level < 5;
     });
 
@@ -3148,19 +3190,25 @@ window.ARK.Engine = (function () {
     state.paused = true;
     const choices = buildLevelChoices();
     state.lastLevelChoices = choices;
-    if (uiCallbacks.onLevelUp) uiCallbacks.onLevelUp(choices, state.level, hasRelic('lucky_dice') ? 0 : 6, state.ingots);
+    if (uiCallbacks.onLevelUp) uiCallbacks.onLevelUp(choices, state.level, hasRelic('lucky_dice') ? 0 : 6, state.ingots, state.freeRerolls || 0);
     if (uiCallbacks.onHudUpdate) uiCallbacks.onHudUpdate(getHudSnapshot());
   }
 
   function rerollLevelUp() {
     if (!state) return null;
-    const cost = hasRelic('lucky_dice') ? 0 : 6;
-    if (state.ingots < cost) return null;
-    state.ingots -= cost;
+    let cost = hasRelic('lucky_dice') ? 0 : 6;
+    if (cost > 0 && state.freeRerolls > 0) {
+      state.freeRerolls--;
+      cost = 0;
+    } else if (state.ingots < cost) {
+      return null;
+    } else {
+      state.ingots -= cost;
+    }
     const choices = buildLevelChoices();
     state.lastLevelChoices = choices;
     if (uiCallbacks.onHudUpdate) uiCallbacks.onHudUpdate(getHudSnapshot());
-    return { choices, cost, ingots: state.ingots };
+    return { choices, cost: hasRelic('lucky_dice') ? 0 : 6, ingots: state.ingots, freeRerolls: state.freeRerolls || 0 };
   }
 
   function applyLevelChoice(choice) {
@@ -3224,7 +3272,7 @@ window.ARK.Engine = (function () {
     const ownedCount = Object.keys(state.supports).length;
     const pool = Object.keys(D.SUPPORTS).filter((id) => {
       const cur = state.supports[id];
-      if (!cur) return ownedCount < 6;
+      if (!cur) return ownedCount < (state.maxSupports || 6);
       return cur.level < 5;
     });
     if (pool.length === 0) return null;
@@ -3364,6 +3412,8 @@ window.ARK.Engine = (function () {
       inYanMatch: p.inYanMatch,
       relics: state.relics.slice(),
       supports: Object.keys(state.supports).map((id) => ({ id, level: state.supports[id].level, evolved: !!state.supports[id].evolved })),
+      maxSupports: state.maxSupports || 6,
+      revivesLeft: state.revivesLeft || 0,
       boss: state.boss ? {
         id: state.boss.id, name: state.boss.name, title: state.boss.title,
         hp: Math.max(0, Math.ceil(state.boss.hp)), maxHp: state.boss.maxHp,

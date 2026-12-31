@@ -47,11 +47,61 @@
     <div class="prep-grid-bg"></div>
     <div class="prep-diagonal-line"></div>
 
-    <!-- Step 0: Title Splash (Arknights Post-Apocalyptic Industrial Gray) -->
+    <!-- Step 0: Title Splash (Arknights Post-Apocalyptic Centered Skyline) -->
     <div id="step-title" class="step-view title-screen">
       <div class="title-ash-beam" aria-hidden="true"></div>
       <div class="title-watermark mono" aria-hidden="true">RHODES ISLAND // 01</div>
       <div class="title-scanline" aria-hidden="true"></div>
+      <div class="ak-horizon-line" aria-hidden="true"></div>
+      <div class="ak-ash-layer" aria-hidden="true">
+        <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+      </div>
+      <div class="ak-frame-corners" aria-hidden="true">
+        <span class="fc tl"></span>
+        <span class="fc tr"></span>
+        <span class="fc bl"></span>
+        <span class="fc br"></span>
+      </div>
+      <!-- Post-apocalyptic brutalist megacity / landship skyline silhouette -->
+      <div class="ak-skyline-bg" aria-hidden="true">
+        <svg viewBox="0 0 1440 320" preserveAspectRatio="xMidYMax slice" class="ak-skyline-svg">
+          <defs>
+            <linearGradient id="skyFadeFar" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#2a2e33" stop-opacity="0.55" />
+              <stop offset="100%" stop-color="#141618" stop-opacity="0.92" />
+            </linearGradient>
+            <linearGradient id="skyFadeNear" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#191c20" stop-opacity="0.95" />
+              <stop offset="100%" stop-color="#0d0f11" stop-opacity="1" />
+            </linearGradient>
+          </defs>
+          <!-- Distant overcast ridge & ruined towers -->
+          <path d="M0,250 L0,210 L90,210 L108,162 L152,162 L166,196 L240,196 L260,126 L300,126 L312,188 L390,188 L412,150 L458,150 L470,204 L580,204 L610,168 L690,168 L720,198 L810,198 L830,144 L890,144 L912,190 L988,190 L1006,118 L1046,118 L1068,184 L1158,184 L1182,148 L1238,148 L1254,202 L1340,202 L1362,164 L1440,164 L1440,320 L0,320 Z" fill="url(#skyFadeFar)" />
+          <!-- Rhodes Island distant Landship silhouette (center-right) -->
+          <polygon points="880,248 920,212 1085,204 1140,224 1188,224 1210,248" fill="#1e2126" opacity="0.88" />
+          <rect x="974" y="182" width="44" height="26" fill="#23272d" opacity="0.88" />
+          <line x1="996" y1="182" x2="996" y2="152" stroke="rgba(232,234,237,0.22)" stroke-width="1.5" />
+          <line x1="988" y1="162" x2="1004" y2="162" stroke="rgba(232,234,237,0.16)" stroke-width="1" />
+          <!-- Foreground brutalist megastructure & cranes -->
+          <path d="M0,320 L0,228 L52,228 L58,192 L112,192 L118,246 L192,246 L198,214 L256,214 L268,266 L360,266 L378,240 L446,240 L460,276 L548,276 L566,254 L652,254 L670,278 L774,278 L792,252 L878,252 L898,274 L982,274 L1010,244 L1098,244 L1116,220 L1182,220 L1196,262 L1278,262 L1292,196 L1356,196 L1366,232 L1440,232 L1440,320 Z" fill="url(#skyFadeNear)" />
+          <!-- Minimalist tower crane struts -->
+          <path d="M138,192 L138,118 M124,132 L198,132 M138,132 L154,118" fill="none" stroke="rgba(232,234,237,0.14)" stroke-width="1.5" />
+          <path d="M1316,196 L1316,130 M1264,142 L1338,142" fill="none" stroke="rgba(232,234,237,0.12)" stroke-width="1.4" />
+          <!-- Ground grid horizon edge -->
+          <line x1="0" y1="278" x2="1440" y2="278" stroke="rgba(232,234,237,0.08)" stroke-width="1" />
+          <!-- Tiny muted amber & off-white aviation beacons -->
+          <rect x="995" y="150" width="3" height="3" fill="#c89b3c" opacity="0.9" />
+          <rect x="137" y="116" width="3" height="3" fill="#b83a34" opacity="0.85" />
+          <rect x="1315" y="128" width="3" height="3" fill="#c89b3c" opacity="0.85" />
+          <rect x="278" y="138" width="2" height="2" fill="#e8eaed" opacity="0.45" />
+          <rect x="1024" y="132" width="2" height="2" fill="#e8eaed" opacity="0.4" />
+          <rect x="82" y="212" width="6" height="2" fill="#e8eaed" opacity="0.18" />
+          <rect x="92" y="220" width="4" height="2" fill="#c89b3c" opacity="0.28" />
+          <rect x="1332" y="214" width="6" height="2" fill="#e8eaed" opacity="0.2" />
+          <rect x="1342" y="222" width="4" height="2" fill="#c89b3c" opacity="0.25" />
+        </svg>
+      </div>
+
       <div class="ak-corner-meta mono" aria-hidden="true">CATASTROPHE ZONE // SECTOR-04</div>
 
       <header class="title-topbar">
@@ -72,50 +122,28 @@
         <div class="ak-hero-left">
           <div class="ak-index-row">
             <span class="ak-index-tag mono">01</span>
-            <span class="ak-hero-kicker mono">CATASTROPHE PROTOCOL // INTEGRATED STRATEGIES</span>
+            <span class="ak-hero-kicker mono">RHODES ISLAND // CATASTROPHE PROTOCOL</span>
             <div class="ak-caution-bar" aria-hidden="true"></div>
           </div>
           <h1 class="ak-hero-title">
             <span class="ak-title-main">泰拉突围</span>
-            <span class="ak-title-block">集成协议</span>
+            <span class="ak-title-block-wrap">
+              <i class="ak-title-rule" aria-hidden="true"></i>
+              <span class="ak-title-block">集成协议</span>
+              <i class="ak-title-rule" aria-hidden="true"></i>
+            </span>
           </h1>
-          <div class="ak-title-en mono">TERRA BREAKOUT // FAN PROTOCOL</div>
+          <div class="ak-title-en mono">TERRA BREAKOUT // INTEGRATED PROTOCOL</div>
           <p class="ak-hero-sub">非商业《明日方舟》同人弹幕幸存者 · 纯为爱发电</p>
           <div class="ak-hero-actions">
             <button id="btn-enter-prep" class="btn btn-ak-start">
               <span class="start-arrow-box"><span class="start-arrow">▸</span></span>
-              <span class="start-label">START // 开始唤醒</span>
+              <span class="start-label">START // 进入协议</span>
             </button>
           </div>
           <div class="ak-spec-line mono">
             <span>04 ZONES</span><i>/</i><span>06 LEADS</span><i>/</i><span>19 SUPPORTS</span><i>/</i><span>28 RELICS</span><i>/</i><span>11 MODULES</span>
           </div>
-        </div>
-        <div class="ak-hero-right" aria-hidden="true">
-          <svg viewBox="0 0 260 260" class="ak-emblem-svg">
-            <!-- Outer dashed compass circle -->
-            <circle cx="130" cy="130" r="114" fill="none" stroke="rgba(232,234,237,0.16)" stroke-width="1" stroke-dasharray="3 6" />
-            <circle cx="130" cy="130" r="98" fill="none" stroke="rgba(232,234,237,0.08)" stroke-width="1" />
-            <!-- Registration crosshair axes -->
-            <line x1="130" y1="0" x2="130" y2="260" stroke="rgba(232,234,237,0.12)" stroke-width="1" />
-            <line x1="0" y1="130" x2="260" y2="130" stroke="rgba(232,234,237,0.12)" stroke-width="1" />
-            <!-- Subtle architectural monolith silhouettes -->
-            <rect x="64" y="142" width="12" height="58" fill="rgba(232,234,237,0.06)" />
-            <rect x="80" y="116" width="16" height="84" fill="rgba(232,234,237,0.09)" />
-            <rect x="164" y="128" width="14" height="72" fill="rgba(232,234,237,0.08)" />
-            <rect x="182" y="152" width="10" height="48" fill="rgba(232,234,237,0.05)" />
-            <!-- Layered monochrome diamond wireframes -->
-            <polygon points="130,22 238,130 130,238 22,130" fill="none" stroke="rgba(232,234,237,0.2)" stroke-width="1.2" />
-            <polygon points="130,48 212,130 130,212 48,130" fill="rgba(20,22,24,0.45)" stroke="rgba(232,234,237,0.48)" stroke-width="1.5" />
-            <polygon points="130,76 184,130 130,184 76,130" fill="none" stroke="rgba(141,148,156,0.65)" stroke-width="1.2" />
-            <polygon points="130,104 156,130 130,156 104,130" fill="rgba(232,234,237,0.08)" stroke="#e8eaed" stroke-width="1.6" />
-            <!-- Corner ticks -->
-            <path d="M22,22 L38,22 M22,22 L22,38 M238,22 L222,22 M238,22 L238,38 M22,238 L38,238 M22,238 L22,222 M238,238 L222,238 M238,238 L238,222" fill="none" stroke="rgba(232,234,237,0.3)" stroke-width="1.2" />
-            <!-- Single muted ochre reticle -->
-            <rect x="116" y="129" width="28" height="2" fill="#c89b3c" />
-            <rect x="129" y="116" width="2" height="28" fill="#c89b3c" />
-            <circle cx="130" cy="130" r="4" fill="#1a1c1f" stroke="#c89b3c" stroke-width="1.5" />
-          </svg>
         </div>
       </main>
 

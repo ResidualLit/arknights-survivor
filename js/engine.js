@@ -2870,6 +2870,7 @@ window.ARK.Engine = (function () {
     const pxTile = (!mapImg && window.ARK.PixelArt) ? window.ARK.PixelArt.getMapTile(state.mapId) : null;
     if (mapImg) {
       ctx.save();
+      ctx.imageSmoothingEnabled = false;
       ctx.globalAlpha = 0.82;
       const pattern = ctx.createPattern(mapImg, 'repeat');
       if (pattern) {

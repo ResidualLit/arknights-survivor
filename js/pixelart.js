@@ -71,12 +71,12 @@ window.ARK.PixelArt = (function () {
   const OP_SPECS = {
     // --- 6 Lead Operators ---
     silverash: {
-      hair: '#dbeafe', hairHi: '#f8fafc', hairSh: '#94a3b8', eyes: '#38bdf8',
+      hair: '#e2e8f0', hairHi: '#ffffff', hairSh: '#94a3b8', eyes: '#94a3b8',
       skin: '#f9e1d2', skinSh: '#e5baa2',
-      coat: '#1e293b', coatHi: '#334155', trim: '#e2e8f0', pants: '#0f172a', boots: '#090d14',
-      accent: '#38bdf8', furCollar: '#f1f5f9', cloak: true,
+      coat: '#1e293b', coatHi: '#334155', trim: '#cbd5e1', pants: '#0f172a', boots: '#090d14',
+      accent: '#991b1b', furCollar: '#f8fafc', cloak: true,
       ears: 'leopard', earCol: '#cbd5e1', tail: 'leopard',
-      weapon: 'swordCane', wpCol: '#e0f2fe', extra: 'tenzin'
+      weapon: 'swordCane', wpCol: '#e2e8f0', extra: 'tenzin'
     },
     amiya: {
       hair: '#78482c', hairHi: '#a46a47', hairSh: '#4a2b19', eyes: '#22d3ee',
@@ -339,6 +339,13 @@ window.ARK.PixelArt = (function () {
       px(ctx, 19, 2, 2, 2, spec.earCol);
       px(ctx, 9, 4, 2, 2, '#f4a2b8');
       px(ctx, 19, 4, 2, 2, '#f4a2b8');
+      if (spec.ears === 'leopard') {
+        // Subtle snow leopard ear spots
+        px(ctx, 8, 3, 1, 1, '#475569');
+        px(ctx, 11, 4, 1, 1, '#64748b');
+        px(ctx, 21, 3, 1, 1, '#475569');
+        px(ctx, 18, 4, 1, 1, '#64748b');
+      }
     } else if (spec.ears === 'horse') {
       px(ctx, 9, 1, 3, 6, spec.earCol);
       px(ctx, 18, 1, 3, 6, spec.earCol);
@@ -431,8 +438,14 @@ window.ARK.PixelArt = (function () {
     }
 
     if (spec.furCollar) {
-      px(ctx, 8, 16, 14, 3, spec.furCollar);
-      px(ctx, 9, 17, 12, 1, '#cbd5e1');
+      // Plush layered fur collar framing shoulders
+      px(ctx, 7, 16, 16, 3, spec.furCollar);
+      px(ctx, 6, 17, 2, 2, spec.furCollar);
+      px(ctx, 22, 17, 2, 2, spec.furCollar);
+      px(ctx, 8, 18, 14, 1, '#e2e8f0');
+      px(ctx, 9, 17, 3, 1, '#cbd5e1');
+      px(ctx, 18, 17, 3, 1, '#cbd5e1');
+      px(ctx, 13, 19, 4, 1, '#cbd5e1');
     }
     if (spec.scarf) {
       px(ctx, 9, 16, 12, 2, spec.scarf);

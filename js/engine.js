@@ -3771,6 +3771,7 @@ window.ARK.Engine = (function () {
     const PA = window.ARK.PixelArt;
     const frostSp = PA ? PA.getSprite('hazard_frost_crystal') : null;
     const pylonSp = PA ? PA.getSprite('hazard_gelato_pylon') : null;
+    const reefSp = PA ? PA.getSprite('hazard_nethersea_node') : null;
     for (let i = 0; i < state.hazards.length; i++) {
       const h = state.hazards[i];
       const pulse = 0.85 + Math.sin(h.pulse) * 0.15;
@@ -3778,139 +3779,232 @@ window.ARK.Engine = (function () {
       ctx.translate(h.x, h.y);
 
       if (h.type === 'frost') {
-        // Octagonal Originium ice crystal ground plate + fracture lines + crystal spire
-        const sides = 8;
+        // Authentic Arknights clustered square tactical frost-tile patch (NOT a circle!)
+        const s = Math.round(h.r * 0.78);
+        const tab = Math.round(s * 0.42);
+        const tabW = Math.round(s * 0.54);
         ctx.beginPath();
-        for (let k = 0; k < sides; k++) {
-          const a = (k * Math.PI * 2) / sides + Math.PI / 8;
-          const r = h.r * (k % 2 === 0 ? 1.0 : 0.92);
-          if (k === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
-          else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
-        }
+        // Stepped cross-like square tile cluster silhouette
+        ctx.moveTo(-tabW, -s - tab * 0.38);
+        ctx.lineTo(tabW, -s - tab * 0.38);
+        ctx.lineTo(tabW, -s);
+        ctx.lineTo(s, -s);
+        ctx.lineTo(s, -tabW);
+        ctx.lineTo(s + tab * 0.38, -tabW);
+        ctx.lineTo(s + tab * 0.38, tabW);
+        ctx.lineTo(s, tabW);
+        ctx.lineTo(s, s);
+        ctx.lineTo(tabW, s);
+        ctx.lineTo(tabW, s + tab * 0.38);
+        ctx.lineTo(-tabW, s + tab * 0.38);
+        ctx.lineTo(-tabW, s);
+        ctx.lineTo(-s, s);
+        ctx.lineTo(-s, tabW);
+        ctx.lineTo(-s - tab * 0.38, tabW);
+        ctx.lineTo(-s - tab * 0.38, -tabW);
+        ctx.lineTo(-s, -tabW);
+        ctx.lineTo(-s, -s);
+        ctx.lineTo(-tabW, -s);
         ctx.closePath();
-        ctx.fillStyle = 'rgba(56, 189, 248, 0.14)';
+        ctx.fillStyle = 'rgba(203, 229, 245, 0.24)';
         ctx.fill();
-        ctx.strokeStyle = `rgba(186, 230, 253, ${0.52 * pulse})`;
-        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = `rgba(224, 242, 254, ${0.78 * pulse})`;
+        ctx.lineWidth = 2.4;
         ctx.stroke();
-        // Radiating frost fracture lines
-        ctx.strokeStyle = `rgba(125, 211, 252, ${0.32 * pulse})`;
+
+        // Crisp inner 2x2 tactical tile grid seams
+        ctx.strokeStyle = `rgba(224, 242, 254, ${0.28 * pulse})`;
         ctx.lineWidth = 1.5;
+        ctx.strokeRect(-s + 4, -s + 4, (s - 4) * 2, (s - 4) * 2);
         ctx.beginPath();
-        for (let k = 0; k < 6; k++) {
-          const a = (k * Math.PI) / 3 + i * 0.5;
-          ctx.moveTo(Math.cos(a) * 14, Math.sin(a) * 14);
-          ctx.lineTo(Math.cos(a + 0.08) * h.r * 0.58, Math.sin(a + 0.08) * h.r * 0.58);
-          ctx.lineTo(Math.cos(a - 0.06) * h.r * 0.86, Math.sin(a - 0.06) * h.r * 0.86);
-        }
+        ctx.moveTo(-s + 4, 0); ctx.lineTo(s - 4, 0);
+        ctx.moveTo(0, -s + 4); ctx.lineTo(0, s - 4);
         ctx.stroke();
-        // Center Originium ice crystal sprite
-        if (frostSp) {
-          ctx.imageSmoothingEnabled = false;
-          ctx.drawImage(frostSp, -20, -24, 40, 40);
-        }
-      } else if (h.type === 'nethersea') {
-        // Organic multi-lobed dark-violet Nethersea Brand biomass mat (NOT a circle!)
-        const lobes = 16;
-        ctx.beginPath();
-        for (let k = 0; k <= lobes; k++) {
-          const a = (k * Math.PI * 2) / lobes;
-          const wobble = 0.82 + 0.18 * Math.sin(a * 3 + i * 1.7 + state.time * 1.2) + 0.08 * Math.cos(a * 5 - i);
-          const rr = h.r * wobble;
-          if (k === 0) ctx.moveTo(Math.cos(a) * rr, Math.sin(a) * rr);
-          else ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
-        }
-        ctx.closePath();
-        ctx.fillStyle = 'rgba(59, 7, 100, 0.42)';
-        ctx.fill();
-        ctx.strokeStyle = `rgba(192, 132, 252, ${0.72 * pulse})`;
-        ctx.lineWidth = 2.5;
-        ctx.stroke();
-        // Creeping glowing veins
-        ctx.strokeStyle = 'rgba(34, 211, 238, 0.35)';
-        ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        for (let k = 0; k < 5; k++) {
-          const a = (k * Math.PI * 2) / 5 + i;
-          ctx.moveTo(0, 0);
-          ctx.quadraticCurveTo(
-            Math.cos(a + 0.4) * h.r * 0.42,
-            Math.sin(a + 0.4) * h.r * 0.42,
-            Math.cos(a) * h.r * 0.72,
-            Math.sin(a) * h.r * 0.72
-          );
-        }
-        ctx.stroke();
-        // Abyssal bioluminescent spore cells
-        ctx.fillStyle = 'rgba(34, 211, 238, 0.55)';
+
+        // 4 corner jagged ice-spike shards
+        const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
         for (let k = 0; k < 4; k++) {
-          const a = k * 1.57 + state.time * 0.4 + i;
+          const cx = corners[k][0] * (s - 6);
+          const cy = corners[k][1] * (s - 6);
           ctx.beginPath();
-          ctx.arc(Math.cos(a) * h.r * 0.38, Math.sin(a) * h.r * 0.38, 3 + pulse, 0, Math.PI * 2);
+          ctx.moveTo(cx, cy - 11);
+          ctx.lineTo(cx + 6, cy + 2);
+          ctx.lineTo(cx, cy + 6);
+          ctx.lineTo(cx - 6, cy + 2);
+          ctx.closePath();
+          ctx.fillStyle = k % 2 === 0 ? '#bae6fd' : '#38bdf8';
           ctx.fill();
+          ctx.strokeStyle = '#e0f2fe';
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
         }
-      } else if (h.type === 'halo') {
-        // Sacred Laterano Sankta Halo Seal + Resonator Pylon
-        ctx.fillStyle = 'rgba(250, 204, 21, 0.1)';
-        ctx.beginPath();
-        for (let k = 0; k < 8; k++) {
-          const a = (k * Math.PI) / 4 + Math.PI / 8;
-          if (k === 0) ctx.moveTo(Math.cos(a) * h.r, Math.sin(a) * h.r);
-          else ctx.lineTo(Math.cos(a) * h.r, Math.sin(a) * h.r);
+
+        // Subtle rising snow-mist pixels
+        ctx.fillStyle = `rgba(240, 249, 255, ${0.6 * pulse})`;
+        for (let k = 0; k < 4; k++) {
+          const drift = (state.time * 16 + k * 17 + i * 9) % (s * 1.2);
+          const mx = (k - 1.5) * (s * 0.48) + Math.sin(state.time * 2 + k) * 4;
+          const my = s * 0.5 - drift;
+          ctx.fillRect(mx - 1.5, my - 1.5, 3, 3);
         }
-        ctx.closePath();
-        ctx.fill();
-        ctx.strokeStyle = `rgba(251, 191, 36, ${0.72 * pulse})`;
-        ctx.lineWidth = 2.5;
-        ctx.stroke();
-        // Rotating cross-axis rune & dashed halo
-        ctx.save();
-        ctx.rotate(state.time * 0.35);
-        ctx.setLineDash([12, 8]);
-        ctx.strokeStyle = 'rgba(254, 240, 138, 0.55)';
+
+        // Dark Originium ground crack base + prominent 48x48 ice crystal monolith
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.72)';
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.arc(0, 0, h.r * 0.72, 0, Math.PI * 2);
+        ctx.moveTo(-18, 8); ctx.lineTo(-4, 2); ctx.lineTo(14, 10);
+        ctx.moveTo(0, -6); ctx.lineTo(6, 4); ctx.lineTo(-8, 12);
         ctx.stroke();
-        ctx.setLineDash([]);
-        ctx.beginPath();
-        ctx.moveTo(-h.r * 0.45, 0); ctx.lineTo(h.r * 0.45, 0);
-        ctx.moveTo(0, -h.r * 0.45); ctx.lineTo(0, h.r * 0.45);
-        ctx.stroke();
-        ctx.restore();
-        if (pylonSp) {
+        if (frostSp) {
           ctx.imageSmoothingEnabled = false;
-          ctx.drawImage(pylonSp, -18, -28, 36, 36);
+          ctx.drawImage(frostSp, -24, -30, 48, 48);
         }
-      } else if (h.type === 'ink') {
-        // Authentic Who is Real chamfered square courtyard ink-seal tile
-        const isBright = h.mode === 'bright';
-        const match = h.mode === state.yanMode;
-        const s = h.r * 0.86;
-        const ch = 18;
+      } else if (h.type === 'nethersea') {
+        // Tile-hugging jagged Nethersea Brand reef cluster (stepped obsidian tiles + tendrils)
+        const s = Math.round(h.r * 0.74);
+        const arm = Math.round(s * 0.48);
+        ctx.fillStyle = 'rgba(30, 16, 51, 0.72)';
+        ctx.strokeStyle = `rgba(192, 132, 252, ${0.62 * pulse})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-arm, -s - 10); ctx.lineTo(arm, -s - 10);
+        ctx.lineTo(arm, -arm); ctx.lineTo(s + 10, -arm);
+        ctx.lineTo(s + 10, arm); ctx.lineTo(arm, arm);
+        ctx.lineTo(arm, s + 10); ctx.lineTo(-arm, s + 10);
+        ctx.lineTo(-arm, arm); ctx.lineTo(-s - 10, arm);
+        ctx.lineTo(-s - 10, -arm); ctx.lineTo(-arm, -arm);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Dark violet inner reef slab
+        ctx.fillStyle = 'rgba(59, 7, 100, 0.65)';
+        ctx.fillRect(-s * 0.76, -s * 0.76, s * 1.52, s * 1.52);
+
+        // Asymmetric serrated creeping tendrils radiating from tile edges
+        ctx.strokeStyle = `rgba(34, 211, 238, ${0.5 * pulse})`;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        for (let k = 0; k < 6; k++) {
+          const a = (k * Math.PI) / 3 + (i % 3) * 0.28;
+          const sway = Math.sin(state.time * 2.2 + k + i) * 4;
+          const midR = s * 0.52;
+          const endR = s * 0.96 + (k % 2 === 0 ? 10 : 2);
+          ctx.moveTo(0, 0);
+          ctx.lineTo(Math.cos(a + 0.14) * midR + sway * 0.4, Math.sin(a + 0.14) * midR);
+          ctx.lineTo(Math.cos(a - 0.08) * endR + sway, Math.sin(a - 0.08) * endR);
+        }
+        ctx.stroke();
+
+        // Sharp violet spore diamond pips at outer tips
+        ctx.fillStyle = `rgba(103, 232, 249, ${0.72 * pulse})`;
+        for (let k = 0; k < 4; k++) {
+          const a = k * (Math.PI / 2) + Math.PI / 4;
+          const px = Math.cos(a) * (s * 0.62);
+          const py = Math.sin(a) * (s * 0.62);
+          ctx.fillRect(px - 2.5, py - 2.5, 5, 5);
+        }
+
+        if (reefSp) {
+          ctx.imageSmoothingEnabled = false;
+          ctx.drawImage(reefSp, -20, -24, 40, 40);
+        }
+      } else if (h.type === 'halo') {
+        // Square Laterano cathedral stone plaza dais (NO circle!)
+        const s = Math.round(h.r * 0.78);
+        const ch = 14;
         ctx.beginPath();
         ctx.moveTo(-s + ch, -s); ctx.lineTo(s - ch, -s); ctx.lineTo(s, -s + ch);
         ctx.lineTo(s, s - ch); ctx.lineTo(s - ch, s); ctx.lineTo(-s + ch, s);
         ctx.lineTo(-s, s - ch); ctx.lineTo(-s, -s + ch);
         ctx.closePath();
-        ctx.fillStyle = isBright ? `rgba(16, 185, 129, ${match ? 0.24 : 0.09})` : `rgba(239, 68, 68, ${match ? 0.24 : 0.09})`;
+        ctx.fillStyle = 'rgba(245, 245, 244, 0.16)';
+        ctx.fill();
+        ctx.strokeStyle = `rgba(251, 191, 36, ${0.78 * pulse})`;
+        ctx.lineWidth = 2.4;
+        ctx.stroke();
+
+        // Inner gold-inlaid geometric cross floor lines
+        const si = s - 10;
+        ctx.strokeStyle = `rgba(254, 240, 138, ${0.42 * pulse})`;
+        ctx.lineWidth = 1.6;
+        ctx.strokeRect(-si, -si, si * 2, si * 2);
+        ctx.beginPath();
+        ctx.moveTo(-si, 0); ctx.lineTo(si, 0);
+        ctx.moveTo(0, -si); ctx.lineTo(0, si);
+        ctx.moveTo(-si * 0.52, -si * 0.52); ctx.lineTo(si * 0.52, si * 0.52);
+        ctx.moveTo(si * 0.52, -si * 0.52); ctx.lineTo(-si * 0.52, si * 0.52);
+        ctx.stroke();
+
+        // 4 corner brass bollards
+        const bCorners = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+        for (let k = 0; k < 4; k++) {
+          const bx = bCorners[k][0] * (s - 10);
+          const by = bCorners[k][1] * (s - 10);
+          ctx.fillStyle = '#44403c';
+          ctx.fillRect(bx - 5, by - 5, 10, 10);
+          ctx.fillStyle = '#facc15';
+          ctx.fillRect(bx - 3, by - 3, 6, 6);
+        }
+
+        if (pylonSp) {
+          ctx.imageSmoothingEnabled = false;
+          ctx.drawImage(pylonSp, -22, -30, 44, 44);
+        }
+      } else if (h.type === 'ink') {
+        // Authentic Who is Real square courtyard ink-seal tile with corner fretwork (回纹)
+        const isBright = h.mode === 'bright';
+        const match = h.mode === state.yanMode;
+        const s = Math.round(h.r * 0.84);
+        const ch = 12;
+        ctx.beginPath();
+        ctx.moveTo(-s + ch, -s); ctx.lineTo(s - ch, -s); ctx.lineTo(s, -s + ch);
+        ctx.lineTo(s, s - ch); ctx.lineTo(s - ch, s); ctx.lineTo(-s + ch, s);
+        ctx.lineTo(-s, s - ch); ctx.lineTo(-s, -s + ch);
+        ctx.closePath();
+        ctx.fillStyle = isBright ? `rgba(236, 253, 245, ${match ? 0.22 : 0.08})` : `rgba(28, 25, 23, ${match ? 0.56 : 0.34})`;
         ctx.fill();
         ctx.strokeStyle = isBright ? '#10b981' : '#ef4444';
-        ctx.lineWidth = match ? 3.5 : 1.8;
+        ctx.lineWidth = match ? 3.2 : 1.8;
         ctx.stroke();
-        // Inner traditional lattice frame
-        const si = s * 0.82;
-        ctx.strokeStyle = isBright ? 'rgba(110, 231, 183, 0.45)' : 'rgba(252, 165, 165, 0.45)';
+
+        // Inner lattice border
+        const si = s - 10;
+        ctx.strokeStyle = isBright ? 'rgba(110, 231, 183, 0.5)' : 'rgba(252, 165, 165, 0.45)';
         ctx.lineWidth = 1.4;
         ctx.strokeRect(-si, -si, si * 2, si * 2);
-        // Center seal stamp
-        ctx.fillStyle = isBright ? 'rgba(6, 78, 59, 0.85)' : 'rgba(127, 29, 29, 0.85)';
-        ctx.fillRect(-18, -18, 36, 36);
+
+        // Traditional corner fretwork (回纹) brackets
+        const fCol = isBright ? '#6ee7b7' : '#f87171';
+        ctx.strokeStyle = fCol;
+        ctx.lineWidth = 2;
+        const fc = 12;
+        const fCorners = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+        for (let k = 0; k < 4; k++) {
+          const sx = fCorners[k][0];
+          const sy = fCorners[k][1];
+          const ox = sx * si;
+          const oy = sy * si;
+          ctx.beginPath();
+          ctx.moveTo(ox, oy - sy * fc);
+          ctx.lineTo(ox - sx * fc, oy - sy * fc);
+          ctx.lineTo(ox - sx * fc, oy);
+          ctx.lineTo(ox - sx * (fc * 0.45), oy);
+          ctx.lineTo(ox - sx * (fc * 0.45), oy - sy * (fc * 0.45));
+          ctx.stroke();
+        }
+
+        // Center seal cartouche
+        ctx.fillStyle = isBright ? 'rgba(6, 78, 59, 0.9)' : 'rgba(127, 29, 29, 0.9)';
+        ctx.fillRect(-20, -20, 40, 40);
         ctx.strokeStyle = isBright ? '#34d399' : '#f87171';
         ctx.lineWidth = 2;
-        ctx.strokeRect(-18, -18, 36, 36);
-        ctx.fillStyle = isBright ? '#6ee7b7' : '#fca5a5';
-        ctx.font = '900 20px "Microsoft YaHei", serif';
+        ctx.strokeRect(-20, -20, 40, 40);
+        ctx.strokeStyle = isBright ? 'rgba(209, 250, 229, 0.5)' : 'rgba(254, 202, 202, 0.5)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(-16, -16, 32, 32);
+        ctx.fillStyle = isBright ? '#a7f3d0' : '#fecaca';
+        ctx.font = '900 21px "Microsoft YaHei", serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(isBright ? '明' : '晦', 0, 1);
@@ -3939,9 +4033,40 @@ window.ARK.Engine = (function () {
         ctx.strokeStyle = `rgba(224, 242, 254, ${(1 - rp) * 0.45 * ratio})`;
         ctx.lineWidth = 2;
         ctx.beginPath(); ctx.arc(0, 0, z.r * (0.2 + rp * 0.72), 0, Math.PI * 2); ctx.stroke();
-      } else if (z.type === 'mortar' || z.type === 'boss_freeze') {
-        const mainCol = z.type === 'boss_freeze' ? '#38bdf8' : (z.color || '#ef4444');
-        ctx.fillStyle = z.type === 'boss_freeze' ? 'rgba(56,189,248,0.14)' : 'rgba(239,68,68,0.14)';
+      } else if (z.type === 'boss_freeze') {
+        // Square Arknights frost-lock tile warning (no blue circle!)
+        const s = z.r * 0.86;
+        const br = Math.min(18, s * 0.32);
+        ctx.fillStyle = 'rgba(186, 230, 253, 0.16)';
+        ctx.fillRect(-s, -s, s * 2, s * 2);
+        ctx.strokeStyle = 'rgba(224, 242, 254, 0.55)';
+        ctx.lineWidth = 1.8;
+        ctx.strokeRect(-s, -s, s * 2, s * 2);
+        // 4 bold L-shaped corner lock brackets
+        ctx.strokeStyle = '#bae6fd';
+        ctx.lineWidth = 3.5;
+        const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+        ctx.beginPath();
+        for (let k = 0; k < 4; k++) {
+          const sx = corners[k][0], sy = corners[k][1];
+          ctx.moveTo(sx * s, sy * (s - br));
+          ctx.lineTo(sx * s, sy * s);
+          ctx.lineTo(sx * (s - br), sy * s);
+        }
+        ctx.stroke();
+        // Contracting icy diamond core
+        const dSize = s * (0.25 + (1 - ratio) * 0.65);
+        ctx.fillStyle = `rgba(56, 189, 248, ${0.22 + (1 - ratio) * 0.25})`;
+        ctx.strokeStyle = '#e0f2fe';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, -dSize); ctx.lineTo(dSize, 0); ctx.lineTo(0, dSize); ctx.lineTo(-dSize, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else if (z.type === 'mortar') {
+        const mainCol = z.color || '#ef4444';
+        ctx.fillStyle = 'rgba(239,68,68,0.14)';
         ctx.beginPath(); ctx.arc(0, 0, z.r, 0, Math.PI * 2); ctx.fill();
         ctx.setLineDash([8, 6]);
         ctx.strokeStyle = mainCol;

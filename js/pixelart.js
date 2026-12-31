@@ -943,7 +943,7 @@ window.ARK.PixelArt = (function () {
   }
 
   function drawPropSprite(kind) {
-    if (kind === 'prop_crate' || kind === 'pickup_chest' || kind === 'poi_drop' || kind === 'poi_emblem' || kind === 'hazard_frost_crystal' || kind === 'hazard_gelato_pylon') {
+    if (kind === 'prop_crate' || kind === 'pickup_chest' || kind === 'poi_drop' || kind === 'poi_emblem' || kind === 'hazard_frost_crystal' || kind === 'hazard_gelato_pylon' || kind === 'hazard_nethersea_node') {
       const c = mkCanvas(28, 28);
       const ctx = c.getContext('2d');
       if (kind === 'prop_crate') {
@@ -1015,16 +1015,23 @@ window.ARK.PixelArt = (function () {
         px(ctx, 18, 4, 2, 4, '#0b0f15');
         px(ctx, 16, 8, 2, 4, '#0b0f15');
       } else if (kind === 'hazard_frost_crystal') {
-        // Jagged Originium Ice Crystal spire
-        px(ctx, 6, 20, 16, 5, '#38bdf8');
-        px(ctx, 11, 3, 6, 19, '#0284c7');
-        px(ctx, 12, 4, 4, 16, '#38bdf8');
-        px(ctx, 13, 5, 2, 10, '#e0f2fe');
-        px(ctx, 5, 11, 6, 12, '#0369a1');
-        px(ctx, 7, 12, 3, 8, '#7dd3fc');
-        px(ctx, 17, 9, 6, 14, '#0369a1');
-        px(ctx, 18, 11, 3, 9, '#bae6fd');
-        px(ctx, 12, 17, 4, 5, '#0f172a');
+        // Dark Originium base rock so the ice crystal monolith pops clearly on snowfields
+        px(ctx, 4, 21, 20, 5, '#0f172a');
+        px(ctx, 6, 19, 16, 4, '#1e293b');
+        px(ctx, 7, 20, 4, 2, '#334155');
+        px(ctx, 17, 20, 4, 2, '#334155');
+        // Jagged Originium Ice Crystal spire cluster
+        px(ctx, 11, 2, 6, 20, '#0c4a6e');
+        px(ctx, 12, 3, 4, 17, '#38bdf8');
+        px(ctx, 13, 4, 2, 11, '#e0f2fe');
+        px(ctx, 5, 10, 6, 12, '#075985');
+        px(ctx, 7, 11, 3, 8, '#7dd3fc');
+        px(ctx, 8, 12, 1, 4, '#f0f9ff');
+        px(ctx, 17, 8, 6, 14, '#075985');
+        px(ctx, 18, 10, 3, 9, '#bae6fd');
+        px(ctx, 19, 11, 1, 4, '#f0f9ff');
+        px(ctx, 12, 17, 4, 4, '#0f172a');
+        px(ctx, 13, 18, 2, 2, '#38bdf8');
       } else if (kind === 'hazard_gelato_pylon') {
         // Laterano Sankta Halo Resonator pillar
         px(ctx, 6, 2, 16, 3, '#facc15');
@@ -1035,6 +1042,23 @@ window.ARK.PixelArt = (function () {
         px(ctx, 9, 6, 10, 2, '#f59e0b');
         px(ctx, 8, 21, 12, 4, '#78716c');
         px(ctx, 10, 12, 8, 2, '#facc15');
+      } else if (kind === 'hazard_nethersea_node') {
+        // Dark obsidian-purple Nethersea Brand coral cluster with teal-cyan bioluminescent pores
+        px(ctx, 4, 20, 20, 5, '#120721');
+        px(ctx, 6, 16, 16, 7, '#2e1065');
+        px(ctx, 5, 11, 5, 10, '#1e1033');
+        px(ctx, 18, 10, 5, 11, '#1e1033');
+        px(ctx, 10, 5, 8, 15, '#3b0764');
+        px(ctx, 11, 6, 6, 11, '#581c87');
+        px(ctx, 7, 13, 3, 5, '#6b21a8');
+        px(ctx, 18, 12, 3, 5, '#6b21a8');
+        // Glowing teal-cyan bioluminescent core & pores
+        px(ctx, 12, 8, 4, 4, '#0891b2');
+        px(ctx, 13, 9, 2, 2, '#67e8f9');
+        px(ctx, 7, 15, 2, 2, '#22d3ee');
+        px(ctx, 19, 14, 2, 2, '#22d3ee');
+        px(ctx, 10, 18, 2, 2, '#06b6d4');
+        px(ctx, 16, 17, 2, 2, '#67e8f9');
       }
       return c;
     }
@@ -1514,7 +1538,7 @@ window.ARK.PixelArt = (function () {
     Object.keys(D.BOSSES).forEach((id) => {
       registerSprite(`boss_${id}`, drawBoss36(id));
     });
-    ['prop_crate', 'pickup_chest', 'pickup_xp', 'pickup_ingot', 'pickup_med', 'pickup_magnet', 'pickup_nuke', 'poi_drop', 'poi_emblem', 'hazard_frost_crystal', 'hazard_gelato_pylon'].forEach((k) => {
+    ['prop_crate', 'pickup_chest', 'pickup_xp', 'pickup_ingot', 'pickup_med', 'pickup_magnet', 'pickup_nuke', 'poi_drop', 'poi_emblem', 'hazard_frost_crystal', 'hazard_gelato_pylon', 'hazard_nethersea_node'].forEach((k) => {
       registerSprite(k, drawPropSprite(k));
     });
     Object.keys(D.MAPS).forEach((id) => {

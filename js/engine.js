@@ -2871,14 +2871,14 @@ window.ARK.Engine = (function () {
     if (mapImg) {
       ctx.save();
       ctx.imageSmoothingEnabled = false;
-      ctx.globalAlpha = 0.82;
+      ctx.globalAlpha = 0.92;
       const pattern = ctx.createPattern(mapImg, 'repeat');
       if (pattern) {
         ctx.fillStyle = pattern;
         ctx.fillRect(state.cam.x - w / 2 - 40, state.cam.y - h / 2 - 40, w + 80, h + 80);
       }
       // Subtle dark tint so projectiles and characters stay crisp & readable
-      ctx.globalAlpha = 0.24;
+      ctx.globalAlpha = 0.14;
       ctx.fillStyle = '#070a0f';
       ctx.fillRect(state.cam.x - w / 2 - 40, state.cam.y - h / 2 - 40, w + 80, h + 80);
       ctx.restore();
@@ -2903,6 +2903,11 @@ window.ARK.Engine = (function () {
     for (let x = startX; x <= endX; x += gridStep) { ctx.moveTo(x, startY); ctx.lineTo(x, endY); }
     for (let y = startY; y <= endY; y += gridStep) { ctx.moveTo(startX, y); ctx.lineTo(endX, y); }
     ctx.stroke();
+
+    // Macro biome pathways (avenues, causeway, cathedral carpet, courtyard walkways)
+    if (window.ARK.PixelArt && window.ARK.PixelArt.drawBiomeMacro) {
+      window.ARK.PixelArt.drawBiomeMacro(ctx, state.mapId, state.cam.x, state.cam.y, w, h);
+    }
 
     // Deterministic pixel-art biome landmarks
     if (window.ARK.PixelArt) {

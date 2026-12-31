@@ -59,6 +59,9 @@ window.ARK.Assets = (function () {
     Object.keys(D.BOSSES).forEach((id) => {
       registerSlot(`boss_${id}`, `assets/enemies/${id}.png`);
     });
+    Object.keys(D.ENEMIES).forEach((id) => {
+      registerSlot(`enemy_${id}`, `assets/enemies/${id}.png`);
+    });
     registerSlot('enemy_mon3tr', 'assets/enemies/mon3tr.png');
     Object.keys(D.MAPS).forEach((id) => {
       registerSlot(`map_${id}`, `assets/maps/${id}.png`);
@@ -135,7 +138,7 @@ window.ARK.Assets = (function () {
   function drawEntitySprite(ctx, key, x, y, radius, opts) {
     const img = getImage(key);
     const pxSprite = (!img && window.ARK.PixelArt) ? window.ARK.PixelArt.getSprite(key) : null;
-    const spriteToDraw = (img && (key.startsWith('op_') || key === 'enemy_mon3tr')) ? img : pxSprite;
+    const spriteToDraw = (img && (key.startsWith('op_') || key.startsWith('enemy_') || key.startsWith('boss_'))) ? img : pxSprite;
     const borderColor = (opts && opts.borderColor) || '#00d8ff';
     const fillColor = (opts && opts.fillColor) || '#1e293b';
     const iconText = (opts && opts.icon) || '?';
@@ -166,8 +169,23 @@ window.ARK.Assets = (function () {
       const isHiImg = spriteToDraw === img;
       ctx.imageSmoothingEnabled = isHiImg && img.naturalWidth > 128;
       const isHiRes = isHiImg || key.startsWith('op_') || key === 'enemy_mon3tr' || isBoss;
-      const drawSize = radius * (isHiImg ? (img.naturalWidth <= 128 ? 3.05 : 3.2) : isHiRes ? 2.75 : 2.25);
-      ctx.drawImage(spriteToDraw, -drawSize / 2, -drawSize / 2 + bob - radius * (isHiImg ? 0.42 : 0.22), drawSize, drawSize);
+      let drawMult;
+      let yLift;
+      if (isBoss) {
+        drawMult = isHiImg ? 2.95 : 2.75;
+        yLift = 0.36;
+      } else if (key.startsWith('op_')) {
+        drawMult = isHiImg ? (img.naturalWidth <= 128 ? 3.05 : 3.2) : 2.75;
+        yLift = isHiImg ? 0.42 : 0.22;
+      } else if (key.startsWith('enemy_')) {
+        drawMult = isHiImg ? 2.75 : (isHiRes ? 2.75 : 2.25);
+        yLift = isHiImg ? 0.30 : 0.22;
+      } else {
+        drawMult = isHiRes ? 2.75 : 2.25;
+        yLift = 0.22;
+      }
+      const drawSize = radius * drawMult;
+      ctx.drawImage(spriteToDraw, -drawSize / 2, -drawSize / 2 + bob - radius * yLift, drawSize, drawSize);
 
       if (flash > 0) {
         ctx.fillStyle = `rgba(255,255,255,${Math.min(0.45, flash * 0.6)})`;

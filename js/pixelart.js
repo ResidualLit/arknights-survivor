@@ -1049,52 +1049,371 @@ window.ARK.PixelArt = (function () {
     const c = mkCanvas(64, 64);
     const ctx = c.getContext('2d');
     if (mapId === 'laterano') {
-      px(ctx, 0, 0, 64, 64, '#44403c');
+      // Ornate marble colonnade pillars, golden Sankta halo trim, stained-glass alcoves
+      px(ctx, 0, 0, 64, 64, '#2f2924');
       px(ctx, 0, 0, 64, 6, '#f59e0b');
+      px(ctx, 0, 2, 64, 2, '#fef08a');
       px(ctx, 0, 58, 64, 6, '#f59e0b');
+      px(ctx, 0, 60, 64, 2, '#fef08a');
       for (let x = 0; x < 64; x += 32) {
-        px(ctx, x + 4, 12, 24, 40, '#57534e');
-        px(ctx, x + 12, 16, 8, 32, '#292524');
+        // Stained-glass alcove
+        px(ctx, x + 2, 10, 10, 44, '#1c1917');
+        px(ctx, x + 4, 14, 6, 36, '#3b2f26');
+        px(ctx, x + 5, 16, 4, 12, '#d97706');
+        px(ctx, x + 5, 30, 4, 16, '#0284c7');
+        // Fluted marble pillar
+        px(ctx, x + 14, 8, 16, 48, '#57534e');
+        px(ctx, x + 16, 8, 4, 48, '#a8a29e');
+        px(ctx, x + 22, 8, 3, 48, '#78716c');
+        px(ctx, x + 27, 8, 2, 48, '#44403c');
+        // Pillar cap & base
+        px(ctx, x + 12, 8, 20, 4, '#d6d3d1');
+        px(ctx, x + 12, 52, 20, 4, '#d6d3d1');
+        px(ctx, x + 19, 13, 6, 2, '#facc15');
       }
     } else {
-      px(ctx, 0, 0, 64, 64, '#1b1433');
+      // Jagged abyssal reef cliffs encrusted with glowing violet-cyan Nethersea crystals
+      px(ctx, 0, 0, 64, 64, '#0f0c24');
       for (let y = 0; y < 64; y += 16) {
         for (let x = 0; x < 64; x += 16) {
           const r = hash2(x, y, 9);
-          px(ctx, x + 1, y + 1, 14, 14, r > 0.5 ? '#2e1065' : '#1e1b4b');
-          if (r > 0.72) px(ctx, x + 4, y + 4, 6, 6, '#7e22ce');
+          px(ctx, x, y, 16, 16, '#14112e');
+          px(ctx, x + 1, y + 1, 14, 14, r > 0.5 ? '#26144d' : '#1b1640');
+          px(ctx, x + 1, y + 1, 14, 2, r > 0.5 ? '#3b1e75' : '#28215c');
+          px(ctx, x + 1, y + 13, 14, 2, '#0d0a1f');
+          if (r > 0.68) {
+            px(ctx, x + 4, y + 4, 6, 8, '#7e22ce');
+            px(ctx, x + 5, y + 5, 3, 5, '#c084fc');
+            px(ctx, x + 6, y + 6, 2, 2, '#22d3ee');
+          } else if (r < 0.22) {
+            px(ctx, x + 6, y + 5, 4, 5, '#0891b2');
+            px(ctx, x + 7, y + 6, 2, 2, '#67e8f9');
+          }
         }
+      }
+      // Weathered stone seawall edge line
+      px(ctx, 0, 0, 4, 64, '#38bdf8');
+      px(ctx, 60, 0, 4, 64, '#38bdf8');
+    }
+    return c;
+  }
+
+  function drawLandmark48(mapId, idx) {
+    const c = mkCanvas(48, 48);
+    const ctx = c.getContext('2d');
+    if (mapId === 'chernobog') {
+      if (idx === 0) {
+        // Active Originium Crystal Cluster with snow base
+        px(ctx, 10, 34, 28, 8, '#cbd5e1');
+        px(ctx, 14, 32, 20, 6, '#e2e8f0');
+        px(ctx, 20, 8, 8, 28, '#1e293b');
+        px(ctx, 22, 10, 4, 24, '#0f172a');
+        px(ctx, 22, 12, 2, 14, '#f59e0b');
+        px(ctx, 23, 14, 2, 6, '#fef08a');
+        px(ctx, 13, 20, 7, 16, '#1e293b');
+        px(ctx, 15, 22, 3, 10, '#d97706');
+        px(ctx, 28, 18, 8, 18, '#0f172a');
+        px(ctx, 30, 20, 3, 12, '#f59e0b');
+      } else if (idx === 1) {
+        // Reunion orange-striped tactical barricade & sandbags
+        px(ctx, 6, 28, 36, 12, '#57534e');
+        px(ctx, 8, 30, 32, 8, '#78716c');
+        px(ctx, 6, 18, 36, 11, '#334155');
+        px(ctx, 10, 20, 5, 7, '#f97316');
+        px(ctx, 20, 20, 5, 7, '#f97316');
+        px(ctx, 30, 20, 5, 7, '#f97316');
+        px(ctx, 6, 16, 36, 3, '#cbd5e1'); // snow dusting
+      } else {
+        // Broken snow-topped streetlamp & ruined pillar
+        px(ctx, 12, 28, 12, 14, '#475569');
+        px(ctx, 14, 26, 8, 4, '#e2e8f0');
+        px(ctx, 28, 10, 4, 32, '#334155');
+        px(ctx, 22, 8, 12, 4, '#475569');
+        px(ctx, 22, 12, 5, 4, '#fde047');
+        px(ctx, 22, 6, 10, 2, '#f1f5f9');
+      }
+    } else if (mapId === 'iberia') {
+      if (idx === 0) {
+        // Glowing violet-cyan Nethersea coral spire
+        px(ctx, 12, 34, 24, 8, '#2e1065');
+        px(ctx, 18, 10, 12, 26, '#581c87');
+        px(ctx, 21, 8, 6, 26, '#7e22ce');
+        px(ctx, 22, 10, 3, 18, '#c084fc');
+        px(ctx, 12, 20, 7, 16, '#4c1d95');
+        px(ctx, 14, 22, 3, 8, '#22d3ee');
+        px(ctx, 29, 18, 7, 18, '#3b0764');
+        px(ctx, 31, 20, 3, 9, '#38bdf8');
+      } else if (idx === 1) {
+        // Weathered Iberian stone & gold lighthouse brazier beacon
+        px(ctx, 15, 22, 18, 20, '#334155');
+        px(ctx, 17, 24, 14, 16, '#475569');
+        px(ctx, 13, 20, 22, 4, '#b45309');
+        px(ctx, 16, 12, 16, 8, '#1e293b');
+        px(ctx, 19, 10, 10, 8, '#facc15');
+        px(ctx, 21, 8, 6, 6, '#fef08a');
+        px(ctx, 14, 38, 20, 4, '#1e293b');
+      } else {
+        // Sunken rusted anchor & barnacle reef rock
+        px(ctx, 8, 28, 32, 14, '#1e1b4b');
+        px(ctx, 12, 24, 22, 10, '#312e81');
+        px(ctx, 22, 10, 4, 24, '#7c2d12');
+        px(ctx, 15, 13, 18, 3, '#9a3412');
+        px(ctx, 14, 27, 20, 4, '#9a3412');
+        px(ctx, 12, 24, 4, 4, '#7c2d12');
+        px(ctx, 32, 24, 4, 4, '#7c2d12');
+        px(ctx, 20, 8, 8, 3, '#b45309');
+        px(ctx, 28, 32, 4, 4, '#22d3ee');
+      }
+    } else if (mapId === 'laterano') {
+      if (idx === 0) {
+        // White-marble pedestal with floating golden Sankta halo candelabrum
+        px(ctx, 14, 36, 20, 6, '#a8a29e');
+        px(ctx, 17, 22, 14, 14, '#d6d3d1');
+        px(ctx, 19, 24, 10, 10, '#f5f5f4');
+        px(ctx, 14, 19, 20, 3, '#f59e0b');
+        px(ctx, 22, 12, 4, 7, '#facc15');
+        px(ctx, 18, 8, 12, 2, '#fef08a');
+        px(ctx, 16, 10, 2, 2, '#facc15');
+        px(ctx, 30, 10, 2, 2, '#facc15');
+        px(ctx, 22, 6, 4, 2, '#fff');
+      } else if (idx === 1) {
+        // Pink-and-gold striped Laterano dessert cart canopy
+        px(ctx, 10, 26, 28, 12, '#78350f');
+        px(ctx, 12, 28, 24, 8, '#f5f5f4');
+        px(ctx, 12, 37, 6, 5, '#292524');
+        px(ctx, 30, 37, 6, 5, '#292524');
+        px(ctx, 10, 16, 2, 12, '#facc15');
+        px(ctx, 36, 16, 2, 12, '#facc15');
+        // Striped canopy
+        for (let sx = 6; sx < 42; sx += 6) {
+          px(ctx, sx, 10, 6, 8, ((sx / 6) % 2 === 0) ? '#f472b6' : '#fef3c7');
+        }
+        px(ctx, 6, 18, 36, 2, '#f59e0b');
+      } else {
+        // Fluted marble Notarial column with golden winged crest
+        px(ctx, 12, 36, 24, 6, '#78716c');
+        px(ctx, 15, 12, 18, 24, '#d6d3d1');
+        px(ctx, 17, 12, 4, 24, '#f5f5f4');
+        px(ctx, 23, 12, 3, 24, '#a8a29e');
+        px(ctx, 28, 12, 3, 24, '#78716c');
+        px(ctx, 12, 9, 24, 4, '#f59e0b');
+        px(ctx, 20, 18, 8, 8, '#facc15');
+        px(ctx, 22, 20, 4, 4, '#fef08a');
+      }
+    } else {
+      if (idx === 0) {
+        // Layered emerald ink-bamboo grove & Taihu scholar's rock
+        px(ctx, 8, 28, 20, 14, '#334155');
+        px(ctx, 10, 26, 14, 12, '#475569');
+        px(ctx, 14, 30, 5, 5, '#172622'); // rock perforation
+        px(ctx, 26, 12, 4, 30, '#047857');
+        px(ctx, 33, 8, 4, 34, '#059669');
+        px(ctx, 27, 14, 2, 26, '#10b981');
+        px(ctx, 34, 10, 2, 30, '#34d399');
+        px(ctx, 18, 10, 10, 5, '#10b981');
+        px(ctx, 28, 6, 14, 5, '#34d399');
+        px(ctx, 30, 16, 12, 4, '#10b981');
+      } else if (idx === 1) {
+        // Carved stone pagoda lantern (石灯笼) with warm vermilion glow
+        px(ctx, 15, 36, 18, 6, '#334155');
+        px(ctx, 19, 26, 10, 10, '#475569');
+        px(ctx, 16, 16, 16, 10, '#64748b');
+        px(ctx, 19, 18, 10, 6, '#ef4444');
+        px(ctx, 21, 19, 6, 4, '#fde047');
+        px(ctx, 10, 12, 28, 5, '#334155');
+        px(ctx, 15, 8, 18, 4, '#475569');
+        px(ctx, 21, 5, 6, 4, '#94a3b8');
+      } else {
+        // Dark-wood table with unfolded painted scroll & jade/bronze incense burner
+        px(ctx, 8, 26, 32, 8, '#451a03');
+        px(ctx, 10, 34, 4, 8, '#292524');
+        px(ctx, 34, 34, 4, 8, '#292524');
+        px(ctx, 12, 20, 18, 8, '#fef3c7');
+        px(ctx, 10, 20, 3, 8, '#78350f');
+        px(ctx, 29, 20, 3, 8, '#78350f');
+        px(ctx, 15, 22, 10, 3, '#10b981');
+        px(ctx, 33, 21, 6, 6, '#10b981');
+        px(ctx, 35, 16, 2, 4, 'rgba(226,232,240,0.75)');
       }
     }
     return c;
   }
 
-  function drawDecorChunk(ctx, mapId, cx, cy, chunkSize) {
-    const r = hash2(cx, cy, mapId.length * 17);
-    if (r < 0.32) return;
-    const x = cx * chunkSize + Math.floor(hash2(cx, cy, 11) * (chunkSize - 40)) + 20;
-    const y = cy * chunkSize + Math.floor(hash2(cx, cy, 23) * (chunkSize - 40)) + 20;
+  function isOnMacroRoad(mapId, x, y) {
+    if (mapId === 'chernobog') {
+      const mx = ((x % 768) + 768) % 768;
+      const my = ((y % 768) + 768) % 768;
+      return mx < 86 || mx > 682 || my < 86 || my > 682;
+    }
+    if (mapId === 'iberia') {
+      return Math.abs(x) < 145 || Math.abs(x) > 455;
+    }
+    if (mapId === 'laterano') {
+      return Math.abs(y) < 120 || Math.abs(y) > 375;
+    }
+    // yan
+    const mx = ((x % 768) + 768) % 768;
+    const my = ((y % 768) + 768) % 768;
+    return mx < 82 || mx > 686 || my < 82 || my > 686;
+  }
+
+  function drawBiomeMacro(ctx, mapId, camX, camY, viewW, viewH) {
+    const x0 = camX - viewW / 2 - 60;
+    const x1 = camX + viewW / 2 + 60;
+    const y0 = camY - viewH / 2 - 60;
+    const y1 = camY + viewH / 2 + 60;
 
     ctx.save();
     if (mapId === 'chernobog') {
-      px(ctx, x - 4, y + 6, 8, 8, '#451a03');
-      px(ctx, x - 14, y - 4, 28, 12, '#0f2d22');
-      px(ctx, x - 10, y - 14, 20, 12, '#164e3d');
-      px(ctx, x - 8, y - 14, 16, 4, '#e0f2fe');
-      px(ctx, x - 12, y - 4, 10, 3, '#e0f2fe');
+      // Crossing paved tactical avenues every 768px
+      const step = 768;
+      const rx0 = Math.floor(x0 / step) * step;
+      const ry0 = Math.floor(y0 / step) * step;
+      const rw = 96;
+      const half = rw / 2;
+      for (let rx = rx0; rx <= x1 + step; rx += step) {
+        ctx.fillStyle = 'rgba(14, 18, 26, 0.72)';
+        ctx.fillRect(rx - half, y0, rw, y1 - y0);
+        ctx.fillStyle = 'rgba(100, 116, 139, 0.45)';
+        ctx.fillRect(rx - half, y0, 4, y1 - y0);
+        ctx.fillRect(rx + half - 4, y0, 4, y1 - y0);
+        // Snow shoulders
+        ctx.fillStyle = 'rgba(203, 213, 225, 0.22)';
+        ctx.fillRect(rx - half - 8, y0, 8, y1 - y0);
+        ctx.fillRect(rx + half, y0, 8, y1 - y0);
+        // Dashed yellow road markings
+        ctx.fillStyle = 'rgba(250, 204, 21, 0.42)';
+        for (let dy = Math.floor(y0 / 48) * 48; dy <= y1; dy += 48) {
+          ctx.fillRect(rx - 2, dy, 4, 22);
+        }
+      }
+      for (let ry = ry0; ry <= y1 + step; ry += step) {
+        ctx.fillStyle = 'rgba(14, 18, 26, 0.72)';
+        ctx.fillRect(x0, ry - half, x1 - x0, rw);
+        ctx.fillStyle = 'rgba(100, 116, 139, 0.45)';
+        ctx.fillRect(x0, ry - half, x1 - x0, 4);
+        ctx.fillRect(x0, ry + half - 4, x1 - x0, 4);
+        ctx.fillStyle = 'rgba(203, 213, 225, 0.22)';
+        ctx.fillRect(x0, ry - half - 8, x1 - x0, 8);
+        ctx.fillRect(x0, ry + half, x1 - x0, 8);
+        ctx.fillStyle = 'rgba(250, 204, 21, 0.42)';
+        for (let dx = Math.floor(x0 / 48) * 48; dx <= x1; dx += 48) {
+          ctx.fillRect(dx, ry - 2, 22, 4);
+        }
+      }
     } else if (mapId === 'iberia') {
-      px(ctx, x - 10, y - 6, 20, 18, '#3b0764');
-      px(ctx, x - 6, y - 12, 12, 10, '#7e22ce');
-      px(ctx, x - 3, y - 10, 6, 4, '#22d3ee');
+      // Central vertical Iberian stone causeway + cyan-violet sea-foam wall edges
+      ctx.fillStyle = 'rgba(24, 30, 56, 0.76)';
+      ctx.fillRect(-110, y0, 220, y1 - y0);
+      ctx.fillStyle = 'rgba(180, 146, 62, 0.55)';
+      ctx.fillRect(-110, y0, 5, y1 - y0);
+      ctx.fillRect(105, y0, 5, y1 - y0);
+      // Center seam ticks
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.16)';
+      for (let dy = Math.floor(y0 / 96) * 96; dy <= y1; dy += 96) {
+        ctx.fillRect(-98, dy, 196, 3);
+      }
+      // Glowing cyan-violet pixel sea-foam edging along x=+-520
+      for (let dy = Math.floor(y0 / 24) * 24; dy <= y1; dy += 24) {
+        const wOff = (hash2(0, dy, 7) * 14) | 0;
+        ctx.fillStyle = 'rgba(34, 211, 238, 0.32)';
+        ctx.fillRect(-520, dy, 10 + wOff, 14);
+        ctx.fillRect(520 - 10 - wOff, dy, 10 + wOff, 14);
+        ctx.fillStyle = 'rgba(168, 85, 247, 0.25)';
+        ctx.fillRect(-520 + 10 + wOff, dy + 4, 8, 10);
+        ctx.fillRect(520 - 18 - wOff, dy + 4, 8, 10);
+      }
     } else if (mapId === 'laterano') {
-      px(ctx, x - 12, y - 12, 24, 24, '#44403c');
-      px(ctx, x - 9, y - 9, 18, 18, '#57534e');
-      px(ctx, x - 4, y - 4, 8, 8, '#facc15');
+      // Central horizontal crimson-and-gold cathedral processional carpet
+      ctx.fillStyle = 'rgba(127, 29, 29, 0.72)';
+      ctx.fillRect(x0, -84, x1 - x0, 168);
+      ctx.fillStyle = 'rgba(245, 158, 11, 0.78)';
+      ctx.fillRect(x0, -84, x1 - x0, 6);
+      ctx.fillRect(x0, 78, x1 - x0, 6);
+      ctx.fillStyle = 'rgba(254, 240, 138, 0.38)';
+      ctx.fillRect(x0, -72, x1 - x0, 2);
+      ctx.fillRect(x0, 70, x1 - x0, 2);
+      // Golden halo medallions down the carpet
+      for (let dx = Math.floor(x0 / 160) * 160; dx <= x1; dx += 160) {
+        ctx.strokeStyle = 'rgba(250, 204, 21, 0.45)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(dx, 0, 24, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(254, 240, 138, 0.25)';
+        ctx.beginPath();
+        ctx.arc(dx, 0, 7, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Gold-trimmed marble curbing along y=+-440
+      ctx.fillStyle = 'rgba(214, 211, 209, 0.32)';
+      ctx.fillRect(x0, -440, x1 - x0, 14);
+      ctx.fillRect(x0, 426, x1 - x0, 14);
+      ctx.fillStyle = 'rgba(245, 158, 11, 0.5)';
+      ctx.fillRect(x0, -426, x1 - x0, 3);
+      ctx.fillRect(x0, 423, x1 - x0, 3);
     } else {
-      px(ctx, x - 6, y - 14, 4, 24, '#059669');
-      px(ctx, x + 2, y - 18, 4, 28, '#10b981');
-      px(ctx, x - 12, y - 10, 8, 4, '#34d399');
-      px(ctx, x + 4, y - 14, 8, 4, '#6ee7b7');
+      // Yan crossing dark-timber & vermilion-bordered courtyard walkways every 768px
+      const step = 768;
+      const rx0 = Math.floor(x0 / step) * step;
+      const ry0 = Math.floor(y0 / step) * step;
+      const rw = 88;
+      const half = rw / 2;
+      for (let rx = rx0; rx <= x1 + step; rx += step) {
+        ctx.fillStyle = 'rgba(38, 22, 18, 0.78)';
+        ctx.fillRect(rx - half, y0, rw, y1 - y0);
+        ctx.fillStyle = 'rgba(185, 58, 52, 0.65)';
+        ctx.fillRect(rx - half, y0, 4, y1 - y0);
+        ctx.fillRect(rx + half - 4, y0, 4, y1 - y0);
+        ctx.fillStyle = 'rgba(16, 185, 129, 0.22)';
+        for (let dy = Math.floor(y0 / 32) * 32; dy <= y1; dy += 32) {
+          ctx.fillRect(rx - half + 8, dy, rw - 16, 2);
+        }
+      }
+      for (let ry = ry0; ry <= y1 + step; ry += step) {
+        ctx.fillStyle = 'rgba(38, 22, 18, 0.78)';
+        ctx.fillRect(x0, ry - half, x1 - x0, rw);
+        ctx.fillStyle = 'rgba(185, 58, 52, 0.65)';
+        ctx.fillRect(x0, ry - half, x1 - x0, 4);
+        ctx.fillRect(x0, ry + half - 4, x1 - x0, 4);
+        ctx.fillStyle = 'rgba(16, 185, 129, 0.22)';
+        for (let dx = Math.floor(x0 / 32) * 32; dx <= x1; dx += 32) {
+          ctx.fillRect(dx, ry - half + 8, 2, rw - 16);
+        }
+      }
+      // Celadon stone intersection plazas
+      for (let rx = rx0; rx <= x1 + step; rx += step) {
+        for (let ry = ry0; ry <= y1 + step; ry += step) {
+          ctx.fillStyle = 'rgba(34, 62, 54, 0.92)';
+          ctx.fillRect(rx - half, ry - half, rw, rw);
+          ctx.strokeStyle = 'rgba(220, 76, 66, 0.55)';
+          ctx.lineWidth = 3;
+          ctx.strokeRect(rx - half + 4, ry - half + 4, rw - 8, rw - 8);
+        }
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawDecorChunk(ctx, mapId, cx, cy, chunkSize) {
+    const count = hash2(cx, cy, mapId.length * 17) > 0.62 ? 2 : 1;
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    for (let k = 0; k < count; k++) {
+      const r = hash2(cx * 3 + k, cy * 5 - k, mapId.length * 31);
+      if (r < 0.22) continue;
+      const x = cx * chunkSize + Math.floor(hash2(cx + k * 7, cy, 11) * (chunkSize - 64)) + 32;
+      const y = cy * chunkSize + Math.floor(hash2(cx, cy + k * 13, 23) * (chunkSize - 64)) + 32;
+      if (isOnMacroRoad(mapId, x, y)) continue;
+      const idx = Math.floor(hash2(cx + k, cy - k, 41) * 3) % 3;
+      const sp = sprites[`landmark_${mapId}_${idx}`];
+      if (!sp) continue;
+      // Soft elliptical ground shadow
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.36)';
+      ctx.beginPath();
+      ctx.ellipse(x, y + 20, 22, 8, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.drawImage(sp, x - 30, y - 36, 60, 60);
     }
     ctx.restore();
   }
@@ -1121,6 +1440,9 @@ window.ARK.PixelArt = (function () {
     Object.keys(D.MAPS).forEach((id) => {
       mapTiles[id] = buildMapTile(id);
       wallTiles[id] = buildWallTile(id);
+      for (let i = 0; i < 3; i++) {
+        registerSprite(`landmark_${id}_${i}`, drawLandmark48(id, i));
+      }
     });
   }
 
@@ -1164,6 +1486,7 @@ window.ARK.PixelArt = (function () {
     getMapTile,
     getWallTile,
     drawDecorChunk,
+    drawBiomeMacro,
     _opSpecIds: () => Object.keys(OP_SPECS)
   };
 })();

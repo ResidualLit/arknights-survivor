@@ -212,19 +212,25 @@ window.ARK = window.ARK || {};
     const m = D.MAPS[selectedMapId];
     const boss = D.BOSSES[m.bossId];
     const cleared = meta.clearedMaps.indexOf(m.id) !== -1;
-    const enemyChips = m.enemies.map((eid) => `<span class="enemy-chip">${D.ENEMIES[eid].name}</span>`).join('');
+    const mapBgSrc = Assets.getSrc(`map_${m.id}`) || (window.ARK.PixelArt && window.ARK.PixelArt.getMapTile(m.id) ? window.ARK.PixelArt.getMapTile(m.id).toDataURL() : '');
+    const bossSrc = Assets.getSrc(`boss_${boss.id}`);
+    const enemyChips = m.enemies.map((eid) => {
+      const esrc = Assets.getSrc(`enemy_${eid}`);
+      return `<span class="enemy-chip">${esrc ? `<img src="${esrc}" alt="">` : ''}<span>${D.ENEMIES[eid].name}</span></span>`;
+    }).join('');
 
     el('map-briefing').innerHTML = `
-      <div class="briefing-banner">
-        <div>
+      <div class="briefing-banner" style="background-image: linear-gradient(90deg, rgba(9,13,22,0.88) 0%, rgba(9,13,22,0.58) 60%, rgba(9,13,22,0.82) 100%), url('${mapBgSrc}'); background-size: cover, 128px 128px; image-rendering: pixelated;">
+        <div class="briefing-banner-left">
           <div class="briefing-title" style="color:${m.accent}">${m.name}</div>
           <div class="briefing-en">${m.enName}</div>
+          <div class="briefing-badges">
+            <span class="briefing-badge" style="border-color:${m.accent};color:${m.accent}">${m.topologyLabel}</span>
+            <span class="briefing-badge">单局 8 分钟</span>
+            ${cleared ? '<span class="briefing-badge cleared">✓ 已通关</span>' : ''}
+          </div>
         </div>
-        <div class="briefing-badges">
-          <span class="briefing-badge" style="border-color:${m.accent};color:${m.accent}">${m.topologyLabel}</span>
-          <span class="briefing-badge">单局 8 分钟</span>
-          ${cleared ? '<span class="briefing-badge cleared">✓ 已通关</span>' : ''}
-        </div>
+        ${bossSrc ? `<div class="briefing-boss-box" style="border-color:${boss.color}"><img class="briefing-boss-img" src="${bossSrc}" alt="${boss.name}"></div>` : ''}
       </div>
       <div class="briefing-grid">
         <div class="info-block" style="border-left-color:${m.accent}">

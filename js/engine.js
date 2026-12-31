@@ -1204,13 +1204,51 @@ window.ARK.Engine = (function () {
     state.shake = 12;
   }
 
+  const BLOCKING_MODAL_IDS = ['levelup-modal', 'shop-modal', 'encounter-modal', 'chest-modal', 'pause-modal', 'result-modal'];
+
+  function hasBlockingModalOpen() {
+    for (let i = 0; i < BLOCKING_MODAL_IDS.length; i++) {
+      const node = document.getElementById(BLOCKING_MODAL_IDS[i]);
+      if (node && !node.classList.contains('hidden')) return true;
+    }
+    return false;
+  }
+
+  function clearInputState() {
+    resetTouchJoy();
+    for (const k in keys) {
+      if (Object.prototype.hasOwnProperty.call(keys, k)) keys[k] = false;
+    }
+  }
+
+  function resumeAfterModal() {
+    if (!state || state.ended) return;
+    if (hasBlockingModalOpen()) {
+      state.paused = true;
+      return;
+    }
+    if (state.xp >= state.xpNeed) {
+      state.xp -= state.xpNeed;
+      state.level++;
+      state.xpNeed = Math.round(state.xpNeed * 1.28 + 38);
+      triggerLevelUp();
+      return;
+    }
+    if (state.player) {
+      state.player.invuln = Math.max(state.player.invuln, 0.75);
+    }
+    state.paused = false;
+    lastTs = performance.now();
+    if (uiCallbacks.onHudUpdate) uiCallbacks.onHudUpdate(getHudSnapshot());
+  }
+
   function loop(ts) {
     if (!state || !state.running) return;
     const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
     lastTs = ts;
 
     try {
-      if (!state.paused && !state.ended) {
+      if (!state.paused && !state.ended && !hasBlockingModalOpen()) {
         update(dt);
       }
       render();
@@ -1223,6 +1261,7 @@ window.ARK.Engine = (function () {
   }
 
   function update(dt) {
+    if (!state || state.paused || state.ended || hasBlockingModalOpen()) return;
     state.time += dt;
     const p = state.player;
 
@@ -2765,12 +2804,13 @@ window.ARK.Engine = (function () {
   }
 
   function triggerLevelUp() {
-    resetTouchJoy();
+    clearInputState();
     window.ARK.Audio.levelUp();
     state.paused = true;
     const choices = buildLevelChoices();
     state.lastLevelChoices = choices;
     if (uiCallbacks.onLevelUp) uiCallbacks.onLevelUp(choices, state.level, hasRelic('lucky_dice') ? 0 : 6, state.ingots);
+    if (uiCallbacks.onHudUpdate) uiCallbacks.onHudUpdate(getHudSnapshot());
   }
 
   function rerollLevelUp() {
@@ -2797,13 +2837,11 @@ window.ARK.Engine = (function () {
       healPlayer(Math.round(state.player.maxHp * 0.45));
       state.ingots += 12;
     }
-    state.paused = false;
-    lastTs = performance.now();
-    if (uiCallbacks.onHudUpdate) uiCallbacks.onHudUpdate(getHudSnapshot());
+    resumeAfterModal();
   }
 
   function triggerEncounter(preferMapEvent) {
-    resetTouchJoy();
+    clearInputState();
     state.paused = true;
     const all = window.ARK.DATA.ENCOUNTERS;
     let pool = all.filter((e) => !state.usedEncounters[e.id] && (e.maps.indexOf(state.mapId) !== -1 || e.maps.indexOf('all') !== -1));
@@ -2815,6 +2853,7 @@ window.ARK.Engine = (function () {
     const enc = pool[Math.floor(Math.random() * pool.length)];
     state.usedEncounters[enc.id] = true;
     if (uiCallbacks.onEncounter) uiCallbacks.onEncounter(enc);
+    if (uiCallbacks.onHudUpdate) uiCallbacks.onHudUpdate(getHudSnapshot());
   }
 
   function applyEncounterChoice(choice) {
@@ -2826,19 +2865,18 @@ window.ARK.Engine = (function () {
     if (ef.dmgPctHp) state.player.hp = Math.max(10, Math.round(state.player.hp * (1 - ef.dmgPctHp)));
     if (ef.clearNervous) state.player.nervous = 0;
     if (ef.fullSp) state.player.sp = state.player.spMax;
-    state.paused = false;
-    lastTs = performance.now();
-    if (uiCallbacks.onHudUpdate) uiCallbacks.onHudUpdate(getHudSnapshot());
+    resumeAfterModal();
   }
 
   function triggerShop() {
-    resetTouchJoy();
+    clearInputState();
     state.paused = true;
     const D = window.ARK.DATA;
     const avail = Object.keys(D.RELICS).filter((id) => id !== 'patriot_emblem' && !hasRelic(id));
     avail.sort(() => Math.random() - 0.5);
     const items = avail.slice(0, 4).map((id) => D.RELICS[id]);
     if (uiCallbacks.onShop) uiCallbacks.onShop(items, state.ingots);
+    if (uiCallbacks.onHudUpdate) uiCallbacks.onHudUpdate(getHudSnapshot());
   }
 
   function buyShopRecruit() {
@@ -2884,13 +2922,11 @@ window.ARK.Engine = (function () {
     (items || []).slice(0, 2).forEach((it) => addRelic(it.id));
     for (let i = 0; i < 3; i++) spawnEnemy(state.map.enemies[state.map.enemies.length - 1], true);
     addToast('你抢劫了诡意行商坎诺特！精英伏击已降临！', '#ef4444');
-    state.paused = false;
-    lastTs = performance.now();
-    if (uiCallbacks.onHudUpdate) uiCallbacks.onHudUpdate(getHudSnapshot());
+    resumeAfterModal();
   }
 
   function openEliteChest() {
-    resetTouchJoy();
+    clearInputState();
     window.ARK.Audio.chest();
     state.paused = true;
     const D = window.ARK.DATA;
@@ -2947,13 +2983,11 @@ window.ARK.Engine = (function () {
   }
 
   function closeChest() {
-    state.paused = false;
-    lastTs = performance.now();
+    resumeAfterModal();
   }
 
   function closeShop() {
-    state.paused = false;
-    lastTs = performance.now();
+    resumeAfterModal();
   }
 
   function getHudSnapshot() {

@@ -80,7 +80,14 @@ window.ARK.Engine = (function () {
       }
     });
 
-    // Touch floating virtual joystick
+    // Touch floating virtual joystick (window-level tracking so it never sticks)
+    function resetTouchJoy() {
+      touchJoy.active = false;
+      touchJoy.id = null;
+      touchJoy.dx = 0;
+      touchJoy.dy = 0;
+    }
+
     canvas.addEventListener('touchstart', (e) => {
       if (!state || !state.running || state.paused || state.ended) return;
       e.preventDefault();
@@ -98,27 +105,40 @@ window.ARK.Engine = (function () {
       }
     }, { passive: false });
 
-    canvas.addEventListener('touchmove', (e) => {
+    window.addEventListener('touchmove', (e) => {
       if (!touchJoy.active) return;
-      e.preventDefault();
+      if (!state || !state.running || state.paused || state.ended) {
+        resetTouchJoy();
+        return;
+      }
       for (let i = 0; i < e.changedTouches.length; i++) {
         const t = e.changedTouches[i];
         if (t.identifier === touchJoy.id) {
-          const maxR = 54;
+          e.preventDefault();
+          const maxR = 52;
+          const dead = 5;
           const rawDx = t.clientX - touchJoy.originX;
           const rawDy = t.clientY - touchJoy.originY;
           const d = Math.hypot(rawDx, rawDy);
-          if (d < 6) {
+          if (d < dead) {
             touchJoy.dx = 0;
             touchJoy.dy = 0;
             touchJoy.curX = touchJoy.originX;
             touchJoy.curY = touchJoy.originY;
           } else {
+            const nx = rawDx / d;
+            const ny = rawDy / d;
+            // Dynamic floating base follow for instant direction reversal
+            if (d > maxR) {
+              touchJoy.originX = t.clientX - nx * maxR;
+              touchJoy.originY = t.clientY - ny * maxR;
+            }
+            const mag = Math.min(1, (d - dead) / (maxR - dead));
+            touchJoy.dx = nx * mag;
+            touchJoy.dy = ny * mag;
             const clamped = Math.min(d, maxR);
-            touchJoy.dx = rawDx / d;
-            touchJoy.dy = rawDy / d;
-            touchJoy.curX = touchJoy.originX + touchJoy.dx * clamped;
-            touchJoy.curY = touchJoy.originY + touchJoy.dy * clamped;
+            touchJoy.curX = touchJoy.originX + nx * clamped;
+            touchJoy.curY = touchJoy.originY + ny * clamped;
           }
           break;
         }
@@ -127,18 +147,20 @@ window.ARK.Engine = (function () {
 
     function endTouchJoy(e) {
       if (!touchJoy.active) return;
-      for (let i = 0; i < e.changedTouches.length; i++) {
-        if (e.changedTouches[i].identifier === touchJoy.id) {
-          touchJoy.active = false;
-          touchJoy.id = null;
-          touchJoy.dx = 0;
-          touchJoy.dy = 0;
+      const list = (e && e.changedTouches) || [];
+      for (let i = 0; i < list.length; i++) {
+        if (list[i].identifier === touchJoy.id) {
+          resetTouchJoy();
           break;
         }
       }
     }
-    canvas.addEventListener('touchend', endTouchJoy, { passive: false });
-    canvas.addEventListener('touchcancel', endTouchJoy, { passive: false });
+    window.addEventListener('touchend', endTouchJoy, { passive: true });
+    window.addEventListener('touchcancel', endTouchJoy, { passive: true });
+    window.addEventListener('blur', resetTouchJoy);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) resetTouchJoy();
+    });
   }
 
   function resize() {
@@ -295,6 +317,7 @@ window.ARK.Engine = (function () {
   }
 
   function stopRun() {
+    touchJoy.active = false; touchJoy.id = null; touchJoy.dx = 0; touchJoy.dy = 0;
     if (state) state.running = false;
     if (rafId) {
       cancelAnimationFrame(rafId);
@@ -305,7 +328,11 @@ window.ARK.Engine = (function () {
   function setPaused(p) {
     if (!state) return;
     state.paused = p;
-    if (!p) lastTs = performance.now();
+    if (p) {
+      touchJoy.active = false; touchJoy.id = null; touchJoy.dx = 0; touchJoy.dy = 0;
+    } else {
+      lastTs = performance.now();
+    }
   }
 
   function seedAmbients() {
@@ -950,6 +977,7 @@ window.ARK.Engine = (function () {
   }
 
   function endRun(victory, banner, endingTitle, endingDesc, defeatedBossId) {
+    touchJoy.active = false; touchJoy.id = null; touchJoy.dx = 0; touchJoy.dy = 0;
     state.ended = true;
     state.paused = true;
     if (!victory) window.ARK.Audio.fail();
@@ -1124,7 +1152,7 @@ window.ARK.Engine = (function () {
         const pool = state.boss && state.boss.hp > 0 ? state.enemies.concat([state.boss]) : state.enemies;
         if (pool.length > 0) {
           pool.slice().sort(() => Math.random() - 0.5).slice(0, 3).forEach((t) => {
-            state.beams.push({ x1: t.x, y1: t.y - 260, x2: t.x, y2: t.y, color: '#60a5fa', life: 0.25, maxLife: 0.25 });
+            state.beams.push({ x1: t.x, y1: t.y - 260, x2: t.x, y2: t.y, color: '#60a5fa', style: 'lightning', life: 0.25, maxLife: 0.25 });
             dealDamage(t, 78, 'arts', { stun: 0.45 });
           });
         }
@@ -1470,7 +1498,7 @@ window.ARK.Engine = (function () {
             state.playerProjs.push({
               x: p.x, y: p.y,
               vx: Math.cos(a) * 430, vy: Math.sin(a) * 430,
-              r: 7, dmg: 48, type: 'true', color: '#f8fafc', life: 1.4, pierce: 1, isSkill: true
+              r: 7, dmg: 48, type: 'true', color: '#f8fafc', life: 1.4, pierce: 1, isSkill: true, shape: 'orb'
             });
           }
           window.ARK.Audio.shoot();
@@ -1546,7 +1574,7 @@ window.ARK.Engine = (function () {
           state.playerProjs.push({
             x: p.x, y: p.y,
             vx: Math.cos(ang) * 390, vy: Math.sin(ang) * 390,
-            r: 7, dmg: lead.atk, type: 'arts', color: '#22d3ee', life: 1.6, homing: true, pierce: 0
+            r: 7, dmg: lead.atk, type: 'arts', color: '#22d3ee', life: 1.6, homing: true, pierce: 0, shape: 'orb'
           });
         } else if (state.leadId === 'chen') {
           const shots = Math.random() < 0.25 ? 2 : 1;
@@ -1556,7 +1584,7 @@ window.ARK.Engine = (function () {
               state.playerProjs.push({
                 x: p.x, y: p.y,
                 vx: Math.cos(a) * 460, vy: Math.sin(a) * 460,
-                r: 6, dmg: lead.atk, type: 'phys', color: '#38bdf8', life: 0.65, slow: 1.2, pierce: 0
+                r: 6, dmg: lead.atk, type: 'phys', color: '#38bdf8', life: 0.65, slow: 1.2, pierce: 0, shape: 'bolt'
               });
             }
           }
@@ -1570,7 +1598,7 @@ window.ARK.Engine = (function () {
           state.playerProjs.push({
             x: p.x, y: p.y,
             vx: Math.cos(ang) * 420, vy: Math.sin(ang) * 420,
-            r: 9, dmg: lead.atk, type: 'phys', color: '#facc15', life: 1.0, explodeR: 72 * getBlastMult(), pierce: 0
+            r: 9, dmg: lead.atk, type: 'phys', color: '#facc15', life: 1.0, explodeR: 72 * getBlastMult(), pierce: 0, shape: 'grenade'
           });
         } else if (state.leadId === 'entelechia') {
           const range = 145;
@@ -1611,7 +1639,7 @@ window.ARK.Engine = (function () {
           state.playerProjs.push({
             x: tx, y: ty,
             vx: Math.cos(a) * 470, vy: Math.sin(a) * 470,
-            r: 8, dmg: 34, type: 'phys', color: '#fb7185', life: 1.0, explodeR: 76 * getBlastMult(), isSkill: true, pierce: 0
+            r: 8, dmg: 34, type: 'phys', color: '#fb7185', life: 1.0, explodeR: 76 * getBlastMult(), isSkill: true, pierce: 0, shape: 'grenade'
           });
         }
       }
@@ -1641,7 +1669,7 @@ window.ARK.Engine = (function () {
               x: ox, y: oy,
               vx: Math.cos(ang + spread) * 620, vy: Math.sin(ang + spread) * 620,
               r: sup.evolved ? 6 : 5, dmg: sup.evolved ? 34 : [12, 15, 17, 20, 24][Math.min(4, lv - 1)],
-              type: 'phys', color: sup.evolved ? '#facc15' : '#f87171', life: 1.05, pierce: sup.evolved ? 4 : lv >= 5 ? 2 : lv >= 4 ? 1 : 0
+              type: 'phys', color: sup.evolved ? '#facc15' : '#f87171', life: 1.05, pierce: sup.evolved ? 4 : lv >= 5 ? 2 : lv >= 4 ? 1 : 0, shape: 'bolt'
             });
           }
         }
@@ -1901,7 +1929,7 @@ window.ARK.Engine = (function () {
             const a = base + off;
             const ex = ox + Math.cos(a) * len;
             const ey = oy + Math.sin(a) * len;
-            state.beams.push({ x1: ox, y1: oy, x2: ex, y2: ey, color: '#f97316', life: 0.34, maxLife: 0.34 });
+            state.beams.push({ x1: ox, y1: oy, x2: ex, y2: ey, color: '#f97316', style: 'flame', width: sup.evolved ? 26 : 16 + lv * 2, life: 0.34, maxLife: 0.34 });
             const all = state.boss ? state.enemies.concat([state.boss]) : state.enemies;
             all.forEach((e) => {
               const px2 = e.x - ox;
@@ -1924,14 +1952,23 @@ window.ARK.Engine = (function () {
         state.mon3tr = { x: p.x + 56, y: p.y, timer: 0.3, healTimer: 5 };
       }
       const m3 = state.mon3tr;
-      const target = findNearestEnemy(m3.x, m3.y, 680);
-      const gx = target ? target.x : p.x + 56;
-      const gy = target ? target.y : p.y;
+      const target = findNearestEnemy(p.x, p.y, 260);
+      const gx = target ? target.x : p.x + Math.cos(state.time * 1.4) * 62;
+      const gy = target ? target.y : p.y + Math.sin(state.time * 1.4) * 48;
       const md = Math.hypot(gx - m3.x, gy - m3.y) || 1;
       if (md > 34) {
         const mSpd = sup.evolved ? 320 : 250;
         m3.x += ((gx - m3.x) / md) * mSpd * dt;
         m3.y += ((gy - m3.y) / md) * mSpd * dt;
+      }
+      // Leash Mon3tr tightly around player so it never wanders off-screen
+      const dp = Math.hypot(m3.x - p.x, m3.y - p.y);
+      if (dp > 460) {
+        m3.x = p.x + 56;
+        m3.y = p.y;
+      } else if (dp > 270) {
+        m3.x = p.x + ((m3.x - p.x) / dp) * 270;
+        m3.y = p.y + ((m3.y - p.y) / dp) * 270;
       }
       m3.timer -= dt;
       if (target && md < 88 && m3.timer <= 0) {
@@ -1969,7 +2006,7 @@ window.ARK.Engine = (function () {
             const a = base + (i - (cnt - 1) / 2) * 0.25;
             state.playerProjs.push({
               x: ox, y: oy, vx: Math.cos(a) * 340, vy: Math.sin(a) * 340,
-              r: 8, dmg: 18 + lv * 7, type: 'arts', color: '#fb923c', life: 2.0, homing: true, slow: 2.2, pierce: 0
+              r: 8, dmg: 18 + lv * 7, type: 'arts', color: '#fb923c', life: 2.0, homing: true, slow: 2.2, pierce: 0, shape: 'orb'
             });
           }
         }
@@ -2032,7 +2069,7 @@ window.ARK.Engine = (function () {
               x: ox, y: oy, vx: Math.cos(a) * 580, vy: Math.sin(a) * 580,
               r: sup.evolved ? 7 : 5, dmg: sup.evolved ? 42 : 16 + lv * 6,
               type: 'phys', color: sup.evolved ? '#22d3ee' : '#38bdf8', life: 1.1,
-              pierce: sup.evolved ? 4 : lv >= 5 ? 2 : 0, poison: sup.evolved ? 28 : 8 + lv * 4
+              pierce: sup.evolved ? 4 : lv >= 5 ? 2 : 0, poison: sup.evolved ? 28 : 8 + lv * 4, shape: 'needle'
             });
           }
         }
@@ -2084,7 +2121,6 @@ window.ARK.Engine = (function () {
         state.zones.push({ type: 'ring', x: ox, y: oy, r: range * 0.72, life: 0.32, maxLife: 0.32, color: '#fef08a' });
         state.shake = Math.max(state.shake, sup.evolved ? 7 : 4.5);
         window.ARK.Audio.explosion();
-        spawnDmgNum(ox, oy - 36, sup.evolved ? '照耀卡西米尔!' : '未照耀的荣光!', '#fef08a', true);
       }
     }
   }
@@ -2617,6 +2653,7 @@ window.ARK.Engine = (function () {
   }
 
   function triggerLevelUp() {
+    touchJoy.active = false; touchJoy.id = null; touchJoy.dx = 0; touchJoy.dy = 0;
     window.ARK.Audio.levelUp();
     state.paused = true;
     const choices = buildLevelChoices();
@@ -2654,6 +2691,7 @@ window.ARK.Engine = (function () {
   }
 
   function triggerEncounter(preferMapEvent) {
+    touchJoy.active = false; touchJoy.id = null; touchJoy.dx = 0; touchJoy.dy = 0;
     state.paused = true;
     const all = window.ARK.DATA.ENCOUNTERS;
     let pool = all.filter((e) => !state.usedEncounters[e.id] && (e.maps.indexOf(state.mapId) !== -1 || e.maps.indexOf('all') !== -1));
@@ -2682,6 +2720,7 @@ window.ARK.Engine = (function () {
   }
 
   function triggerShop() {
+    touchJoy.active = false; touchJoy.id = null; touchJoy.dx = 0; touchJoy.dy = 0;
     state.paused = true;
     const D = window.ARK.DATA;
     const avail = Object.keys(D.RELICS).filter((id) => id !== 'patriot_emblem' && !hasRelic(id));
@@ -2739,6 +2778,7 @@ window.ARK.Engine = (function () {
   }
 
   function openEliteChest() {
+    touchJoy.active = false; touchJoy.id = null; touchJoy.dx = 0; touchJoy.dy = 0;
     window.ARK.Audio.chest();
     state.paused = true;
     const D = window.ARK.DATA;
@@ -2760,6 +2800,7 @@ window.ARK.Engine = (function () {
       const supName = D.SUPPORTS[readyEvo.supportId].name;
       rewards.push({
         type: 'evo',
+        id: readyEvo.supportId,
         title: `${supName} · ${readyEvo.name}`,
         desc: readyEvo.desc,
         color: readyEvo.color
@@ -2776,12 +2817,12 @@ window.ARK.Engine = (function () {
           const sid = supPool[Math.floor(Math.random() * supPool.length)];
           state.supports[sid].level++;
           const sd = D.SUPPORTS[sid];
-          rewards.push({ type: 'support', title: `${sd.name} Lv.${state.supports[sid].level}`, desc: sd.levels[state.supports[sid].level - 1], color: sd.color });
+          rewards.push({ type: 'support', id: sid, title: `${sd.name} Lv.${state.supports[sid].level}`, desc: sd.levels[state.supports[sid].level - 1], color: sd.color });
         } else if (relicPool.length > 0) {
           const rid = relicPool[Math.floor(Math.random() * relicPool.length)];
           addRelic(rid);
           const rd = D.RELICS[rid];
-          rewards.push({ type: 'relic', title: `藏品 · ${rd.name}`, desc: rd.desc, color: rd.color });
+          rewards.push({ type: 'relic', id: rid, title: `藏品 · ${rd.name}`, desc: rd.desc, color: rd.color });
         } else {
           state.ingots += 15;
           rewards.push({ type: 'ingot', title: '+15 源石锭', desc: '可用于黑市采购与金酒之杯叠层', color: '#facc15' });
@@ -3013,55 +3054,137 @@ window.ARK.Engine = (function () {
       }
     }
 
-    // Slash arcs
+    // Slash arcs (tapered glowing crescent wave instead of flat pie wedge)
     for (let i = 0; i < state.slashArcs.length; i++) {
       const sa = state.slashArcs[i];
-      const alpha = sa.life / sa.maxLife;
+      const alpha = Math.max(0, sa.life / sa.maxLife);
+      const rOut = sa.range;
+      const rIn = Math.max(8, sa.range * (0.42 + (1 - alpha) * 0.18));
+      const a0 = sa.ang - sa.halfCone;
+      const a1 = sa.ang + sa.halfCone;
       ctx.save();
       ctx.beginPath();
-      ctx.moveTo(sa.x, sa.y);
-      ctx.arc(sa.x, sa.y, sa.range, sa.ang - sa.halfCone, sa.ang + sa.halfCone);
+      ctx.arc(sa.x, sa.y, rOut, a0, a1);
+      ctx.arc(sa.x, sa.y, rIn, a1, a0, true);
       ctx.closePath();
-      ctx.globalAlpha = alpha * 0.42;
+      ctx.globalAlpha = alpha * 0.55;
       ctx.fillStyle = sa.color || '#e0f2fe';
       ctx.fill();
-      ctx.globalAlpha = alpha * 0.9;
-      ctx.lineWidth = 4;
+      // Crisp glowing leading edge
+      ctx.beginPath();
+      ctx.arc(sa.x, sa.y, rOut, a0, a1);
+      ctx.globalAlpha = alpha * 0.92;
+      ctx.lineWidth = Math.max(2, 5.5 * alpha);
       ctx.strokeStyle = sa.stroke || '#38bdf8';
       ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(sa.x, sa.y, rOut - 2, a0 + 0.04, a1 - 0.04);
+      ctx.globalAlpha = alpha * 0.85;
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#ffffff';
+      ctx.stroke();
       ctx.restore();
     }
 
-    // Goldenglow laser beams
+    // Distinct beams: blazing flame jet, crackling lightning bolt, twin-core laser
     for (let i = 0; i < state.beams.length; i++) {
       const bm = state.beams[i];
+      const alpha = Math.max(0, bm.life / bm.maxLife);
       ctx.save();
-      ctx.globalAlpha = bm.life / bm.maxLife;
-      ctx.strokeStyle = bm.color;
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.moveTo(bm.x1, bm.y1);
-      ctx.lineTo(bm.x2, bm.y2);
-      ctx.stroke();
-      ctx.strokeStyle = '#fff';
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
+      if (bm.style === 'flame') {
+        const w0 = (bm.width || 18) * (0.7 + alpha * 0.5);
+        const dx = bm.x2 - bm.x1;
+        const dy = bm.y2 - bm.y1;
+        const len = Math.hypot(dx, dy) || 1;
+        const nx = -dy / len;
+        const ny = dx / len;
+        ctx.lineCap = 'round';
+        ctx.globalAlpha = alpha * 0.45;
+        ctx.strokeStyle = '#ea580c';
+        ctx.lineWidth = w0 * 1.35;
+        ctx.beginPath(); ctx.moveTo(bm.x1, bm.y1); ctx.lineTo(bm.x2, bm.y2); ctx.stroke();
+        ctx.globalAlpha = alpha * 0.82;
+        ctx.strokeStyle = '#f97316';
+        ctx.lineWidth = w0 * 0.8;
+        ctx.beginPath();
+        ctx.moveTo(bm.x1, bm.y1);
+        for (let s = 1; s < 5; s++) {
+          const t = s / 5;
+          const j = (Math.sin(state.time * 42 + s * 2.1 + i) * 6);
+          ctx.lineTo(bm.x1 + dx * t + nx * j, bm.y1 + dy * t + ny * j);
+        }
+        ctx.lineTo(bm.x2, bm.y2);
+        ctx.stroke();
+        ctx.globalAlpha = alpha * 0.95;
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = Math.max(3, w0 * 0.34);
+        ctx.beginPath(); ctx.moveTo(bm.x1, bm.y1); ctx.lineTo(bm.x2, bm.y2); ctx.stroke();
+      } else if (bm.style === 'lightning') {
+        const segs = 5;
+        const dx = bm.x2 - bm.x1;
+        const dy = bm.y2 - bm.y1;
+        ctx.globalAlpha = alpha;
+        ctx.strokeStyle = bm.color || '#60a5fa';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(bm.x1, bm.y1);
+        for (let s = 1; s < segs; s++) {
+          const t = s / segs;
+          const jitter = Math.sin(state.time * 60 + s * 7.3 + i) * 18;
+          ctx.lineTo(bm.x1 + dx * t + jitter, bm.y1 + dy * t);
+        }
+        ctx.lineTo(bm.x2, bm.y2);
+        ctx.stroke();
+        ctx.strokeStyle = '#f8fafc';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.fillStyle = '#e0f2fe';
+        ctx.beginPath(); ctx.arc(bm.x2, bm.y2, 8 * alpha, 0, Math.PI * 2); ctx.fill();
+      } else {
+        ctx.globalAlpha = alpha;
+        ctx.strokeStyle = bm.color;
+        ctx.lineWidth = 6 * alpha + 1;
+        ctx.beginPath(); ctx.moveTo(bm.x1, bm.y1); ctx.lineTo(bm.x2, bm.y2); ctx.stroke();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.fillStyle = bm.color;
+        ctx.beginPath(); ctx.arc(bm.x2, bm.y2, 7 * alpha, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(bm.x2, bm.y2, 3 * alpha, 0, Math.PI * 2); ctx.fill();
+      }
       ctx.restore();
     }
 
-    // Texas falling light-swords
+    // Texas falling light-swords (blade + crossguard + hilt + ground ring)
     for (let i = 0; i < state.fallingSwords.length; i++) {
       const fs = state.fallingSwords[i];
-      const r = fs.life / fs.maxLife;
+      const r = Math.max(0, fs.life / fs.maxLife);
       ctx.save();
-      ctx.globalAlpha = Math.min(1, r * 1.4);
-      ctx.strokeStyle = '#a5b4fc';
-      ctx.lineWidth = 4;
-      const topY = fs.y - 110 * r;
+      ctx.globalAlpha = Math.min(1, r * 1.35);
+      const tipY = fs.y - 95 * r;
+      // Ground impact glow ring
+      ctx.strokeStyle = 'rgba(165, 180, 252, 0.7)';
+      ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.moveTo(fs.x, topY);
-      ctx.lineTo(fs.x, topY + 34);
+      ctx.ellipse(fs.x, fs.y + 4, 16 * (1.2 - r * 0.6), 6 * (1.2 - r * 0.6), 0, 0, Math.PI * 2);
       ctx.stroke();
+      // Tapered sword blade
+      ctx.fillStyle = '#e0e7ff';
+      ctx.beginPath();
+      ctx.moveTo(fs.x, tipY + 12);
+      ctx.lineTo(fs.x - 4, tipY - 24);
+      ctx.lineTo(fs.x + 4, tipY - 24);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#6366f1';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      // Crossguard & hilt
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(fs.x - 9, tipY - 26, 18, 3.5);
+      ctx.fillStyle = '#312e81';
+      ctx.fillRect(fs.x - 2, tipY - 36, 4, 10);
       ctx.restore();
     }
 
@@ -3149,28 +3272,42 @@ window.ARK.Engine = (function () {
       });
     }
 
-    // Wis'adel Revenant Shadow turrets
+    // Wis'adel Revenant Shadow hovering artillery drones
     state.turrets.forEach((tr) => {
       const tx = state.player.x + tr.ox;
-      const ty = state.player.y + tr.oy;
+      const ty = state.player.y + tr.oy + Math.sin(state.time * 5 + tr.ox) * 3;
       ctx.save();
       ctx.translate(tx, ty);
-      ctx.rotate(state.time * 2.5);
-      ctx.fillStyle = '#e11d48';
+      // Outer diamond wings
+      ctx.fillStyle = '#4c0519';
       ctx.strokeStyle = '#facc15';
-      ctx.lineWidth = 2;
-      ctx.fillRect(-10, -10, 20, 20);
-      ctx.strokeRect(-10, -10, 20, 20);
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(0, -15);
+      ctx.lineTo(18, -3);
+      ctx.lineTo(12, 6);
+      ctx.lineTo(0, 14);
+      ctx.lineTo(-12, 6);
+      ctx.lineTo(-18, -3);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Glowing eye core
+      ctx.fillStyle = '#e11d48';
+      ctx.beginPath(); ctx.arc(0, 0, 5.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath(); ctx.arc(0, 0, 2.5, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
     });
 
-    // Hoshiguma orbiting shields
+    // Hoshiguma orbiting triangular Hannya shields
     if (state.supports.hoshiguma) {
       const sup = state.supports.hoshiguma;
       const lv = sup.level;
       const count = sup.evolved ? 6 : lv === 1 ? 2 : lv === 2 ? 3 : 4;
       const orbitR = sup.evolved ? 102 : lv >= 3 ? 86 : 74;
       const speed = sup.evolved ? 6.8 : lv === 1 ? 2.8 : lv === 2 ? 3.8 : 5.4;
+      const sz = sup.evolved ? 20 : 16;
       for (let i = 0; i < count; i++) {
         const a = state.time * speed + (i * Math.PI * 2) / count;
         const sx2 = state.player.x + Math.cos(a) * orbitR;
@@ -3178,13 +3315,22 @@ window.ARK.Engine = (function () {
         ctx.save();
         ctx.translate(sx2, sy2);
         ctx.rotate(a + Math.PI / 2);
-        ctx.fillStyle = sup.evolved ? '#38bdf8' : lv >= 3 ? '#facc15' : '#22c55e';
-        ctx.strokeStyle = '#ecfdf5';
-        ctx.lineWidth = 2;
-        const sw = sup.evolved ? 32 : 26;
-        const sh = sup.evolved ? 17 : 14;
-        ctx.fillRect(-sw / 2, -sh / 2, sw, sh);
-        ctx.strokeRect(-sw / 2, -sh / 2, sw, sh);
+        // Triangular Hannya shield
+        ctx.beginPath();
+        ctx.moveTo(0, -sz * 0.95);
+        ctx.lineTo(sz * 0.95, sz * 0.72);
+        ctx.lineTo(-sz * 0.95, sz * 0.72);
+        ctx.closePath();
+        ctx.fillStyle = sup.evolved ? '#082f49' : '#052e16';
+        ctx.fill();
+        ctx.lineWidth = 2.6;
+        ctx.strokeStyle = sup.evolved ? '#38bdf8' : lv >= 3 ? '#facc15' : '#22c55e';
+        ctx.stroke();
+        // Glowing center emblem
+        ctx.fillStyle = sup.evolved ? '#fef08a' : '#4ade80';
+        ctx.beginPath();
+        ctx.arc(0, sz * 0.12, 3.6, 0, Math.PI * 2);
+        ctx.fill();
         ctx.restore();
       }
     }
@@ -3214,37 +3360,107 @@ window.ARK.Engine = (function () {
       ctx.stroke();
     }
 
-    // Player projectiles (including crescent sword waves)
+    // Player projectiles (distinct silhouettes per weapon type)
     for (let i = 0; i < state.playerProjs.length; i++) {
       const pr = state.playerProjs[i];
+      const ang = Math.atan2(pr.vy, pr.vx);
+      ctx.save();
+      ctx.translate(pr.x, pr.y);
       if (pr.shape === 'crescent') {
-        ctx.save();
-        ctx.translate(pr.x, pr.y);
-        ctx.rotate(Math.atan2(pr.vy, pr.vx));
+        ctx.rotate(ang);
+        ctx.globalAlpha = 0.55;
+        ctx.beginPath();
+        ctx.arc(0, 0, pr.r + 2, -1.2, 1.2);
+        ctx.strokeStyle = pr.color;
+        ctx.lineWidth = 7;
+        ctx.stroke();
+        ctx.globalAlpha = 1;
         ctx.beginPath();
         ctx.arc(0, 0, pr.r, -1.1, 1.1);
-        ctx.strokeStyle = pr.color;
-        ctx.lineWidth = 4.5;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2.4;
         ctx.stroke();
-        ctx.restore();
-      } else {
+      } else if (pr.shape === 'bolt') {
+        ctx.rotate(ang);
         ctx.fillStyle = pr.color;
         ctx.beginPath();
-        ctx.arc(pr.x, pr.y, pr.r, 0, Math.PI * 2);
+        ctx.moveTo(pr.r * 2.1, 0);
+        ctx.lineTo(-pr.r * 1.4, -pr.r * 0.65);
+        ctx.lineTo(-pr.r * 0.6, 0);
+        ctx.lineTo(-pr.r * 1.4, pr.r * 0.65);
+        ctx.closePath();
         ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(-pr.r * 0.6, -1.2, pr.r * 2.0, 2.4);
+      } else if (pr.shape === 'needle') {
+        ctx.rotate(ang);
+        ctx.fillStyle = pr.color;
+        ctx.beginPath();
+        ctx.moveTo(pr.r * 2.5, 0);
+        ctx.lineTo(0, -pr.r * 0.55);
+        ctx.lineTo(-pr.r * 2.0, 0);
+        ctx.lineTo(0, pr.r * 0.55);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#ecfeff';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      } else if (pr.shape === 'grenade') {
+        ctx.rotate(state.time * 8 + i);
+        ctx.fillStyle = '#1c1917';
+        ctx.strokeStyle = pr.color;
+        ctx.lineWidth = 2.2;
+        const gs = pr.r * 1.05;
+        ctx.beginPath();
+        ctx.moveTo(0, -gs); ctx.lineTo(gs, 0); ctx.lineTo(0, gs); ctx.lineTo(-gs, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = pr.color;
+        ctx.beginPath(); ctx.arc(0, 0, pr.r * 0.42, 0, Math.PI * 2); ctx.fill();
+      } else if (pr.shape === 'orb') {
+        ctx.strokeStyle = pr.color;
+        ctx.globalAlpha = 0.55;
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(0, 0, pr.r * 1.35, 0, Math.PI * 2); ctx.stroke();
+        ctx.globalAlpha = 1;
+        ctx.rotate(state.time * 6 + i);
+        ctx.fillStyle = pr.color;
+        ctx.beginPath();
+        ctx.moveTo(0, -pr.r); ctx.lineTo(pr.r * 0.85, 0); ctx.lineTo(0, pr.r); ctx.lineTo(-pr.r * 0.85, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(0, 0, pr.r * 0.35, 0, Math.PI * 2); ctx.fill();
+      } else {
+        ctx.fillStyle = pr.color;
+        ctx.beginPath(); ctx.arc(0, 0, pr.r, 0, Math.PI * 2); ctx.fill();
       }
+      ctx.restore();
     }
 
-    // Enemy projectiles
+    // Enemy projectiles (oriented sharp crystal shards with dark outline)
     for (let i = 0; i < state.enemyProjs.length; i++) {
       const ep = state.enemyProjs[i];
-      ctx.fillStyle = ep.color;
+      const ang = Math.atan2(ep.vy || 0, ep.vx || 1);
+      const r = ep.r;
+      ctx.save();
+      ctx.translate(ep.x, ep.y);
+      ctx.rotate(ang);
       ctx.beginPath();
-      ctx.arc(ep.x, ep.y, ep.r, 0, Math.PI * 2);
+      ctx.moveTo(r * 1.55, 0);
+      ctx.lineTo(-r * 0.2, -r * 0.9);
+      ctx.lineTo(-r * 1.25, 0);
+      ctx.lineTo(-r * 0.2, r * 0.9);
+      ctx.closePath();
+      ctx.fillStyle = ep.color;
       ctx.fill();
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 1.4;
+      ctx.strokeStyle = '#090d14';
+      ctx.lineWidth = 2;
       ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(r * 0.2, 0, Math.max(1.5, r * 0.32), 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
     }
 
     // Particles
@@ -3293,21 +3509,33 @@ window.ARK.Engine = (function () {
     // Virtual Joystick overlay when active on touch devices
     if (touchJoy.active) {
       ctx.save();
+      // Base pad
       ctx.beginPath();
-      ctx.arc(touchJoy.originX, touchJoy.originY, 54, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(0, 216, 255, 0.1)';
+      ctx.arc(touchJoy.originX, touchJoy.originY, 52, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(9, 13, 22, 0.36)';
       ctx.fill();
       ctx.strokeStyle = 'rgba(0, 216, 255, 0.55)';
       ctx.lineWidth = 2;
       ctx.stroke();
-
+      // Subtle directional line
       ctx.beginPath();
-      ctx.arc(touchJoy.curX, touchJoy.curY, 22, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(0, 216, 255, 0.45)';
+      ctx.moveTo(touchJoy.originX, touchJoy.originY);
+      ctx.lineTo(touchJoy.curX, touchJoy.curY);
+      ctx.strokeStyle = 'rgba(0, 216, 255, 0.5)';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      // Glowing thumb nub
+      ctx.beginPath();
+      ctx.arc(touchJoy.curX, touchJoy.curY, 21, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(0, 216, 255, 0.42)';
       ctx.fill();
       ctx.strokeStyle = '#e0f2fe';
-      ctx.lineWidth = 2;
+      ctx.lineWidth = 2.2;
       ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(touchJoy.curX, touchJoy.curY, 6, 0, Math.PI * 2);
+      ctx.fillStyle = '#f8fafc';
+      ctx.fill();
       ctx.restore();
     }
   }
@@ -3528,33 +3756,122 @@ window.ARK.Engine = (function () {
       const z = state.zones[i];
       const ratio = Math.max(0, z.life / z.maxLife);
       ctx.save();
-      ctx.beginPath();
-      ctx.arc(z.x, z.y, z.r, 0, Math.PI * 2);
+      ctx.translate(z.x, z.y);
 
       if (z.type === 'water_pool') {
-        ctx.fillStyle = `rgba(56, 189, 248, ${0.28 * ratio})`;
-        ctx.fill();
-        ctx.strokeStyle = `rgba(125, 211, 252, ${0.6 * ratio})`;
+        ctx.fillStyle = `rgba(14, 165, 233, ${0.22 * ratio})`;
+        ctx.beginPath(); ctx.arc(0, 0, z.r, 0, Math.PI * 2); ctx.fill();
+        ctx.setLineDash([8, 6]);
+        ctx.strokeStyle = `rgba(125, 211, 252, ${0.65 * ratio})`;
         ctx.lineWidth = 2;
-        ctx.stroke();
+        ctx.beginPath(); ctx.arc(0, 0, z.r, 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([]);
+        // Animated inner ripples
+        const rp = (state.time * 0.9 + i * 0.3) % 1;
+        ctx.strokeStyle = `rgba(224, 242, 254, ${(1 - rp) * 0.45 * ratio})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(0, 0, z.r * (0.2 + rp * 0.72), 0, Math.PI * 2); ctx.stroke();
       } else if (z.type === 'mortar' || z.type === 'boss_freeze') {
-        ctx.fillStyle = z.type === 'boss_freeze' ? 'rgba(56,189,248,0.16)' : 'rgba(239,68,68,0.18)';
-        ctx.fill();
-        ctx.strokeStyle = z.color || '#ef4444';
+        const mainCol = z.type === 'boss_freeze' ? '#38bdf8' : (z.color || '#ef4444');
+        ctx.fillStyle = z.type === 'boss_freeze' ? 'rgba(56,189,248,0.14)' : 'rgba(239,68,68,0.14)';
+        ctx.beginPath(); ctx.arc(0, 0, z.r, 0, Math.PI * 2); ctx.fill();
+        ctx.setLineDash([8, 6]);
+        ctx.strokeStyle = mainCol;
         ctx.lineWidth = 2.5;
         ctx.stroke();
+        ctx.setLineDash([]);
+        // Crosshair ticks
+        ctx.strokeStyle = mainCol;
+        ctx.globalAlpha = 0.55;
+        ctx.lineWidth = 1.5;
         ctx.beginPath();
-        ctx.arc(z.x, z.y, z.r * (1 - ratio), 0, Math.PI * 2);
-        ctx.fillStyle = z.type === 'boss_freeze' ? 'rgba(125,211,252,0.28)' : 'rgba(239,68,68,0.32)';
-        ctx.fill();
-      } else if (z.type === 'blast' || z.type === 'ring' || z.type === 'sword_rain' || z.type === 'saria_aura') {
-        ctx.fillStyle = z.color;
-        ctx.globalAlpha = 0.28 * ratio;
-        ctx.fill();
-        ctx.globalAlpha = 0.85 * ratio;
-        ctx.strokeStyle = z.color;
-        ctx.lineWidth = z.type === 'sword_rain' ? 4 : 3;
+        ctx.moveTo(-z.r * 0.25, 0); ctx.lineTo(z.r * 0.25, 0);
+        ctx.moveTo(0, -z.r * 0.25); ctx.lineTo(0, z.r * 0.25);
         ctx.stroke();
+        // Filling impact core
+        ctx.globalAlpha = 0.38;
+        ctx.fillStyle = mainCol;
+        ctx.beginPath(); ctx.arc(0, 0, z.r * (1 - ratio), 0, Math.PI * 2); ctx.fill();
+      } else if (z.type === 'blast') {
+        // 8-point fiery starburst explosion + white-gold core + shockwave
+        const spikes = 8;
+        const rOut = z.r * (0.85 + (1 - ratio) * 0.28);
+        const rIn = rOut * 0.48;
+        ctx.beginPath();
+        for (let k = 0; k < spikes * 2; k++) {
+          const a = (k * Math.PI) / spikes + i;
+          const rad = k % 2 === 0 ? rOut : rIn;
+          if (k === 0) ctx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+          else ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+        }
+        ctx.closePath();
+        ctx.globalAlpha = 0.42 * ratio;
+        ctx.fillStyle = z.color;
+        ctx.fill();
+        ctx.globalAlpha = 0.9 * ratio;
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.globalAlpha = 0.65 * ratio;
+        ctx.beginPath(); ctx.arc(0, 0, z.r * 0.28 * ratio, 0, Math.PI * 2); ctx.fill();
+      } else if (z.type === 'sword_rain') {
+        // Rotating tactical diamond rune + dashed outer ring
+        ctx.globalAlpha = 0.85 * ratio;
+        ctx.setLineDash([10, 6]);
+        ctx.strokeStyle = z.color;
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(0, 0, z.r, 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.rotate(state.time * 1.4);
+        ctx.fillStyle = z.color;
+        ctx.globalAlpha = 0.16 * ratio;
+        ctx.beginPath();
+        ctx.moveTo(0, -z.r * 0.82); ctx.lineTo(z.r * 0.82, 0); ctx.lineTo(0, z.r * 0.82); ctx.lineTo(-z.r * 0.82, 0);
+        ctx.closePath(); ctx.fill();
+        ctx.globalAlpha = 0.72 * ratio;
+        ctx.lineWidth = 2; ctx.stroke();
+      } else if (z.type === 'saria_aura') {
+        // Rotating hexagonal sanctuary field + floating heal/foxfire sparkles
+        ctx.globalAlpha = 0.2 * ratio;
+        ctx.fillStyle = z.color;
+        ctx.beginPath();
+        for (let k = 0; k < 6; k++) {
+          const a = (k * Math.PI) / 3 + state.time * 0.5;
+          const hx = Math.cos(a) * z.r, hy = Math.sin(a) * z.r;
+          if (k === 0) ctx.moveTo(hx, hy); else ctx.lineTo(hx, hy);
+        }
+        ctx.closePath(); ctx.fill();
+        ctx.globalAlpha = 0.75 * ratio;
+        ctx.strokeStyle = z.color;
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+        ctx.globalAlpha = 0.85 * ratio;
+        ctx.fillStyle = '#fef9c3';
+        for (let s = 0; s < 4; s++) {
+          const sa = state.time * 1.6 + (s * Math.PI) / 2;
+          const sx = Math.cos(sa) * z.r * 0.55;
+          const sy = Math.sin(sa) * z.r * 0.55 - ((state.time * 18 + s * 9) % 16);
+          ctx.fillRect(sx - 1.5, sy - 5, 3, 10);
+          ctx.fillRect(sx - 5, sy - 1.5, 10, 3);
+        }
+      } else if (z.type === 'ring') {
+        // Crisp double tactical shockwave + 8 radial ticks
+        const rr = z.r * (0.72 + (1 - ratio) * 0.34);
+        ctx.globalAlpha = 0.88 * ratio;
+        ctx.strokeStyle = z.color;
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(0, 0, rr, 0, Math.PI * 2); ctx.stroke();
+        ctx.globalAlpha = 0.45 * ratio;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(0, 0, rr * 0.82, 0, Math.PI * 2); ctx.stroke();
+        for (let k = 0; k < 8; k++) {
+          const a = (k * Math.PI) / 4;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(a) * rr * 0.86, Math.sin(a) * rr * 0.86);
+          ctx.lineTo(Math.cos(a) * rr * 1.04, Math.sin(a) * rr * 1.04);
+          ctx.stroke();
+        }
       }
       ctx.restore();
     }

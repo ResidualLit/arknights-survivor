@@ -1444,6 +1444,222 @@ window.ARK.PixelArt = (function () {
         registerSprite(`landmark_${id}_${i}`, drawLandmark48(id, i));
       }
     });
+    if (D.RELICS) {
+      Object.keys(D.RELICS).forEach((id) => {
+        registerSprite(`relic_${id}`, drawRelic24(id, D.RELICS[id]));
+      });
+    }
+    registerSprite('supply_medkit', drawRelic24('supply_medkit', { color: '#4ade80' }));
+    registerSprite('icon_ingot', drawRelic24('icon_ingot', { color: '#facc15' }));
+  }
+
+  function drawRelic24(id, def) {
+    const c = mkCanvas(24, 24);
+    const ctx = c.getContext('2d');
+    const col = (def && def.color) || '#facc15';
+    switch (id) {
+      case 'civilight': // Crown halo
+      case 'shattered_crown':
+        px(ctx, 4, 15, 16, 4, col);
+        px(ctx, 4, 9, 3, 6, col);
+        px(ctx, 10, 6, 4, 9, col);
+        px(ctx, 17, 9, 3, 6, col);
+        if (id === 'civilight') {
+          px(ctx, 11, 8, 2, 3, '#fff');
+          px(ctx, 5, 16, 14, 1, '#fef9c3');
+        } else {
+          px(ctx, 12, 10, 2, 7, '#0f172a');
+          px(ctx, 18, 8, 2, 2, '#f8fafc');
+        }
+        break;
+      case 'old_fan': // Folding fan
+        px(ctx, 4, 7, 16, 6, '#fed7aa');
+        px(ctx, 6, 5, 12, 3, col);
+        px(ctx, 7, 13, 10, 4, '#ea580c');
+        px(ctx, 11, 17, 2, 5, '#78350f');
+        px(ctx, 8, 8, 1, 7, '#7c2d12');
+        px(ctx, 12, 7, 1, 8, '#7c2d12');
+        px(ctx, 15, 8, 1, 7, '#7c2d12');
+        break;
+      case 'golden_chalice': // Chalice
+        px(ctx, 6, 4, 12, 7, col);
+        px(ctx, 8, 5, 8, 4, '#fef08a');
+        px(ctx, 8, 11, 8, 3, '#d97706');
+        px(ctx, 11, 14, 2, 5, '#b45309');
+        px(ctx, 7, 19, 10, 2, col);
+        break;
+      case 'kings_spear': // Spear
+        px(ctx, 4, 18, 12, 2, '#78350f');
+        px(ctx, 13, 5, 2, 10, '#cbd5e1');
+        px(ctx, 14, 4, 5, 5, col);
+        px(ctx, 16, 3, 4, 4, '#fecaca');
+        px(ctx, 11, 11, 5, 2, '#facc15');
+        break;
+      case 'kings_ring': // Ring
+        px(ctx, 7, 9, 10, 10, col);
+        px(ctx, 9, 11, 6, 6, '#0b0f15');
+        px(ctx, 9, 5, 6, 4, '#e0f2fe');
+        px(ctx, 10, 6, 4, 2, '#38bdf8');
+        break;
+      case 'kettle': // Kettle
+        px(ctx, 7, 9, 10, 10, '#16a34a');
+        px(ctx, 8, 10, 8, 7, '#4ade80');
+        px(ctx, 9, 6, 6, 3, '#e2e8f0');
+        px(ctx, 17, 11, 3, 4, '#15803d');
+        px(ctx, 4, 11, 3, 3, '#e2e8f0');
+        break;
+      case 'radiant_weep': // Crystal tear
+        px(ctx, 11, 4, 2, 3, '#e9d5ff');
+        px(ctx, 9, 7, 6, 4, '#c084fc');
+        px(ctx, 7, 11, 10, 6, col);
+        px(ctx, 9, 17, 6, 3, '#6b21a8');
+        px(ctx, 9, 11, 2, 3, '#ffffff');
+        break;
+      case 'rusty_blade': // Blade
+        px(ctx, 15, 3, 5, 5, '#cbd5e1');
+        px(ctx, 12, 6, 6, 6, '#94a3b8');
+        px(ctx, 9, 9, 6, 6, col);
+        px(ctx, 6, 13, 6, 4, '#475569');
+        px(ctx, 4, 17, 4, 4, '#78350f');
+        break;
+      case 'therapy_tape': // VHS tape
+        px(ctx, 3, 7, 18, 11, '#1e293b');
+        px(ctx, 4, 8, 16, 2, col);
+        px(ctx, 5, 11, 5, 5, '#0f172a');
+        px(ctx, 14, 11, 5, 5, '#0f172a');
+        px(ctx, 6, 12, 3, 3, '#99f6e4');
+        px(ctx, 15, 12, 3, 3, '#99f6e4');
+        break;
+      case 'patriot_emblem': // Shield emblem
+      case 'rhodes_armor':
+        px(ctx, 5, 4, 14, 10, col);
+        px(ctx, 7, 14, 10, 4, col);
+        px(ctx, 10, 18, 4, 3, col);
+        px(ctx, 7, 6, 10, 8, '#0f172a');
+        px(ctx, 9, 8, 6, 5, '#fef08a');
+        break;
+      case 'abyssal_compass': // Compass
+        px(ctx, 6, 6, 12, 12, '#0f172a');
+        px(ctx, 5, 8, 14, 8, col);
+        px(ctx, 8, 5, 8, 14, col);
+        px(ctx, 7, 7, 10, 10, '#0f172a');
+        px(ctx, 11, 7, 2, 10, '#ef4444');
+        px(ctx, 7, 11, 10, 2, '#e0f2fe');
+        break;
+      case 'rhodes_medallion': // Medallion
+        px(ctx, 9, 3, 6, 4, '#0284c7');
+        px(ctx, 7, 7, 10, 12, col);
+        px(ctx, 9, 9, 6, 8, '#0f172a');
+        px(ctx, 10, 11, 4, 4, '#e0f2fe');
+        break;
+      case 'blood_sapphire': // Sapphire gem
+      case 'mon3tr_crystal':
+      case 'magma_core':
+        px(ctx, 10, 3, 4, 3, '#f8fafc');
+        px(ctx, 7, 6, 10, 5, col);
+        px(ctx, 5, 11, 14, 4, col);
+        px(ctx, 7, 15, 10, 4, '#0f172a');
+        px(ctx, 9, 15, 6, 5, col);
+        px(ctx, 9, 7, 2, 4, '#ffffff');
+        break;
+      case 'white_flower': // White flower
+        px(ctx, 10, 4, 4, 5, '#f8fafc');
+        px(ctx, 10, 15, 4, 5, '#f8fafc');
+        px(ctx, 4, 10, 5, 4, '#f8fafc');
+        px(ctx, 15, 10, 5, 4, '#f8fafc');
+        px(ctx, 6, 6, 4, 4, '#e2e8f0');
+        px(ctx, 14, 6, 4, 4, '#e2e8f0');
+        px(ctx, 6, 14, 4, 4, '#e2e8f0');
+        px(ctx, 14, 14, 4, 4, '#e2e8f0');
+        px(ctx, 10, 10, 4, 4, '#facc15');
+        break;
+      case 'venom_vial': // Vial
+        px(ctx, 9, 3, 6, 3, '#78350f');
+        px(ctx, 10, 6, 4, 4, '#cbd5e1');
+        px(ctx, 6, 10, 12, 9, '#0891b2');
+        px(ctx, 8, 12, 8, 5, '#22d3ee');
+        px(ctx, 9, 12, 2, 3, '#ecfeff');
+        break;
+      case 'vampire_fang': // Fang
+        px(ctx, 6, 4, 12, 4, '#f8fafc');
+        px(ctx, 7, 8, 4, 8, '#e2e8f0');
+        px(ctx, 13, 8, 4, 9, '#e2e8f0');
+        px(ctx, 8, 16, 2, 4, '#dc2626');
+        px(ctx, 14, 17, 2, 4, '#dc2626');
+        break;
+      case 'chariot_wheel': // Wheel
+        px(ctx, 6, 6, 12, 12, col);
+        px(ctx, 8, 8, 8, 8, '#0b0f15');
+        px(ctx, 11, 5, 2, 14, col);
+        px(ctx, 5, 11, 14, 2, col);
+        px(ctx, 10, 10, 4, 4, '#fef08a');
+        break;
+      case 'cursed_coin': // Coin
+      case 'icon_ingot':
+        px(ctx, 6, 5, 12, 14, col);
+        px(ctx, 4, 7, 16, 10, col);
+        px(ctx, 8, 8, 8, 8, '#0f172a');
+        px(ctx, 10, 10, 4, 4, '#fef08a');
+        break;
+      case 'overclock_chip': // Chip
+        px(ctx, 6, 6, 12, 12, '#0284c7');
+        px(ctx, 8, 8, 8, 8, '#0f172a');
+        px(ctx, 10, 10, 4, 4, '#38bdf8');
+        for (let p = 7; p <= 15; p += 4) {
+          px(ctx, p, 3, 2, 3, '#facc15');
+          px(ctx, p, 18, 2, 3, '#facc15');
+          px(ctx, 3, p, 3, 2, '#facc15');
+          px(ctx, 18, p, 3, 2, '#facc15');
+        }
+        break;
+      case 'glass_cannon': // Oath sword
+        px(ctx, 11, 2, 2, 14, '#fda4af');
+        px(ctx, 10, 4, 4, 10, col);
+        px(ctx, 6, 14, 12, 2, '#facc15');
+        px(ctx, 11, 16, 2, 6, '#4c0519');
+        break;
+      case 'lightning_rod': // Bolt
+        px(ctx, 13, 3, 5, 3, '#fef08a');
+        px(ctx, 10, 6, 6, 4, col);
+        px(ctx, 7, 10, 10, 3, '#e0f2fe');
+        px(ctx, 10, 13, 5, 4, col);
+        px(ctx, 7, 17, 4, 4, '#fef08a');
+        break;
+      case 'frost_heart': // Heart
+        px(ctx, 5, 7, 6, 6, col);
+        px(ctx, 13, 7, 6, 6, col);
+        px(ctx, 7, 12, 10, 4, '#38bdf8');
+        px(ctx, 9, 16, 6, 3, '#0284c7');
+        px(ctx, 11, 19, 2, 2, '#0369a1');
+        px(ctx, 7, 8, 2, 2, '#fff');
+        break;
+      case 'lucky_dice': // Die
+        px(ctx, 5, 5, 14, 14, '#fef3c7');
+        px(ctx, 6, 6, 12, 12, '#f8fafc');
+        px(ctx, 8, 8, 2, 2, '#dc2626');
+        px(ctx, 14, 8, 2, 2, '#0f172a');
+        px(ctx, 11, 11, 2, 2, '#dc2626');
+        px(ctx, 8, 14, 2, 2, '#0f172a');
+        px(ctx, 14, 14, 2, 2, '#0f172a');
+        break;
+      case 'black_tulip': // Tulip
+        px(ctx, 11, 14, 2, 7, '#15803d');
+        px(ctx, 7, 16, 4, 3, '#22c55e');
+        px(ctx, 13, 15, 4, 3, '#22c55e');
+        px(ctx, 7, 5, 10, 9, '#3b0764');
+        px(ctx, 8, 4, 3, 7, col);
+        px(ctx, 13, 4, 3, 7, col);
+        px(ctx, 10, 6, 4, 7, '#7e22ce');
+        break;
+      case 'supply_medkit': // Medkit
+      default:
+        px(ctx, 4, 7, 16, 12, '#f8fafc');
+        px(ctx, 8, 4, 8, 3, '#94a3b8');
+        px(ctx, 10, 9, 4, 8, '#22c55e');
+        px(ctx, 8, 11, 8, 4, '#22c55e');
+        break;
+    }
+    return c;
   }
 
   function resolveKey(key) {

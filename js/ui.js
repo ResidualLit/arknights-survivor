@@ -111,8 +111,33 @@ window.ARK = window.ARK || {};
     el('step-lead').classList.toggle('hidden', step !== 'lead');
     el('step-map').classList.toggle('hidden', step !== 'map');
     el('header-orundum').textContent = meta.orundum;
+    if (step === 'title') renderTitleParade();
     if (step === 'lead') renderLeadStep();
     if (step === 'map') renderMapStep();
+  }
+
+  function renderTitleParade() {
+    const box = el('title-op-parade');
+    if (!box) return;
+    box.innerHTML = '';
+    Object.values(D.LEADS).forEach((op) => {
+      const av = Assets.getSrc(`op_${op.id}_avatar`);
+      const badge = document.createElement('button');
+      badge.type = 'button';
+      badge.className = 'parade-badge';
+      badge.style.setProperty('--op-col', op.color);
+      badge.title = `${op.name}（${op.role}）`;
+      badge.innerHTML = `
+        <div class="parade-thumb">${av ? `<img src="${av}" alt="${op.name}">` : op.icon}</div>
+        <span class="parade-name">${op.name}</span>
+      `;
+      badge.onclick = () => {
+        Audio.click();
+        selectedLeadId = op.id;
+        showPrepStep('lead');
+      };
+      box.appendChild(badge);
+    });
   }
 
   function renderLeadStep() {
@@ -415,16 +440,41 @@ window.ARK = window.ARK || {};
       const card = document.createElement('div');
       card.className = 'draft-card';
       card.style.borderTop = `3px solid ${c.color}`;
+      let iconSrc = null;
+      let iconFallback = '补';
+      let badgeHtml = '';
+      let pipsHtml = '';
       let hintHtml = '';
       if (c.kind === 'support') {
         const sd = D.SUPPORTS[c.id];
+        iconSrc = Assets.getSrc(`op_${c.id}_avatar`);
+        iconFallback = sd ? sd.icon : '援';
+        badgeHtml = `<span class="rarity-tag tag-op">${c.nextLv === 5 ? '精二' : `LV.${c.nextLv}`}</span>`;
+        let pips = '';
+        for (let p = 1; p <= 5; p++) pips += `<i class="${p <= c.nextLv ? 'on' : ''} ${p === 5 && c.nextLv === 5 ? 'e2' : ''}"></i>`;
+        pipsHtml = `<div class="lv-pips">${pips}</div>`;
         if (sd && sd.evoRelic && D.RELICS[sd.evoRelic]) {
-          hintHtml = `<div class="draft-evo-hint">模组配方：精二(Lv.5) +【${D.RELICS[sd.evoRelic].name}】+ 精英宝箱 → ${sd.evoName}</div>`;
+          hintHtml = `<div class="draft-evo-hint">模组：精二 +【${D.RELICS[sd.evoRelic].name}】+ 宝箱 → ${sd.evoName}</div>`;
         }
+      } else if (c.kind === 'relic') {
+        const rd = D.RELICS[c.id];
+        iconSrc = Assets.getSrc(`relic_${c.id}`);
+        iconFallback = rd ? rd.icon : '藏';
+        const rar = (rd && rd.rarity) || 'R';
+        badgeHtml = `<span class="rarity-tag tag-${rar.toLowerCase()}">${rar}</span>`;
+      } else {
+        iconSrc = Assets.getSrc('supply_medkit');
+        badgeHtml = `<span class="rarity-tag tag-n">补给</span>`;
       }
       card.innerHTML = `
-        <div class="draft-sub">${c.subtitle}</div>
-        <div class="draft-title">${c.title}</div>
+        <div class="draft-card-head">
+          <div class="draft-icon-box" style="border-color:${c.color}">${iconSrc ? `<img src="${iconSrc}" alt="">` : iconFallback}</div>
+          <div class="draft-head-meta">
+            <div class="draft-sub-row">${badgeHtml}<span class="draft-sub">${c.subtitle}</span></div>
+            <div class="draft-title">${c.title}</div>
+            ${pipsHtml}
+          </div>
+        </div>
         <div class="draft-desc">${c.desc}</div>
         ${hintHtml}
       `;
@@ -485,15 +535,23 @@ window.ARK = window.ARK || {};
       grid.innerHTML = '';
       items.forEach((r) => {
         const card = document.createElement('div');
-        card.className = 'draft-card';
+        const isSold = !!bought[r.id];
+        const canBuy = !isSold && (snap ? snap.ingots : ingots) >= r.price;
+        card.className = `draft-card shop-card ${isSold ? 'sold' : canBuy ? '' : 'unaffordable'}`;
         card.style.borderTop = `3px solid ${r.color}`;
-        const canBuy = !bought[r.id] && (snap ? snap.ingots : ingots) >= r.price;
-        card.style.opacity = bought[r.id] ? '0.45' : canBuy ? '1' : '0.68';
+        const rSrc = Assets.getSrc(`relic_${r.id}`);
+        const rar = r.rarity || 'R';
         card.innerHTML = `
-          <div class="draft-sub">藏品 · ${r.rarity}</div>
-          <div class="draft-title">${r.name}</div>
+          ${isSold ? '<div class="sold-badge">已售罄</div>' : ''}
+          <div class="draft-card-head">
+            <div class="draft-icon-box" style="border-color:${r.color}">${rSrc ? `<img src="${rSrc}" alt="">` : r.icon}</div>
+            <div class="draft-head-meta">
+              <div class="draft-sub-row"><span class="rarity-tag tag-${rar.toLowerCase()}">${rar}</span><span class="draft-sub">藏品</span></div>
+              <div class="draft-title">${r.name}</div>
+            </div>
+          </div>
           <div class="draft-desc">${r.desc}</div>
-          <div class="draft-price">${bought[r.id] ? '已购买' : `${r.price} 源石锭`}</div>
+          <div class="draft-price-pill ${canBuy ? '' : 'dim'}">${isSold ? '已购入' : `◆ ${r.price} 源石锭`}</div>
         `;
         card.onclick = () => {
           if (bought[r.id]) return;
@@ -534,12 +592,20 @@ window.ARK = window.ARK || {};
   function showChestModal(payload) {
     el('chest-tier').textContent = payload.tierLabel || '罗德岛精英补给箱';
     el('chest-rewards').innerHTML = (payload.rewards || [])
-      .map((r) => `
+      .map((r) => {
+        let iconSrc = null;
+        if (r.type === 'evo' || r.type === 'support') iconSrc = r.id ? Assets.getSrc(`op_${r.id}_avatar`) : null;
+        else if (r.type === 'relic') iconSrc = r.id ? Assets.getSrc(`relic_${r.id}`) : null;
+        else if (r.type === 'ingot') iconSrc = Assets.getSrc('icon_ingot');
+        return `
         <div class="chest-reward-item ${r.type === 'evo' ? 'evo' : ''}" style="border-left-color:${r.color || '#facc15'}">
-          <b>${r.title}</b>
-          <span>${r.desc}</span>
-        </div>
-      `)
+          <div class="draft-icon-box sm" style="border-color:${r.color || '#facc15'}">${iconSrc ? `<img src="${iconSrc}" alt="">` : (r.type === 'evo' ? '★' : '◈')}</div>
+          <div class="chest-reward-text">
+            <b>${r.title}</b>
+            <span>${r.desc}</span>
+          </div>
+        </div>`;
+      })
       .join('');
     el('chest-modal').classList.remove('hidden');
   }
@@ -571,7 +637,8 @@ window.ARK = window.ARK || {};
     el('res-loadout').innerHTML = res.relics
       .map((rid) => {
         const r = D.RELICS[rid];
-        return `<span class="hud-chip" style="border-color:${r.color};font-size:11px">${r.name}</span>`;
+        const src = Assets.getSrc(`relic_${rid}`);
+        return `<span class="relic-chip" style="border-color:${r.color}" title="${r.desc}">${src ? `<img src="${src}" alt="">` : ''}<span>${r.name}</span></span>`;
       })
       .join('');
 

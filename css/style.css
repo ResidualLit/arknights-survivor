@@ -41,6 +41,9 @@ html, body {
   height: 100%;
   touch-action: none;
 }
+body.in-battle {
+  touch-action: none;
+}
 
 /* Buttons */
 .btn {
@@ -508,7 +511,11 @@ kbd {
   border: 1px solid var(--border);
   padding: 10px;
   min-width: 430px;
+  pointer-events: none;
   clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
+}
+.hud-bottom-left .skill-btn {
+  pointer-events: auto;
 }
 .hud.touch-mode .hud-bottom-left .skill-btn {
   display: none;
@@ -590,6 +597,7 @@ kbd {
   bottom: 14px;
   display: flex;
   gap: 8px;
+  pointer-events: none;
 }
 .sup-slot {
   width: 54px;

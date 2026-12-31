@@ -30,7 +30,9 @@ window.ARK.Engine = (function () {
     curX: 0,
     curY: 0,
     dx: 0,
-    dy: 0
+    dy: 0,
+    smoothDx: 0,
+    smoothDy: 0
   };
 
   // Game state
@@ -80,12 +82,14 @@ window.ARK.Engine = (function () {
       }
     });
 
-    // Touch floating virtual joystick (window-level tracking so it never sticks)
+    // Touch floating virtual joystick (anchored base so circular sweeps stay silky-smooth)
     function resetTouchJoy() {
       touchJoy.active = false;
       touchJoy.id = null;
       touchJoy.dx = 0;
       touchJoy.dy = 0;
+      touchJoy.smoothDx = 0;
+      touchJoy.smoothDy = 0;
     }
 
     canvas.addEventListener('touchstart', (e) => {
@@ -102,6 +106,8 @@ window.ARK.Engine = (function () {
         touchJoy.curY = t.clientY;
         touchJoy.dx = 0;
         touchJoy.dy = 0;
+        touchJoy.smoothDx = 0;
+        touchJoy.smoothDy = 0;
       }
     }, { passive: false });
 
@@ -116,10 +122,21 @@ window.ARK.Engine = (function () {
         if (t.identifier === touchJoy.id) {
           e.preventDefault();
           const maxR = 52;
-          const dead = 5;
-          const rawDx = t.clientX - touchJoy.originX;
-          const rawDy = t.clientY - touchJoy.originY;
-          const d = Math.hypot(rawDx, rawDy);
+          const leashR = 115;
+          const dead = 3;
+          let rawDx = t.clientX - touchJoy.originX;
+          let rawDy = t.clientY - touchJoy.originY;
+          let d = Math.hypot(rawDx, rawDy);
+          // Only gently pull the base if thumb drifts very far away (>115px)
+          if (d > leashR) {
+            const nx0 = rawDx / d;
+            const ny0 = rawDy / d;
+            touchJoy.originX = t.clientX - nx0 * leashR;
+            touchJoy.originY = t.clientY - ny0 * leashR;
+            rawDx = t.clientX - touchJoy.originX;
+            rawDy = t.clientY - touchJoy.originY;
+            d = leashR;
+          }
           if (d < dead) {
             touchJoy.dx = 0;
             touchJoy.dy = 0;
@@ -128,11 +145,6 @@ window.ARK.Engine = (function () {
           } else {
             const nx = rawDx / d;
             const ny = rawDy / d;
-            // Dynamic floating base follow for instant direction reversal
-            if (d > maxR) {
-              touchJoy.originX = t.clientX - nx * maxR;
-              touchJoy.originY = t.clientY - ny * maxR;
-            }
             const mag = Math.min(1, (d - dead) / (maxR - dead));
             touchJoy.dx = nx * mag;
             touchJoy.dy = ny * mag;
@@ -317,7 +329,7 @@ window.ARK.Engine = (function () {
   }
 
   function stopRun() {
-    touchJoy.active = false; touchJoy.id = null; touchJoy.dx = 0; touchJoy.dy = 0;
+    touchJoy.active = false; touchJoy.id = null; touchJoy.dx = 0; touchJoy.dy = 0; touchJoy.smoothDx = 0; touchJoy.smoothDy = 0;
     if (state) state.running = false;
     if (rafId) {
       cancelAnimationFrame(rafId);
@@ -329,7 +341,7 @@ window.ARK.Engine = (function () {
     if (!state) return;
     state.paused = p;
     if (p) {
-      touchJoy.active = false; touchJoy.id = null; touchJoy.dx = 0; touchJoy.dy = 0;
+      touchJoy.active = false; touchJoy.id = null; touchJoy.dx = 0; touchJoy.dy = 0; touchJoy.smoothDx = 0; touchJoy.smoothDy = 0;
     } else {
       lastTs = performance.now();
     }
@@ -980,7 +992,7 @@ window.ARK.Engine = (function () {
   }
 
   function endRun(victory, banner, endingTitle, endingDesc, defeatedBossId) {
-    touchJoy.active = false; touchJoy.id = null; touchJoy.dx = 0; touchJoy.dy = 0;
+    touchJoy.active = false; touchJoy.id = null; touchJoy.dx = 0; touchJoy.dy = 0; touchJoy.smoothDx = 0; touchJoy.smoothDy = 0;
     state.ended = true;
     state.paused = true;
     if (!victory) window.ARK.Audio.fail();
@@ -1244,9 +1256,19 @@ window.ARK.Engine = (function () {
       if (keys['KeyA'] || keys['ArrowLeft']) mx -= 1;
       if (keys['KeyD'] || keys['ArrowRight']) mx += 1;
 
-      if (mx === 0 && my === 0 && touchJoy.active && (touchJoy.dx !== 0 || touchJoy.dy !== 0)) {
-        mx = touchJoy.dx;
-        my = touchJoy.dy;
+      // Smooth joystick output vector for silky curved sweeps
+      const jLerp = Math.min(1, dt * 28);
+      if (touchJoy.active) {
+        touchJoy.smoothDx += (touchJoy.dx - touchJoy.smoothDx) * jLerp;
+        touchJoy.smoothDy += (touchJoy.dy - touchJoy.smoothDy) * jLerp;
+      } else {
+        touchJoy.smoothDx = 0;
+        touchJoy.smoothDy = 0;
+      }
+
+      if (mx === 0 && my === 0 && touchJoy.active && (Math.abs(touchJoy.smoothDx) > 0.01 || Math.abs(touchJoy.smoothDy) > 0.01)) {
+        mx = touchJoy.smoothDx;
+        my = touchJoy.smoothDy;
       } else if (mx === 0 && my === 0 && mouseFollow) {
         const worldMx = state.cam.x - window.innerWidth / 2 + mouseScreenX;
         const worldMy = state.cam.y - window.innerHeight / 2 + mouseScreenY;
@@ -1260,10 +1282,11 @@ window.ARK.Engine = (function () {
       }
 
       const len = Math.hypot(mx, my);
-      state.playerMoving = len > 0;
+      state.playerMoving = len > 0.01;
+      const speedScale = len > 0 ? Math.min(1, len) : 0;
       if (len > 0) {
-        mx /= len;
-        my /= len;
+        mx = (mx / len) * speedScale;
+        my = (my / len) * speedScale;
         p.facing = Math.atan2(my, mx);
       }
       const spd = state.leadDef.speed * getMoveSpeedMult();
@@ -2665,7 +2688,7 @@ window.ARK.Engine = (function () {
   }
 
   function triggerLevelUp() {
-    touchJoy.active = false; touchJoy.id = null; touchJoy.dx = 0; touchJoy.dy = 0;
+    touchJoy.active = false; touchJoy.id = null; touchJoy.dx = 0; touchJoy.dy = 0; touchJoy.smoothDx = 0; touchJoy.smoothDy = 0;
     window.ARK.Audio.levelUp();
     state.paused = true;
     const choices = buildLevelChoices();
@@ -2703,7 +2726,7 @@ window.ARK.Engine = (function () {
   }
 
   function triggerEncounter(preferMapEvent) {
-    touchJoy.active = false; touchJoy.id = null; touchJoy.dx = 0; touchJoy.dy = 0;
+    touchJoy.active = false; touchJoy.id = null; touchJoy.dx = 0; touchJoy.dy = 0; touchJoy.smoothDx = 0; touchJoy.smoothDy = 0;
     state.paused = true;
     const all = window.ARK.DATA.ENCOUNTERS;
     let pool = all.filter((e) => !state.usedEncounters[e.id] && (e.maps.indexOf(state.mapId) !== -1 || e.maps.indexOf('all') !== -1));
@@ -2732,7 +2755,7 @@ window.ARK.Engine = (function () {
   }
 
   function triggerShop() {
-    touchJoy.active = false; touchJoy.id = null; touchJoy.dx = 0; touchJoy.dy = 0;
+    touchJoy.active = false; touchJoy.id = null; touchJoy.dx = 0; touchJoy.dy = 0; touchJoy.smoothDx = 0; touchJoy.smoothDy = 0;
     state.paused = true;
     const D = window.ARK.DATA;
     const avail = Object.keys(D.RELICS).filter((id) => id !== 'patriot_emblem' && !hasRelic(id));
@@ -2790,7 +2813,7 @@ window.ARK.Engine = (function () {
   }
 
   function openEliteChest() {
-    touchJoy.active = false; touchJoy.id = null; touchJoy.dx = 0; touchJoy.dy = 0;
+    touchJoy.active = false; touchJoy.id = null; touchJoy.dx = 0; touchJoy.dy = 0; touchJoy.smoothDx = 0; touchJoy.smoothDy = 0;
     window.ARK.Audio.chest();
     state.paused = true;
     const D = window.ARK.DATA;

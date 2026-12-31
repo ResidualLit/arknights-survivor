@@ -111,8 +111,14 @@ window.ARK.Assets = (function () {
   }
 
   function getImage(key) {
-    const img = cache[key];
+    let img = cache[key];
     if (img && img.complete && img.naturalWidth > 0) return img;
+    // Allow op_<id>_sprite / op_<id>_cutin to reuse op_<id>_avatar automatically
+    const m = /^op_([a-z0-9_]+)_(?:sprite|cutin)$/.exec(key);
+    if (m) {
+      img = cache[`op_${m[1]}_avatar`];
+      if (img && img.complete && img.naturalWidth > 0) return img;
+    }
     return null;
   }
 
@@ -128,6 +134,7 @@ window.ARK.Assets = (function () {
   function drawEntitySprite(ctx, key, x, y, radius, opts) {
     const img = getImage(key);
     const pxSprite = (!img && window.ARK.PixelArt) ? window.ARK.PixelArt.getSprite(key) : null;
+    const spriteToDraw = (img && key.startsWith('op_')) ? img : pxSprite;
     const borderColor = (opts && opts.borderColor) || '#00d8ff';
     const fillColor = (opts && opts.fillColor) || '#1e293b';
     const iconText = (opts && opts.icon) || '?';
@@ -135,7 +142,7 @@ window.ARK.Assets = (function () {
     const flash = (opts && opts.flash) || 0;
     const bob = (opts && opts.bob) || 0;
 
-    if (pxSprite) {
+    if (spriteToDraw) {
       ctx.save();
       ctx.translate(x, y);
 
@@ -154,11 +161,12 @@ window.ARK.Assets = (function () {
       ctx.stroke();
       ctx.globalAlpha = 1;
 
-      // Crisp pixel art sprite (larger scale for 32x32 SD operators & 36x36 bosses)
-      ctx.imageSmoothingEnabled = false;
-      const isHiRes = key.startsWith('op_') || key === 'enemy_mon3tr' || isBoss;
-      const drawSize = radius * (isHiRes ? 2.55 : 2.25);
-      ctx.drawImage(pxSprite, -drawSize / 2, -drawSize / 2 + bob - radius * 0.22, drawSize, drawSize);
+      // Full-silhouette rendering for HD transparent operator PNGs & pixel art sprites
+      const isHiImg = spriteToDraw === img;
+      ctx.imageSmoothingEnabled = isHiImg;
+      const isHiRes = isHiImg || key.startsWith('op_') || key === 'enemy_mon3tr' || isBoss;
+      const drawSize = radius * (isHiImg ? 3.2 : isHiRes ? 2.55 : 2.25);
+      ctx.drawImage(spriteToDraw, -drawSize / 2, -drawSize / 2 + bob - radius * (isHiImg ? 0.45 : 0.22), drawSize, drawSize);
 
       if (flash > 0) {
         ctx.fillStyle = `rgba(255,255,255,${Math.min(0.45, flash * 0.6)})`;

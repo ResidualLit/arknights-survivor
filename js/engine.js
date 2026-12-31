@@ -2817,12 +2817,16 @@ window.ARK.Engine = (function () {
     const pxTile = (!mapImg && window.ARK.PixelArt) ? window.ARK.PixelArt.getMapTile(state.mapId) : null;
     if (mapImg) {
       ctx.save();
-      ctx.globalAlpha = 0.28;
+      ctx.globalAlpha = 0.82;
       const pattern = ctx.createPattern(mapImg, 'repeat');
       if (pattern) {
         ctx.fillStyle = pattern;
         ctx.fillRect(state.cam.x - w / 2 - 40, state.cam.y - h / 2 - 40, w + 80, h + 80);
       }
+      // Subtle dark tint so projectiles and characters stay crisp & readable
+      ctx.globalAlpha = 0.24;
+      ctx.fillStyle = '#070a0f';
+      ctx.fillRect(state.cam.x - w / 2 - 40, state.cam.y - h / 2 - 40, w + 80, h + 80);
       ctx.restore();
     } else if (pxTile) {
       const pattern = ctx.createPattern(pxTile, 'repeat');

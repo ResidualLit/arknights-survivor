@@ -19,6 +19,8 @@ window.ARK.Engine = (function () {
 
   // Input
   const keys = {};
+  const RUN_SAVE_KEY = 'ark_run_save_v1';
+  let liteMode = false;
   let autoSkill = false;
   let mouseFollow = false;
   let mouseScreenX = 0;
@@ -436,7 +438,10 @@ window.ARK.Engine = (function () {
 
     window.addEventListener('blur', resetTouchJoy);
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden) resetTouchJoy();
+      if (document.hidden) {
+        resetTouchJoy();
+        if (state && state.running && !state.ended) saveRunSnapshot();
+      }
     });
   }
 
@@ -573,6 +578,7 @@ window.ARK.Engine = (function () {
       yanTimer: 15,
       yanPulseTimer: 0,
 
+      autoSaveTimer: 10,
       spawnTimer: 0.5,
       eliteTimer: 26,
       hudTimer: 0,
@@ -621,6 +627,7 @@ window.ARK.Engine = (function () {
     state.paused = p;
     if (p) {
       resetTouchJoy();
+      saveRunSnapshot();
     } else {
       lastTs = performance.now();
     }
@@ -1352,6 +1359,7 @@ window.ARK.Engine = (function () {
 
   function endRun(victory, banner, endingTitle, endingDesc, defeatedBossId) {
     resetTouchJoy();
+    clearRunSnapshot();
     window.ARK.Audio.stopBgm();
     state.ended = true;
     state.paused = true;
@@ -1804,6 +1812,11 @@ window.ARK.Engine = (function () {
     if (state.hudTimer >= 0.08) {
       state.hudTimer = 0;
       if (uiCallbacks.onHudUpdate) uiCallbacks.onHudUpdate(getHudSnapshot());
+    }
+    state.autoSaveTimer = (state.autoSaveTimer != null ? state.autoSaveTimer : 10) - dt;
+    if (state.autoSaveTimer <= 0) {
+      state.autoSaveTimer = 10;
+      saveRunSnapshot();
     }
   }
 
@@ -3124,7 +3137,10 @@ window.ARK.Engine = (function () {
   }
 
   function spawnBurst(x, y, color, count, speed) {
-    for (let i = 0; i < count; i++) {
+    const n = liteMode ? Math.max(2, Math.ceil(count * 0.35)) : count;
+    if (liteMode && state.particles.length >= 60) return;
+    for (let i = 0; i < n; i++) {
+      if (liteMode && state.particles.length >= 60) break;
       const a = Math.random() * Math.PI * 2;
       const spd = (0.3 + Math.random() * 0.7) * speed;
       state.particles.push({
@@ -3136,7 +3152,8 @@ window.ARK.Engine = (function () {
   }
 
   function spawnDmgNum(x, y, text, color, big) {
-    if (state.dmgNums.length > 75) state.dmgNums.shift();
+    if (liteMode && !big) return;
+    if (state.dmgNums.length > (liteMode ? 24 : 75)) state.dmgNums.shift();
     state.dmgNums.push({
       x, y, text: String(text), color, big: !!big,
       vy: big ? -58 : -42, life: 0.65, maxLife: 0.65
@@ -3340,6 +3357,15 @@ window.ARK.Engine = (function () {
       tierLabel = '★ 模组觉醒进化宝箱 ★';
       state.supports[readyEvo.supportId].evolved = true;
       const supName = D.SUPPORTS[readyEvo.supportId].name;
+      if (uiCallbacks.onEvoCutin) {
+        uiCallbacks.onEvoCutin({
+          supportId: readyEvo.supportId,
+          opName: supName,
+          evoName: readyEvo.name,
+          desc: readyEvo.desc,
+          color: readyEvo.color
+        });
+      }
       rewards.push({
         type: 'evo',
         id: readyEvo.supportId,
@@ -4688,6 +4714,143 @@ window.ARK.Engine = (function () {
     }
   }
 
+  function saveRunSnapshot() {
+    if (!state || !state.running || state.ended) return;
+    try {
+      const p = state.player;
+      const snap = {
+        v: 1,
+        savedAt: Date.now(),
+        mapId: state.mapId,
+        leadId: state.leadId,
+        challengeMode: !!state.challengeMode,
+        endless: !!state.endless,
+        endlessBossTimer: state.endlessBossTimer,
+        endlessBossCount: state.endlessBossCount,
+        metaDmgMult: state.metaDmgMult,
+        metaSpdMult: state.metaSpdMult,
+        maxSupports: state.maxSupports,
+        metaSpMult: state.metaSpMult,
+        metaXpMult: state.metaXpMult,
+        metaPickupMult: state.metaPickupMult,
+        freeRerolls: state.freeRerolls,
+        revivesLeft: state.revivesLeft,
+        hadEvolution: !!state.hadEvolution,
+        time: state.time,
+        kills: state.kills,
+        ingots: state.ingots,
+        robbedKannott: !!state.robbedKannott,
+        level: state.level,
+        xp: state.xp,
+        xpNeed: state.xpNeed,
+        timelineDone: state.timelineDone,
+        usedEncounters: state.usedEncounters,
+        dmgBySource: state.dmgBySource,
+        relics: state.relics,
+        supports: state.supports,
+        yanMode: state.yanMode,
+        yanTimer: state.yanTimer,
+        waveEventTimer: state.waveEventTimer,
+        waveEventIdx: state.waveEventIdx,
+        player: {
+          x: p.x, y: p.y, hp: p.hp, maxHp: p.maxHp,
+          shield: p.shield, sp: p.sp, spMax: p.spMax, nervous: p.nervous
+        }
+      };
+      localStorage.setItem(RUN_SAVE_KEY, JSON.stringify(snap));
+    } catch (e) {}
+  }
+
+  function clearRunSnapshot() {
+    try { localStorage.removeItem(RUN_SAVE_KEY); } catch (e) {}
+  }
+
+  function getSavedRunInfo() {
+    try {
+      const raw = localStorage.getItem(RUN_SAVE_KEY);
+      if (!raw) return null;
+      const s = JSON.parse(raw);
+      const D = window.ARK.DATA;
+      if (!s || !D.MAPS[s.mapId] || !D.LEADS[s.leadId]) return null;
+      return {
+        mapId: s.mapId,
+        mapName: D.MAPS[s.mapId].name,
+        leadId: s.leadId,
+        leadName: D.LEADS[s.leadId].name,
+        time: s.time || 0,
+        level: s.level || 1,
+        challengeMode: !!s.challengeMode,
+        endless: !!s.endless
+      };
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function resumeSavedRun() {
+    let s = null;
+    try {
+      const raw = localStorage.getItem(RUN_SAVE_KEY);
+      if (raw) s = JSON.parse(raw);
+    } catch (e) {}
+    const D = window.ARK.DATA;
+    if (!s || !D.MAPS[s.mapId] || !D.LEADS[s.leadId]) return false;
+
+    startRun(s.mapId, s.leadId, { challengeMode: !!s.challengeMode, meta: {} });
+    state.endless = !!s.endless;
+    state.endlessBossTimer = s.endlessBossTimer != null ? s.endlessBossTimer : 80;
+    state.endlessBossCount = s.endlessBossCount || 0;
+    state.metaDmgMult = s.metaDmgMult || 1;
+    state.metaSpdMult = s.metaSpdMult || 1;
+    state.maxSupports = s.maxSupports || 6;
+    state.metaSpMult = s.metaSpMult || 1;
+    state.metaXpMult = s.metaXpMult || 1;
+    state.metaPickupMult = s.metaPickupMult || 1;
+    state.freeRerolls = s.freeRerolls || 0;
+    state.revivesLeft = s.revivesLeft || 0;
+    state.hadEvolution = !!s.hadEvolution;
+    state.time = s.time || 0;
+    state.kills = s.kills || 0;
+    state.ingots = s.ingots != null ? s.ingots : 12;
+    state.robbedKannott = !!s.robbedKannott;
+    state.level = s.level || 1;
+    state.xp = s.xp || 0;
+    state.xpNeed = s.xpNeed || 90;
+    state.timelineDone = Object.assign({ enc1: false, shop1: false, midBoss: false, enc2: false, shop2: false, enc3: false, bossWarn: false, boss: false }, s.timelineDone || {});
+    state.usedEncounters = s.usedEncounters || {};
+    state.dmgBySource = s.dmgBySource || {};
+    state.relics = Array.isArray(s.relics) ? s.relics.filter((id) => !!D.RELICS[id]) : [];
+    state.supports = s.supports || {};
+    state.yanMode = s.yanMode || 'bright';
+    state.yanTimer = s.yanTimer != null ? s.yanTimer : 15;
+    state.waveEventTimer = s.waveEventTimer != null ? s.waveEventTimer : 115;
+    state.waveEventIdx = s.waveEventIdx || 0;
+    if (s.player) {
+      state.player.x = Number(s.player.x) || 0;
+      state.player.y = Number(s.player.y) || 0;
+      state.player.maxHp = Number(s.player.maxHp) || state.player.maxHp;
+      state.player.hp = Math.max(1, Math.min(state.player.maxHp, Number(s.player.hp) || state.player.maxHp));
+      state.player.shield = Number(s.player.shield) || 0;
+      state.player.spMax = Number(s.player.spMax) || state.player.spMax;
+      state.player.sp = Number(s.player.sp) || 0;
+      state.player.nervous = Number(s.player.nervous) || 0;
+    }
+    state.player.invuln = 1.5;
+    state.cam.x = state.player.x;
+    state.cam.y = state.player.y;
+    addToast('已恢复上次中断的行动进度（1.5s 保护无敌）', '#c89b3c');
+    if (uiCallbacks.onHudUpdate) uiCallbacks.onHudUpdate(getHudSnapshot());
+    return true;
+  }
+
+  function setLiteMode(v) {
+    liteMode = !!v;
+  }
+
+  function getLiteMode() {
+    return liteMode;
+  }
+
   function setAutoSkill(v) {
     autoSkill = !!v;
   }
@@ -4707,6 +4870,11 @@ window.ARK.Engine = (function () {
     getTouchCtrlMode,
     setAutoSkill,
     getAutoSkill,
+    setLiteMode,
+    getLiteMode,
+    getSavedRunInfo,
+    resumeSavedRun,
+    clearRunSnapshot,
     tryDash,
     tryCastSkill,
     applyLevelChoice,

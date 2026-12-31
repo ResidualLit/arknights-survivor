@@ -857,6 +857,100 @@ kbd {
 .codex-evo-text b { display: block; font-size: 11px; color: #e8eaed; }
 .codex-evo-text span { display: block; font-size: 10px; color: #8d949c; line-height: 1.3; margin-top: 1px; }
 
+/* Resume Button, Build Inspector & Evolution Cut-in */
+.btn-ak-resume {
+  margin-top: 4px;
+  padding: 9px 22px;
+  font-size: 12px;
+  letter-spacing: 1.5px;
+  border-color: rgba(200, 155, 60, 0.72);
+  color: #e9d193;
+  background: rgba(20, 22, 24, 0.78);
+  clip-path: none;
+}
+.btn-ak-resume:hover {
+  background: #c89b3c;
+  color: #141618;
+  border-color: #c89b3c;
+}
+
+.settings-build {
+  margin-bottom: 12px;
+  padding: 10px;
+  background: #141618;
+  border: 1px solid rgba(232, 234, 237, 0.14);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 210px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+}
+.build-sub-head {
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 1.5px;
+  color: #8d949c;
+}
+.build-op-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.build-op-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 7px 3px 3px;
+  background: #1f2328;
+  border: 1px solid rgba(232, 234, 237, 0.16);
+  font-size: 11px;
+  color: #e8eaed;
+}
+.build-op-chip.evo { border-color: #c89b3c; }
+.build-op-chip img {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+.build-relic-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.build-relic-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 7px;
+  background: #1b1e21;
+  border-left: 2px solid #8d949c;
+  font-size: 11px;
+}
+.build-relic-row img {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+  flex-shrink: 0;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+.build-relic-meta { min-width: 0; flex: 1; }
+.build-relic-meta b { display: block; color: #e8eaed; font-size: 11px; }
+.build-relic-meta span { display: block; color: #8d949c; font-size: 10px; line-height: 1.3; }
+.build-empty { font-size: 11px; color: #7d858e; }
+
+.skill-cutin.evo-cutin .cutin-stripe {
+  background: linear-gradient(90deg, transparent, rgba(200, 155, 60, 0.94) 18%, rgba(28, 24, 16, 0.96) 52%, rgba(200, 155, 60, 0.94) 85%, transparent);
+  border-top-color: #fef08a;
+  border-bottom-color: #fef08a;
+}
+.skill-cutin.evo-cutin .cutin-tag { color: #fef08a; }
+.skill-cutin.evo-cutin .cutin-skill { color: #facc15; }
+
 .hud-relics {
   display: flex;
   gap: 4px;

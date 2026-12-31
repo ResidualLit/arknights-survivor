@@ -189,6 +189,18 @@ window.ARK = window.ARK || {};
     el('step-lead').classList.toggle('hidden', step !== 'lead');
     el('step-map').classList.toggle('hidden', step !== 'map');
     el('header-orundum').textContent = meta.orundum;
+    if (step === 'title') {
+      const resumeBtn = el('btn-resume-run');
+      const saved = Engine.getSavedRunInfo ? Engine.getSavedRunInfo() : null;
+      if (resumeBtn) {
+        if (saved) {
+          resumeBtn.classList.remove('hidden');
+          resumeBtn.textContent = `▸ 继续上次行动（${saved.mapName} · ${fmtTime(saved.time)} · Lv.${saved.level}）`;
+        } else {
+          resumeBtn.classList.add('hidden');
+        }
+      }
+    }
     if (step === 'lead') renderLeadStep();
     if (step === 'map') renderMapStep();
   }
@@ -369,6 +381,8 @@ window.ARK = window.ARK || {};
     } else {
       imgEl.classList.add('hidden');
     }
+    el('cutin-tag').textContent = 'ACTIVE SKILL // 干员技能展开';
+    wrap.classList.remove('evo-cutin');
     el('cutin-op').textContent = `${leadDef.name} // ${leadDef.role}`;
     el('cutin-skill').textContent = leadDef.skillName;
     el('cutin-quote').textContent = leadDef.quote ? `“${leadDef.quote}”` : '';
@@ -377,6 +391,31 @@ window.ARK = window.ARK || {};
     void wrap.offsetWidth;
     wrap.style.animation = '';
     setTimeout(() => wrap.classList.add('hidden'), 1380);
+  }
+
+  function showEvoCutin(evo) {
+    const wrap = el('skill-cutin');
+    const imgEl = el('cutin-img');
+    const src = Assets.getSrc(`op_${evo.supportId}_avatar`);
+    if (src) {
+      imgEl.src = src;
+      imgEl.classList.remove('hidden');
+    } else {
+      imgEl.classList.add('hidden');
+    }
+    el('cutin-tag').textContent = 'MODULE EVOLUTION // 模组觉醒进化';
+    el('cutin-op').textContent = `${evo.opName} // 精英二阶觉醒`;
+    el('cutin-skill').textContent = evo.evoName;
+    el('cutin-quote').textContent = evo.desc || '';
+    wrap.classList.add('evo-cutin');
+    wrap.classList.remove('hidden');
+    wrap.style.animation = 'none';
+    void wrap.offsetWidth;
+    wrap.style.animation = '';
+    setTimeout(() => {
+      wrap.classList.add('hidden');
+      wrap.classList.remove('evo-cutin');
+    }, 1850);
   }
 
   function updateHud(snap) {
@@ -948,12 +987,48 @@ window.ARK = window.ARK || {};
     document.documentElement.classList.remove('in-battle');
     document.body.classList.remove('in-battle');
     el('rotate-overlay').classList.add('hidden');
+    Engine.clearRunSnapshot();
     Engine.stopRun();
     el('hud').classList.add('hidden');
     el('pause-modal').classList.add('hidden');
     el('result-modal').classList.add('hidden');
     el('prep-screen').classList.remove('hidden');
     showPrepStep('title');
+  }
+
+  function renderSettingsBuild() {
+    const box = el('settings-build');
+    if (!box) return;
+    const snap = Engine.getHudSnapshot();
+    if (!snap) {
+      box.innerHTML = '';
+      return;
+    }
+    const maxSup = snap.maxSupports || 6;
+    const opsHtml = snap.supports.length > 0
+      ? snap.supports.map((s) => {
+          const sd = D.SUPPORTS[s.id];
+          if (!sd) return '';
+          const src = Assets.getSrc(`op_${s.id}_avatar`);
+          return `<span class="build-op-chip ${s.evolved ? 'evo' : ''}">${src ? `<img src="${src}" alt="">` : ''}<b>${sd.name}</b><span class="mono">${s.evolved ? '觉醒' : s.level >= 5 ? '精二' : `Lv.${s.level}`}</span></span>`;
+        }).join('')
+      : '<span class="build-empty">尚未招募支援干员</span>';
+
+    const relicsHtml = snap.relics.length > 0
+      ? snap.relics.map((rid) => {
+          const r = D.RELICS[rid];
+          if (!r) return '';
+          const src = Assets.getSrc(`relic_${rid}`);
+          return `<div class="build-relic-row" style="border-left-color:${r.color}">${src ? `<img src="${src}" alt="">` : ''}<div class="build-relic-meta"><b>${r.name}</b><span>${r.desc}</span></div></div>`;
+        }).join('')
+      : '<span class="build-empty">尚未获得战略藏品</span>';
+
+    box.innerHTML = `
+      <div class="build-sub-head mono">CURRENT SQUAD // 支援编队（${snap.supports.length} / ${maxSup}）</div>
+      <div class="build-op-list">${opsHtml}</div>
+      <div class="build-sub-head mono">OWNED RELICS // 已持有藏品（${snap.relics.length}）</div>
+      <div class="build-relic-list">${relicsHtml}</div>
+    `;
   }
 
   function togglePause() {
@@ -964,6 +1039,7 @@ window.ARK = window.ARK || {};
     }
     isPaused = !isPaused;
     Engine.setPaused(isPaused);
+    if (isPaused) renderSettingsBuild();
     el('pause-modal').classList.toggle('hidden', !isPaused);
   }
 
@@ -974,6 +1050,7 @@ window.ARK = window.ARK || {};
     onToast: showToast,
     onBossWarning: showBossWarning,
     onSkillCutin: showSkillCutin,
+    onEvoCutin: showEvoCutin,
     onLevelUp: showLevelUpModal,
     onEncounter: showEncounterModal,
     onShop: showShopModal,
@@ -1014,6 +1091,27 @@ window.ARK = window.ARK || {};
     enterFullscreenLandscape(false);
     showPrepStep('lead');
   };
+  const resumeRunBtn = el('btn-resume-run');
+  if (resumeRunBtn) {
+    resumeRunBtn.onclick = () => {
+      Audio.click();
+      if (isTouchUI) enterFullscreenLandscape(false);
+      isPaused = false;
+      inBattle = true;
+      document.documentElement.classList.add('in-battle');
+      document.body.classList.add('in-battle');
+      rotateDismissed = false;
+      el('prep-screen').classList.add('hidden');
+      el('result-modal').classList.add('hidden');
+      el('pause-modal').classList.add('hidden');
+      el('hud').classList.remove('hidden');
+      checkOrientationGuard();
+      if (!Engine.resumeSavedRun()) {
+        returnHome();
+        showToast('未找到有效断点进度，请重新开始行动。', '#c94a44');
+      }
+    };
+  }
   el('btn-back-title').onclick = () => {
     Audio.click();
     showPrepStep('title');
@@ -1144,6 +1242,21 @@ window.ARK = window.ARK || {};
       autoSkillBtn.textContent = autoSkillOn ? '已开启' : '已关闭';
       Audio.click();
       showToast(autoSkillOn ? '已开启 SP 满自动释放大招' : '已关闭自动释放大招', '#c89b3c');
+    };
+  }
+  let liteFxOn = false;
+  try { liteFxOn = localStorage.getItem('ark_lite_fx_v1') === '1'; } catch (e) {}
+  if (Engine.setLiteMode) Engine.setLiteMode(liteFxOn);
+  const liteFxBtn = el('btn-lite-fx');
+  if (liteFxBtn) {
+    liteFxBtn.textContent = liteFxOn ? '已开启' : '已关闭';
+    liteFxBtn.onclick = () => {
+      liteFxOn = !liteFxOn;
+      try { localStorage.setItem('ark_lite_fx_v1', liteFxOn ? '1' : '0'); } catch (e) {}
+      if (Engine.setLiteMode) Engine.setLiteMode(liteFxOn);
+      liteFxBtn.textContent = liteFxOn ? '已开启' : '已关闭';
+      Audio.click();
+      showToast(liteFxOn ? '已开启精简特效（隐藏普通飘字，更流畅）' : '已恢复完整特效', '#9ab3c2');
     };
   }
   el('btn-mute').onclick = () => {

@@ -12,7 +12,7 @@ window.ARK = window.ARK || {};
   let prepStep = 'title'; // 'title' | 'lead' | 'map'
   let selectedMapId = 'chernobog';
   let selectedLeadId = 'silverash';
-  let challengeMode = false;
+  let selectedDiffId = 'normal';
   let isPaused = false;
   let currentShopItems = [];
   let rotateDismissed = false;
@@ -276,9 +276,30 @@ window.ARK = window.ARK || {};
   }
 
   function renderMapStep() {
-    const modeBtn = el('btn-mode-toggle');
-    modeBtn.textContent = challengeMode ? '突袭模式 [CHALLENGE]' : '标准作战';
-    modeBtn.className = challengeMode ? 'btn btn-challenge-on' : 'btn btn-outline';
+    const diffs = D.DIFFICULTIES || [];
+    const selBox = el('diff-selector');
+    const descEl = el('diff-desc');
+    if (selBox) {
+      selBox.innerHTML = '';
+      diffs.forEach((df) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `diff-btn ${selectedDiffId === df.id ? 'active' : ''}`;
+        if (selectedDiffId === df.id) {
+          btn.style.borderColor = df.color;
+          btn.style.color = df.color;
+        }
+        btn.textContent = df.shortTag;
+        btn.onclick = () => {
+          Audio.click();
+          selectedDiffId = df.id;
+          renderMapStep();
+        };
+        selBox.appendChild(btn);
+      });
+    }
+    const curDiff = diffs.find((x) => x.id === selectedDiffId) || diffs[0];
+    if (descEl && curDiff) descEl.textContent = curDiff.desc;
 
     const tabs = el('map-tabs');
     tabs.innerHTML = '';
@@ -420,7 +441,7 @@ window.ARK = window.ARK || {};
 
   function updateHud(snap) {
     if (!snap) return;
-    el('hud-map-name').textContent = snap.mapName + (snap.endless ? ' [无尽]' : snap.challengeMode ? ' [突袭]' : '');
+    el('hud-map-name').textContent = snap.mapName + (snap.endless ? ' [无尽]' : snap.diffId && snap.diffId !== 'normal' ? ` [${snap.diffTag}]` : '');
     el('hud-timer').textContent = fmtTime(snap.time);
     el('hud-level').textContent = snap.level;
     el('hud-kills').textContent = snap.kills;
@@ -978,7 +999,7 @@ window.ARK = window.ARK || {};
     el('pause-modal').classList.add('hidden');
     el('hud').classList.remove('hidden');
     checkOrientationGuard();
-    Engine.startRun(selectedMapId, selectedLeadId, { challengeMode, meta: meta.upgrades });
+    Engine.startRun(selectedMapId, selectedLeadId, { diffId: selectedDiffId, challengeMode: selectedDiffId !== 'normal', meta: meta.upgrades });
   }
 
   function returnHome() {
@@ -1143,11 +1164,6 @@ window.ARK = window.ARK || {};
 
   // Wire gameplay buttons
   el('btn-start-run').onclick = startRun;
-  el('btn-mode-toggle').onclick = () => {
-    Audio.click();
-    challengeMode = !challengeMode;
-    renderMapStep();
-  };
   el('btn-open-meta').onclick = () => {
     Audio.click();
     renderMetaModal();

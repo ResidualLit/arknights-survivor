@@ -472,7 +472,10 @@ window.ARK.Engine = (function () {
 
     const options = opts || {};
     const meta = options.meta || {};
-    const challengeMode = !!options.challengeMode;
+    const diffs = window.ARK.DATA.DIFFICULTIES || [];
+    const reqDiffId = options.diffId || (options.challengeMode ? 'hard' : 'normal');
+    const diffDef = diffs.find((x) => x.id === reqDiffId) || diffs[0] || { id: 'normal', name: 'N0 标准作战', shortTag: 'N0 标准', hpMult: 1, atkMult: 1, spdMult: 1, spawnMult: 1, bossCdMult: 1, orundumMult: 1 };
+    const challengeMode = diffDef.id !== 'normal';
     const maxHp = lead.hp + (meta.hp || 0) * 15;
     const startIngots = 12 + (meta.ingot || 0) * 8;
 
@@ -480,6 +483,8 @@ window.ARK.Engine = (function () {
       running: true,
       paused: false,
       ended: false,
+      diffId: diffDef.id,
+      diffDef,
       challengeMode,
       endless: false,
       endlessBossTimer: 80,
@@ -1325,9 +1330,13 @@ window.ARK.Engine = (function () {
     }
 
     let title = def.endingTitle;
-    if (state.challengeMode) title += ' [突袭]';
+    if (state.diffDef && state.diffId !== 'normal') title += ` [${state.diffDef.shortTag}]`;
     if (state.robbedKannott) title += ' · 「行商噩梦」';
     endRun(true, 'OPERATION CLEAR', title, def.endingDesc, boss.id);
+  }
+
+  function nextXpNeed(cur, lv) {
+    return lv < 8 ? Math.round(cur * 1.18 + 30) : Math.round(cur * 1.10 + 55);
   }
 
   function buildDmgStats() {
@@ -1353,7 +1362,8 @@ window.ARK.Engine = (function () {
     let base = Math.floor(state.kills * 0.6) + Math.floor(state.time * 0.45);
     if (victory) base += 120;
     if (state.endless) base += state.endlessBossCount * 60;
-    if (state.challengeMode) base = Math.round(base * 1.8);
+    const mult = (state.diffDef && state.diffDef.orundumMult) || (state.challengeMode ? 1.5 : 1);
+    if (mult !== 1) base = Math.round(base * mult);
     return Math.max(20, base);
   }
 
@@ -1383,6 +1393,8 @@ window.ARK.Engine = (function () {
         dmgStats: buildDmgStats(),
         hadEvolution: !!state.hadEvolution,
         robbedKannott: state.robbedKannott,
+        diffId: state.diffId || 'normal',
+        diffTag: (state.diffDef && state.diffDef.shortTag) || 'N0 标准',
         challengeMode: state.challengeMode,
         endless: state.endless,
         orundumEarned: calcOrundum(victory)
@@ -1397,8 +1409,9 @@ window.ARK.Engine = (function () {
     const a = Math.random() * Math.PI * 2;
     const d = 520 + Math.random() * 140;
     const pos = clampToWorld(p.x + Math.cos(a) * d, p.y + Math.sin(a) * d, 40);
-    const hpScale = (1 + state.time / 140 + Math.pow(state.time / 360, 2)) * (state.challengeMode ? 1.35 : 1) * (state.endless ? 1.35 : 1);
-    const atkScale = (1 + state.time / 480) * (state.challengeMode ? 1.25 : 1) * (state.endless ? 1.2 : 1);
+    const dd = state.diffDef || { hpMult: 1, atkMult: 1, spdMult: 1 };
+    const hpScale = (1 + state.time / 140 + Math.pow(state.time / 360, 2)) * (dd.hpMult || 1) * (state.endless ? 1.35 : 1);
+    const atkScale = (1 + state.time / 480) * (dd.atkMult || 1) * (state.endless ? 1.2 : 1);
     const elMult = eliteHpMult || 4.2;
     const e = {
       id: def.id,
@@ -1408,7 +1421,7 @@ window.ARK.Engine = (function () {
       hp: Math.round(def.hp * hpScale * (isElite ? elMult : 1)),
       maxHp: Math.round(def.hp * hpScale * (isElite ? elMult : 1)),
       atk: Math.round(def.atk * atkScale * (isElite ? 1.35 : 1)),
-      speed: def.speed * (isElite ? 1.08 : 1),
+      speed: def.speed * (isElite ? 1.08 : 1) * (dd.spdMult || 1),
       radius: def.radius + (eliteHpMult >= 10 ? 12 : isElite ? 7 : 0),
       color: isElite ? '#facc15' : def.color,
       icon: def.icon,
@@ -1454,8 +1467,9 @@ window.ARK.Engine = (function () {
     const p = state.player;
     const a = -Math.PI / 2;
     const pos = clampToWorld(p.x + Math.cos(a) * 420, p.y + Math.sin(a) * 420, 60);
-    const hpMult = (state.challengeMode ? 1.35 : 1) * (state.endless ? 1 + state.endlessBossCount * 0.35 : 1);
-    const atkMult = (state.challengeMode ? 1.25 : 1) * (state.endless ? 1 + state.endlessBossCount * 0.15 : 1);
+    const dd = state.diffDef || { hpMult: 1, atkMult: 1, spdMult: 1 };
+    const hpMult = (dd.hpMult || 1) * (state.endless ? 1 + state.endlessBossCount * 0.35 : 1);
+    const atkMult = (dd.atkMult || 1) * (state.endless ? 1 + state.endlessBossCount * 0.15 : 1);
     state.endlessBossCount++;
 
     state.boss = {
@@ -1468,7 +1482,7 @@ window.ARK.Engine = (function () {
       hp: Math.round(def.hp * hpMult),
       maxHp: Math.round(def.hp * hpMult),
       atk: Math.round(def.atk * atkMult),
-      speed: def.speed,
+      speed: def.speed * Math.min(1.15, dd.spdMult || 1),
       radius: def.radius,
       color: def.color,
       res: def.res,
@@ -1514,7 +1528,7 @@ window.ARK.Engine = (function () {
     if (state.xp >= state.xpNeed) {
       state.xp -= state.xpNeed;
       state.level++;
-      state.xpNeed = Math.round(state.xpNeed * 1.28 + 38);
+      state.xpNeed = nextXpNeed(state.xpNeed, state.level);
       triggerLevelUp();
       return;
     }
@@ -1774,7 +1788,8 @@ window.ARK.Engine = (function () {
     // Spawn waves (8-minute escalating curve)
     if (!state.boss) {
       state.spawnTimer -= dt;
-      const spawnInterval = Math.max(0.24, 1.15 - state.time / 480) * (state.endless ? 0.78 : 1);
+      const spMult = (state.diffDef && state.diffDef.spawnMult) || 1;
+      const spawnInterval = Math.max(0.18, (1.15 - state.time / 480) / spMult) * (state.endless ? 0.78 : 1);
       if (state.spawnTimer <= 0 && state.enemies.length < 110) {
         state.spawnTimer = spawnInterval;
         const pool = state.map.enemies;
@@ -2944,7 +2959,8 @@ window.ARK.Engine = (function () {
     b.skillTimer -= dt * (b.silenceTimer > 0 ? 0.6 : 1);
     if (b.skillTimer <= 0) {
       b.patternIdx = (b.patternIdx + 1) % 3;
-      b.skillTimer = b.phase === 2 ? 2.1 : 2.9;
+      const bossCdMult = (state.diffDef && state.diffDef.bossCdMult) || 1;
+      b.skillTimer = (b.phase === 2 ? 2.1 : 2.9) * bossCdMult;
 
       if (b.id === 'frostnova') {
         if (b.patternIdx === 0) fireRing(b.x, b.y, b.phase === 2 ? 18 : 12, 220, '#7dd3fc', 16);
@@ -3022,7 +3038,7 @@ window.ARK.Engine = (function () {
           if (state.xp >= state.xpNeed) {
             state.xp -= state.xpNeed;
             state.level++;
-            state.xpNeed = Math.round(state.xpNeed * 1.28 + 38);
+            state.xpNeed = nextXpNeed(state.xpNeed, state.level);
             triggerLevelUp();
           }
         } else if (pk.type === 'ingot') {
@@ -3419,6 +3435,8 @@ window.ARK.Engine = (function () {
       hazardType: state.map.hazardType,
       yanMode: state.yanMode,
       yanTimer: Math.ceil(state.yanTimer),
+      diffId: state.diffId || 'normal',
+      diffTag: (state.diffDef && state.diffDef.shortTag) || 'N0 标准',
       challengeMode: state.challengeMode,
       endless: state.endless,
       time: state.time,
@@ -4723,6 +4741,7 @@ window.ARK.Engine = (function () {
         savedAt: Date.now(),
         mapId: state.mapId,
         leadId: state.leadId,
+        diffId: state.diffId || 'normal',
         challengeMode: !!state.challengeMode,
         endless: !!state.endless,
         endlessBossTimer: state.endlessBossTimer,
@@ -4796,7 +4815,7 @@ window.ARK.Engine = (function () {
     const D = window.ARK.DATA;
     if (!s || !D.MAPS[s.mapId] || !D.LEADS[s.leadId]) return false;
 
-    startRun(s.mapId, s.leadId, { challengeMode: !!s.challengeMode, meta: {} });
+    startRun(s.mapId, s.leadId, { diffId: s.diffId || (s.challengeMode ? 'hard' : 'normal'), challengeMode: !!s.challengeMode, meta: {} });
     state.endless = !!s.endless;
     state.endlessBossTimer = s.endlessBossTimer != null ? s.endlessBossTimer : 80;
     state.endlessBossCount = s.endlessBossCount || 0;

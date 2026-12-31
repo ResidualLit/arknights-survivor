@@ -951,6 +951,49 @@ kbd {
 .skill-cutin.evo-cutin .cutin-tag { color: #fef08a; }
 .skill-cutin.evo-cutin .cutin-skill { color: #facc15; }
 
+/* 4-Tier Difficulty Selector (N0-N3) */
+.diff-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: flex-end;
+}
+.diff-selector {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.diff-btn {
+  background: #1b1e21;
+  border: 1px solid rgba(232, 234, 237, 0.2);
+  color: #9aa1a9;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 6px 10px;
+  cursor: pointer;
+  letter-spacing: 0.5px;
+  transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+.diff-btn:hover {
+  color: #e8eaed;
+  border-color: rgba(232, 234, 237, 0.45);
+}
+.diff-btn.active {
+  background: #24282d;
+  color: #e8eaed;
+  border-width: 1.5px;
+}
+.diff-desc {
+  font-size: 10px;
+  color: #8d949c;
+  text-align: right;
+}
+@media (max-width: 720px) {
+  .diff-wrap { align-items: stretch; width: 100%; }
+  .diff-selector { display: grid; grid-template-columns: repeat(2, 1fr); }
+  .diff-desc { text-align: left; }
+}
+
 .hud-relics {
   display: flex;
   gap: 4px;

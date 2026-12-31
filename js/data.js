@@ -1112,6 +1112,13 @@ window.ARK.DATA = {
     { id: 'endless_12m', name: '无尽行者', desc: '在无尽模式中存活满 12 分钟', reward: 280, color: '#c084fc', icon: '∞' }
   ],
 
+  DIFFICULTIES: [
+    { id: 'normal', name: 'N0 标准作战', shortTag: 'N0 标准', hpMult: 1.0, atkMult: 1.0, spdMult: 1.0, spawnMult: 1.0, bossCdMult: 1.0, orundumMult: 1.0, color: '#9ab3c2', desc: '均衡体验 · 适合熟悉干员与地图机制' },
+    { id: 'hard', name: 'N1 突袭作战', shortTag: 'N1 突袭', hpMult: 1.35, atkMult: 1.22, spdMult: 1.06, spawnMult: 1.12, bossCdMult: 0.90, orundumMult: 1.5, color: '#c89b3c', desc: '敌血1.35x · 敌攻1.22x · 合成玉1.5x' },
+    { id: 'extreme', name: 'N2 灾厄契约', shortTag: 'N2 灾厄', hpMult: 1.85, atkMult: 1.45, spdMult: 1.12, spawnMult: 1.24, bossCdMult: 0.82, orundumMult: 2.1, color: '#fb923c', desc: '敌血1.85x · 敌攻1.45x · 合成玉2.1x' },
+    { id: 'catastrophe', name: 'N3 绝境天灾', shortTag: 'N3 天灾', hpMult: 2.60, atkMult: 1.75, spdMult: 1.18, spawnMult: 1.36, bossCdMult: 0.75, orundumMult: 2.8, color: '#c94a44', desc: '敌血2.6x · 敌攻1.75x · 合成玉2.8x' }
+  ],
+
   ENCOUNTERS: [
     {
       id: 'snow_echo',

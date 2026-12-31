@@ -1,0 +1,195 @@
+window.ARK = window.ARK || {};
+
+window.ARK.Assets = (function () {
+  const STORAGE_PREFIX = 'ark_custom_img_v1_';
+  const cache = {}; // key -> Image | null
+  const customUrls = {}; // key -> dataUrl
+
+  function registerSlot(key, path) {
+    if (customUrls[key]) return;
+    if (key in cache) return;
+    cache[key] = null;
+    const img = new Image();
+    img.onload = function () {
+      if (!customUrls[key]) {
+        cache[key] = img;
+        window.dispatchEvent(new CustomEvent('ark-asset-updated', { detail: { key } }));
+      }
+    };
+    img.onerror = function () {
+      // Optional asset missing - silent fallback to vector emblem
+    };
+    img.src = path;
+  }
+
+  function init() {
+    const D = window.ARK.DATA;
+    // Load persisted custom images first
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith(STORAGE_PREFIX)) {
+          const assetKey = k.slice(STORAGE_PREFIX.length);
+          const dataUrl = localStorage.getItem(k);
+          if (dataUrl) {
+            customUrls[assetKey] = dataUrl;
+            const img = new Image();
+            img.onload = function () {
+              cache[assetKey] = img;
+              window.dispatchEvent(new CustomEvent('ark-asset-updated', { detail: { key: assetKey } }));
+            };
+            img.src = dataUrl;
+          }
+        }
+      }
+    } catch (e) {
+      // localStorage may be restricted in some environments
+    }
+
+    // Attempt optional local file preload
+    Object.keys(D.LEADS).forEach((id) => {
+      registerSlot(`op_${id}_avatar`, `assets/operators/${id}_avatar.png`);
+      registerSlot(`op_${id}_cutin`, `assets/operators/${id}_cutin.png`);
+      registerSlot(`op_${id}_sprite`, `assets/operators/${id}_sprite.png`);
+    });
+    Object.keys(D.SUPPORTS).forEach((id) => {
+      registerSlot(`op_${id}_avatar`, `assets/operators/${id}_avatar.png`);
+      registerSlot(`op_${id}_sprite`, `assets/operators/${id}_sprite.png`);
+    });
+    Object.keys(D.BOSSES).forEach((id) => {
+      registerSlot(`boss_${id}`, `assets/enemies/${id}.png`);
+    });
+    Object.keys(D.MAPS).forEach((id) => {
+      registerSlot(`map_${id}`, `assets/maps/${id}.png`);
+    });
+    Object.keys(D.RELICS).forEach((id) => {
+      registerSlot(`relic_${id}`, `assets/relics/${id}.png`);
+    });
+  }
+
+  function setCustomImage(key, dataUrl) {
+    customUrls[key] = dataUrl;
+    const img = new Image();
+    img.onload = function () {
+      cache[key] = img;
+      window.dispatchEvent(new CustomEvent('ark-asset-updated', { detail: { key } }));
+    };
+    img.src = dataUrl;
+    // Persist if small enough
+    if (dataUrl && dataUrl.length < 1800000) {
+      try {
+        localStorage.setItem(STORAGE_PREFIX + key, dataUrl);
+      } catch (e) {
+        // Ignore quota errors
+      }
+    }
+  }
+
+  function clearCustomImage(key) {
+    delete customUrls[key];
+    delete cache[key];
+    try {
+      localStorage.removeItem(STORAGE_PREFIX + key);
+    } catch (e) {}
+    window.dispatchEvent(new CustomEvent('ark-asset-updated', { detail: { key } }));
+  }
+
+  function clearAllCustom() {
+    Object.keys(customUrls).forEach((k) => {
+      delete cache[k];
+      delete customUrls[k];
+    });
+    try {
+      const toDel = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith(STORAGE_PREFIX)) toDel.push(k);
+      }
+      toDel.forEach((k) => localStorage.removeItem(k));
+    } catch (e) {}
+    window.dispatchEvent(new CustomEvent('ark-asset-updated', { detail: { key: '*' } }));
+  }
+
+  function getImage(key) {
+    const img = cache[key];
+    if (img && img.complete && img.naturalWidth > 0) return img;
+    return null;
+  }
+
+  function getSrc(key) {
+    const img = getImage(key);
+    return img ? img.src : null;
+  }
+
+  function drawEntitySprite(ctx, key, x, y, radius, opts) {
+    const img = getImage(key);
+    const borderColor = (opts && opts.borderColor) || '#00d8ff';
+    const fillColor = (opts && opts.fillColor) || '#1e293b';
+    const iconText = (opts && opts.icon) || '?';
+    const isBoss = !!(opts && opts.isBoss);
+    const flash = (opts && opts.flash) || 0;
+
+    ctx.save();
+    ctx.translate(x, y);
+
+    // Outer tactical ring
+    ctx.beginPath();
+    ctx.arc(0, 0, radius + (isBoss ? 4 : 2), 0, Math.PI * 2);
+    ctx.fillStyle = isBoss ? 'rgba(0,0,0,0.65)' : 'rgba(0,0,0,0.45)';
+    ctx.fill();
+    ctx.lineWidth = isBoss ? 3.5 : 2.2;
+    ctx.strokeStyle = flash > 0 ? '#ffffff' : borderColor;
+    ctx.stroke();
+
+    // Inner clipped image or vector emblem
+    ctx.beginPath();
+    ctx.arc(0, 0, radius, 0, Math.PI * 2);
+    ctx.closePath();
+    ctx.clip();
+
+    if (img) {
+      const aspect = img.naturalWidth / img.naturalHeight;
+      let dw = radius * 2;
+      let dh = radius * 2;
+      if (aspect > 1) dw = dh * aspect;
+      else dh = dw / aspect;
+      ctx.drawImage(img, -dw / 2, -dh / 2, dw, dh);
+    } else {
+      ctx.fillStyle = fillColor;
+      ctx.fillRect(-radius, -radius, radius * 2, radius * 2);
+
+      // Subtle diagonal PRTS stripe
+      ctx.fillStyle = 'rgba(255,255,255,0.08)';
+      ctx.beginPath();
+      ctx.moveTo(-radius, radius * 0.2);
+      ctx.lineTo(radius, -radius * 0.6);
+      ctx.lineTo(radius, radius);
+      ctx.lineTo(-radius, radius);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = `900 ${Math.round(radius * 0.95)}px "Microsoft YaHei", "PingFang SC", sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(iconText, 0, 1);
+    }
+
+    if (flash > 0) {
+      ctx.fillStyle = `rgba(255,255,255,${Math.min(0.75, flash)})`;
+      ctx.fillRect(-radius, -radius, radius * 2, radius * 2);
+    }
+
+    ctx.restore();
+  }
+
+  return {
+    init,
+    setCustomImage,
+    clearCustomImage,
+    clearAllCustom,
+    getImage,
+    getSrc,
+    drawEntitySprite
+  };
+})();

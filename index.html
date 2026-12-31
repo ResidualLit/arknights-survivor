@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>泰拉突围：集成协议 | 明日方舟同人原型</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <!-- Fullscreen Canvas -->
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Skill Cut-in Banner -->
+  <div id="skill-cutin" class="skill-cutin hidden">
+    <div class="cutin-stripe"></div>
+    <div class="cutin-content">
+      <img id="cutin-img" class="cutin-img hidden" alt="" />
+      <div class="cutin-text">
+        <div class="cutin-tag">ACTIVE SKILL // 干员技能展开</div>
+        <div id="cutin-op" class="cutin-op">银灰</div>
+        <div id="cutin-skill" class="cutin-skill">真银斩</div>
+        <div id="cutin-quote" class="cutin-quote">“此身即剑，斩断霜雪！”</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Boss Warning Banner -->
+  <div id="boss-warn-banner" class="boss-warn-banner hidden">
+    <div class="boss-warn-title">WARNING // 高能强敌接近</div>
+    <div id="boss-warn-sub" class="boss-warn-sub">DETECTED: FROSTNOVA</div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- Prep / Title Screen -->
+  <div id="prep-screen" class="screen-overlay">
+    <div class="prep-container">
+      <header class="prep-header">
+        <div>
+          <div class="prts-kicker">RHODES ISLAND // PRTS INTEGRATED PROTOCOL v0.1</div>
+          <h1 class="game-title">泰拉突围：<span>集成协议</span></h1>
+          <p class="game-sub">明日方舟非商业同人原型 · 四大主题地图 × 集成战略肉鸽 × 弹幕割草</p>
+        </div>
+        <div class="prep-header-actions">
+          <div class="orundum-pill">合成玉 <span id="header-orundum" class="mono">0</span></div>
+          <button id="btn-open-meta" class="btn btn-outline">后勤强化 & 档案</button>
+          <button id="btn-open-assets" class="btn btn-outline">官方素材工坊</button>
+        </div>
+      </header>
+
+      <section class="prep-section">
+        <div class="section-label"><span>01</span> 选择作战区域（4 张主题地图全实装）</div>
+        <div id="map-grid" class="map-grid"></div>
+      </section>
+
+      <section class="prep-section">
+        <div class="section-label"><span>02</span> 选择主控领队（初始干员）</div>
+        <div id="lead-grid" class="lead-grid"></div>
+      </section>
+
+      <footer class="prep-footer">
+        <div class="controls-hint">
+          电脑：<kbd>WASD</kbd> 移动 · <kbd>Shift</kbd>/右键 闪避 · <kbd>Space</kbd> 大招 · <kbd>M</kbd> 鼠标跟随 · <kbd>P</kbd> 暂停 ｜ 手机：左手滑动摇杆 · 右手点击大招/闪避
+        </div>
+        <div class="prep-start-group">
+          <button id="btn-mode-toggle" class="btn btn-outline">标准作战</button>
+          <button id="btn-start-run" class="btn btn-primary btn-lg">
+            START OPERATION // 开始行动
+          </button>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Live Battle HUD -->
+  <div id="hud" class="hud hidden">
+    <!-- Top Bar -->
+    <div class="hud-top">
+      <div class="hud-xp-wrap">
+        <div id="hud-xp-fill" class="hud-xp-fill"></div>
+      </div>
+      <div class="hud-top-row">
+        <div class="hud-stats">
+          <div class="hud-chip">
+            <span class="chip-lbl">区域</span>
+            <span id="hud-map-name" class="chip-val">-</span>
+          </div>
+          <div class="hud-chip">
+            <span class="chip-lbl">时间</span>
+            <span id="hud-timer" class="chip-val mono">00:00</span>
+          </div>
+          <div id="hud-yan-chip" class="hud-chip hidden">
+            <span class="chip-lbl">画境灵气</span>
+            <span id="hud-yan-val" class="chip-val">明</span>
+          </div>
+          <div class="hud-chip">
+            <span class="chip-lbl">Lv</span>
+            <span id="hud-level" class="chip-val mono">1</span>
+          </div>
+          <div class="hud-chip">
+            <span class="chip-lbl">击破</span>
+            <span id="hud-kills" class="chip-val mono">0</span>
+          </div>
+          <div class="hud-chip ingot-chip">
+            <span class="chip-lbl">源石锭</span>
+            <span id="hud-ingots" class="chip-val mono">12</span>
+          </div>
+          <div class="hud-chip">
+            <span class="chip-lbl">强敌抵达</span>
+            <span id="hud-boss-cd" class="chip-val mono">02:50</span>
+          </div>
+        </div>
+        <div class="hud-actions">
+          <button id="btn-mouse-toggle" class="icon-btn" title="切换鼠标跟随 (M)">鼠标:关</button>
+          <button id="btn-mute" class="icon-btn" title="静音切换">音效:开</button>
+          <button id="btn-pause" class="icon-btn" title="暂停 (P)">暂停</button>
+        </div>
+      </div>
+      <div id="hud-relics" class="hud-relics"></div>
+    </div>
+
+    <!-- Boss HP Bar -->
+    <div id="boss-bar-wrap" class="boss-bar-wrap hidden">
+      <div class="boss-bar-head">
+        <span id="boss-name" class="boss-name">霜星</span>
+        <span id="boss-title" class="boss-title">雪怪小队队长</span>
+        <span id="boss-hp-text" class="boss-hp-text mono">3400 / 3400</span>
+      </div>
+      <div class="boss-bar-track">
+        <div id="boss-bar-fill" class="boss-bar-fill"></div>
+      </div>
+    </div>
+
+    <!-- Bottom Left Lead Panel -->
+    <div class="hud-bottom-left">
+      <div id="hud-lead-avatar" class="lead-avatar"></div>
+      <div class="lead-bars">
+        <div class="lead-name-row">
+          <span id="hud-lead-name" class="lead-name">银灰</span>
+          <span id="hud-status-tags" class="status-tags"></span>
+        </div>
+        <div class="bar-group">
+          <div class="bar-track hp-track">
+            <div id="hud-hp-fill" class="bar-fill hp-fill"></div>
+            <div id="hud-hp-text" class="bar-text mono">155 / 155</div>
+          </div>
+        </div>
+        <div id="hud-nervous-wrap" class="bar-group hidden">
+          <div class="bar-track nervous-track">
+            <div id="hud-nervous-fill" class="bar-fill nervous-fill"></div>
+            <div id="hud-nervous-text" class="bar-text mono">神经损伤 0%</div>
+          </div>
+        </div>
+        <div class="bar-group sp-row">
+          <div class="bar-track sp-track">
+            <div id="hud-sp-fill" class="bar-fill sp-fill"></div>
+            <div id="hud-sp-text" class="bar-text mono">SP 0 / 55</div>
+          </div>
+          <button id="btn-cast-skill" class="skill-btn">
+            <span id="hud-skill-name">真银斩</span>
+            <kbd>Space</kbd>
+          </button>
+          <button id="dash-btn" class="skill-btn dash-btn">
+            <span id="hud-dash-cd">闪避</span>
+            <kbd>Shift</kbd>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Right Support Squad -->
+    <div id="hud-supports" class="hud-bottom-right"></div>
+
+    <!-- Mobile Touch Action Buttons -->
+    <div id="touch-controls" class="touch-controls hidden">
+      <button id="touch-dash-btn" class="touch-btn touch-dash-btn" type="button">
+        <span id="touch-dash-lbl">闪避</span>
+      </button>
+      <button id="touch-skill-btn" class="touch-btn touch-skill-btn" type="button">
+        <span id="touch-skill-lbl">大招</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Pause Overlay -->
+  <div id="pause-modal" class="modal-backdrop hidden">
+    <div class="modal-card modal-sm">
+      <div class="modal-kicker">OPERATION PAUSED</div>
+      <h2>行动已暂停</h2>
+      <div class="modal-actions-col">
+        <button id="btn-resume" class="btn btn-primary">继续行动</button>
+        <button id="btn-restart-pause" class="btn btn-outline">返回部署界面</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Level Up Modal -->
+  <div id="levelup-modal" class="modal-backdrop hidden">
+    <div class="modal-card modal-lg">
+      <div class="modal-kicker">TACTICAL PROMOTION // 等级提升</div>
+      <h2 id="levelup-title">Lv.2 — 选择招募干员或藏品</h2>
+      <div id="levelup-grid" class="draft-grid"></div>
+    </div>
+  </div>
+
+  <!-- Encounter Modal -->
+  <div id="encounter-modal" class="modal-backdrop hidden">
+    <div class="modal-card modal-md">
+      <div id="enc-badge" class="modal-kicker">不期而遇</div>
+      <h2 id="enc-title">事件标题</h2>
+      <p id="enc-text" class="enc-text"></p>
+      <div id="enc-choices" class="enc-choices"></div>
+    </div>
+  </div>
+
+  <!-- Kannott Shop Modal -->
+  <div id="shop-modal" class="modal-backdrop hidden">
+    <div class="modal-card modal-lg">
+      <div class="shop-header">
+        <div>
+          <div class="modal-kicker">ROGUE TRADER // 诡意行商</div>
+          <h2>坎诺特的临时黑市</h2>
+        </div>
+        <div class="shop-ingots">当前源石锭：<span id="shop-ingot-count" class="mono">0</span></div>
+      </div>
+      <div id="shop-grid" class="draft-grid"></div>
+      <div class="shop-footer">
+        <button id="btn-shop-heal" class="btn btn-outline">战地医疗（回复 50% 生命 · 10 锭）</button>
+        <button id="btn-shop-rob" class="btn btn-danger">抢劫坎诺特！（白拿2件藏品 + 触发精英伏击）</button>
+        <button id="btn-shop-close" class="btn btn-primary">离开商店</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Asset Workshop Modal -->
+  <div id="asset-modal" class="modal-backdrop hidden">
+    <div class="modal-card modal-lg">
+      <div class="shop-header">
+        <div>
+          <div class="modal-kicker">LOCAL OFFICIAL ASSET WORKSHOP</div>
+          <h2>官方素材工坊（即插即用）</h2>
+        </div>
+        <button id="btn-asset-close" class="btn btn-outline">完成并关闭</button>
+      </div>
+      <p class="asset-tip">
+        点击任意槽位即可选择你本地保存的《明日方舟》官方立绘/头像/SD图，实时替换游戏画面（小图会自动保存在浏览器本地）。也可以直接将图片放入 <code>assets/</code> 对应目录（详见 <code>assets/README.md</code>）。
+      </p>
+      <div id="asset-grid" class="asset-grid"></div>
+      <div class="shop-footer">
+        <button id="btn-asset-reset" class="btn btn-danger">清空已上传的自定义图片</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Logistics & Archive Modal -->
+  <div id="meta-modal" class="modal-backdrop hidden">
+    <div class="modal-card modal-lg">
+      <div class="shop-header">
+        <div>
+          <div class="modal-kicker">RHODES ISLAND // LOGISTICS & ARCHIVES</div>
+          <h2>后勤强化 & 集成战略档案</h2>
+        </div>
+        <div class="meta-head-right">
+          <span class="orundum-pill">合成玉 <span id="meta-orundum" class="mono">0</span></span>
+          <button id="btn-meta-close" class="btn btn-outline">关闭</button>
+        </div>
+      </div>
+      <div class="section-label"><span>01</span> 永久后勤强化（消耗合成玉，跨局生效）</div>
+      <div id="meta-upgrades-grid" class="meta-grid"></div>
+      <div class="section-label" style="margin-top:18px"><span>02</span> 作战档案与图鉴进度</div>
+      <div id="meta-archive-body" class="archive-box"></div>
+    </div>
+  </div>
+
+  <!-- Elite Chest / Module Evolution Modal -->
+  <div id="chest-modal" class="modal-backdrop hidden">
+    <div class="modal-card modal-md chest-card">
+      <div class="modal-kicker">AIRDROP SUPPLY // 精英空投开启</div>
+      <h2 id="chest-tier">罗德岛精英补给箱</h2>
+      <div id="chest-rewards" class="chest-rewards"></div>
+      <div class="modal-actions-row">
+        <button id="btn-chest-confirm" class="btn btn-primary btn-lg">收入囊中并继续作战</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Result Modal -->
+  <div id="result-modal" class="modal-backdrop hidden">
+    <div class="modal-card modal-md result-card">
+      <div id="res-banner" class="result-banner">OPERATION CLEAR</div>
+      <h2 id="res-ending">常规结局</h2>
+      <p id="res-desc" class="enc-text"></p>
+      <div id="res-orundum" class="res-orundum mono">+0 合成玉</div>
+      <div id="res-stats" class="result-stats"></div>
+      <div id="res-loadout" class="result-loadout"></div>
+      <div class="modal-actions-row">
+        <button id="btn-result-endless" class="btn btn-danger hidden">进入无尽模式</button>
+        <button id="btn-result-retry" class="btn btn-primary">再战一局</button>
+        <button id="btn-result-home" class="btn btn-outline">返回部署界面</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/assets.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/ui.js"></script>
+</body>
+</html>

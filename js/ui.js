@@ -1,0 +1,666 @@
+window.ARK = window.ARK || {};
+
+(function () {
+  const D = window.ARK.DATA;
+  const Assets = window.ARK.Assets;
+  const Engine = window.ARK.Engine;
+  const Audio = window.ARK.Audio;
+
+  const META_KEY = 'ark_meta_v1';
+  let meta = loadMeta();
+
+  let selectedMapId = 'chernobog';
+  let selectedLeadId = 'silverash';
+  let challengeMode = false;
+  let isPaused = false;
+  let currentShopItems = [];
+  let isTouchUI = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+
+  const el = (id) => document.getElementById(id);
+
+  function loadMeta() {
+    const def = {
+      orundum: 0,
+      upgrades: { hp: 0, atk: 0, spd: 0, ingot: 0 },
+      clearedMaps: [],
+      endings: [],
+      relics: [],
+      bestKills: 0
+    };
+    try {
+      const raw = localStorage.getItem(META_KEY);
+      if (!raw) return def;
+      const parsed = JSON.parse(raw);
+      return {
+        orundum: Number(parsed.orundum) || 0,
+        upgrades: Object.assign({ hp: 0, atk: 0, spd: 0, ingot: 0 }, parsed.upgrades || {}),
+        clearedMaps: Array.isArray(parsed.clearedMaps) ? parsed.clearedMaps : [],
+        endings: Array.isArray(parsed.endings) ? parsed.endings : [],
+        relics: Array.isArray(parsed.relics) ? parsed.relics : [],
+        bestKills: Number(parsed.bestKills) || 0
+      };
+    } catch (e) {
+      return def;
+    }
+  }
+
+  function saveMeta() {
+    try {
+      localStorage.setItem(META_KEY, JSON.stringify(meta));
+    } catch (e) {}
+  }
+
+  function fmtTime(sec) {
+    const s = Math.max(0, Math.floor(sec));
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+  }
+
+  function avatarHtml(key, fallbackText, borderColor) {
+    const src = Assets.getSrc(key);
+    const style = borderColor ? `style="border-color:${borderColor}"` : '';
+    if (src) return `<div class="avatar-box" ${style}><img src="${src}" alt="" /></div>`;
+    return `<div class="avatar-box" ${style}>${fallbackText}</div>`;
+  }
+
+  function renderPrep() {
+    el('header-orundum').textContent = meta.orundum;
+
+    const modeBtn = el('btn-mode-toggle');
+    modeBtn.textContent = challengeMode ? '突袭模式 [CHALLENGE]' : '标准作战';
+    modeBtn.className = challengeMode ? 'btn btn-challenge-on' : 'btn btn-outline';
+
+    const mapGrid = el('map-grid');
+    mapGrid.innerHTML = '';
+    Object.values(D.MAPS).forEach((m) => {
+      const boss = D.BOSSES[m.bossId];
+      const cleared = meta.clearedMaps.indexOf(m.id) !== -1;
+      const card = document.createElement('div');
+      card.className = `select-card ${selectedMapId === m.id ? 'active' : ''}`;
+      card.innerHTML = `
+        <div class="card-accent-bar" style="background:linear-gradient(90deg,${m.accent},${m.accent2})"></div>
+        <div class="map-tag" style="color:${m.accent}">${m.topologyLabel || m.tag}${cleared ? ' · 已通关' : ''}</div>
+        <div class="card-title">${m.name}</div>
+        <div class="card-en">${m.enName}</div>
+        <div class="card-mech"><b>${m.hazardName}：</b>${m.hazardDesc}</div>
+        <div class="card-boss">关底 Boss：${boss.name}${m.hiddenBossId ? ' / 隐藏：爱国者' : ''}</div>
+      `;
+      card.onclick = () => {
+        Audio.click();
+        selectedMapId = m.id;
+        renderPrep();
+      };
+      mapGrid.appendChild(card);
+    });
+
+    const leadGrid = el('lead-grid');
+    leadGrid.innerHTML = '';
+    Object.values(D.LEADS).forEach((ld) => {
+      const card = document.createElement('div');
+      card.className = `select-card lead-card ${selectedLeadId === ld.id ? 'active' : ''}`;
+      card.innerHTML = `
+        <div class="card-accent-bar" style="background:${ld.color}"></div>
+        ${avatarHtml(`op_${ld.id}_avatar`, ld.icon, ld.color)}
+        <div>
+          <div class="card-title">${ld.name} <span style="font-size:11px;color:${ld.color};font-weight:700">${ld.role}</span></div>
+          <div class="lead-stats">
+            <span>生命 ${ld.hp + (meta.upgrades.hp || 0) * 15}</span>
+            <span>移速 ${ld.speed}</span>
+            <span>SP ${ld.spMax}</span>
+          </div>
+          <div class="lead-skill-line"><b>主动 · ${ld.skillName}：</b>${ld.skillDesc}</div>
+          <div class="lead-skill-line" style="margin-top:3px"><b>天赋 · ${ld.talentName}：</b>${ld.talentDesc}</div>
+        </div>
+      `;
+      card.onclick = () => {
+        Audio.click();
+        selectedLeadId = ld.id;
+        renderPrep();
+      };
+      leadGrid.appendChild(card);
+    });
+  }
+
+  function showToast(text, color) {
+    const wrap = el('toast-container');
+    const div = document.createElement('div');
+    div.className = 'toast';
+    div.style.borderLeftColor = color || '#00d8ff';
+    div.textContent = text;
+    wrap.appendChild(div);
+    setTimeout(() => {
+      div.style.opacity = '0';
+      div.style.transition = 'opacity 0.25s ease';
+      setTimeout(() => div.remove(), 260);
+    }, 2600);
+  }
+
+  function showBossWarning(bossDef) {
+    const banner = el('boss-warn-banner');
+    el('boss-warn-sub').textContent = `DETECTED: ${bossDef.name} // ${bossDef.title}`;
+    banner.classList.remove('hidden');
+    setTimeout(() => banner.classList.add('hidden'), 2800);
+  }
+
+  function showSkillCutin(leadDef) {
+    const wrap = el('skill-cutin');
+    const imgEl = el('cutin-img');
+    const cutinSrc = Assets.getSrc(`op_${leadDef.id}_cutin`) || Assets.getSrc(`op_${leadDef.id}_avatar`);
+    if (cutinSrc) {
+      imgEl.src = cutinSrc;
+      imgEl.classList.remove('hidden');
+    } else {
+      imgEl.classList.add('hidden');
+    }
+    el('cutin-op').textContent = `${leadDef.name} // ${leadDef.role}`;
+    el('cutin-skill').textContent = leadDef.skillName;
+    el('cutin-quote').textContent = leadDef.quote ? `“${leadDef.quote}”` : '';
+    wrap.classList.remove('hidden');
+    wrap.style.animation = 'none';
+    void wrap.offsetWidth;
+    wrap.style.animation = '';
+    setTimeout(() => wrap.classList.add('hidden'), 1380);
+  }
+
+  function updateHud(snap) {
+    if (!snap) return;
+    el('hud-map-name').textContent = snap.mapName + (snap.endless ? ' [无尽]' : snap.challengeMode ? ' [突袭]' : '');
+    el('hud-timer').textContent = fmtTime(snap.time);
+    el('hud-level').textContent = snap.level;
+    el('hud-kills').textContent = snap.kills;
+    el('hud-ingots').textContent = snap.ingots;
+    el('hud-boss-cd').textContent = snap.boss ? '交战中' : fmtTime(snap.timeToBoss);
+    el('hud-xp-fill').style.width = `${Math.min(100, (snap.xp / snap.xpNeed) * 100)}%`;
+
+    const yanChip = el('hud-yan-chip');
+    if (snap.hazardType === 'ink_duality') {
+      yanChip.classList.remove('hidden');
+      const isB = snap.yanMode === 'bright';
+      el('hud-yan-val').textContent = `${isB ? '明·青玉' : '晦·朱砂'} (${snap.yanTimer}s)`;
+      el('hud-yan-val').style.color = isB ? '#34d399' : '#f87171';
+    } else {
+      yanChip.classList.add('hidden');
+    }
+
+    el('hud-relics').innerHTML = snap.relics
+      .map((rid) => {
+        const r = D.RELICS[rid];
+        const src = Assets.getSrc(`relic_${rid}`);
+        return `<div class="relic-badge" style="border-color:${r.color}" title="${r.name}：${r.desc}">${src ? `<img src="${src}" alt="">` : r.icon}</div>`;
+      })
+      .join('');
+
+    const bossWrap = el('boss-bar-wrap');
+    if (snap.boss) {
+      bossWrap.classList.remove('hidden');
+      el('boss-name').textContent = snap.boss.name + (snap.boss.phase === 2 ? ' [二阶段]' : '');
+      el('boss-title').textContent = snap.boss.title;
+      el('boss-hp-text').textContent = `${snap.boss.hp} / ${snap.boss.maxHp}`;
+      el('boss-bar-fill').style.width = `${Math.max(0, (snap.boss.hp / snap.boss.maxHp) * 100)}%`;
+    } else {
+      bossWrap.classList.add('hidden');
+    }
+
+    const leadDef = D.LEADS[snap.leadId];
+    const avSrc = Assets.getSrc(`op_${snap.leadId}_avatar`) || Assets.getSrc(`op_${snap.leadId}_sprite`);
+    el('hud-lead-avatar').style.borderColor = leadDef.color;
+    el('hud-lead-avatar').innerHTML = avSrc ? `<img src="${avSrc}" alt="">` : leadDef.icon;
+    el('hud-lead-name').textContent = snap.leadName;
+
+    const tags = [];
+    if (snap.inHazardSlow) tags.push('寒气减速');
+    if (snap.inHaloBoost) tags.push('光环共振+');
+    if (snap.inYanMatch) tags.push('晦明双倍伤');
+    if (snap.mlynarChargePct > 0) tags.push(`蓄力 ${snap.mlynarChargePct}%`);
+    if (snap.shield > 0) tags.push(`护盾 ${snap.shield}`);
+    el('hud-status-tags').textContent = tags.join(' · ');
+
+    el('hud-hp-fill').style.width = `${Math.max(0, Math.min(100, (snap.hp / snap.maxHp) * 100))}%`;
+    el('hud-hp-text').textContent = `${snap.hp} / ${snap.maxHp}`;
+
+    const nervWrap = el('hud-nervous-wrap');
+    if (snap.hazardType === 'nethersea' || snap.nervous > 0) {
+      nervWrap.classList.remove('hidden');
+      el('hud-nervous-fill').style.width = `${Math.min(100, snap.nervous)}%`;
+      el('hud-nervous-text').textContent = `神经损伤 ${snap.nervous}%`;
+    } else {
+      nervWrap.classList.add('hidden');
+    }
+
+    el('hud-sp-fill').style.width = `${Math.min(100, (snap.sp / snap.spMax) * 100)}%`;
+    el('hud-sp-text').textContent = snap.skillActive ? '技能展开中' : `SP ${snap.sp} / ${snap.spMax}`;
+    el('hud-skill-name').textContent = snap.skillName;
+    const skillBtn = el('btn-cast-skill');
+    const skillReady = snap.sp >= snap.spMax && !snap.skillActive;
+    if (skillReady) skillBtn.classList.add('ready');
+    else skillBtn.classList.remove('ready');
+
+    // Dash button
+    const dashBtn = el('dash-btn');
+    const dashCooling = snap.dashCd > 0.05;
+    if (dashCooling) {
+      el('hud-dash-cd').textContent = `${snap.dashCd.toFixed(1)}s`;
+      dashBtn.classList.remove('ready');
+      dashBtn.classList.add('cooling');
+    } else {
+      el('hud-dash-cd').textContent = '闪避';
+      dashBtn.classList.add('ready');
+      dashBtn.classList.remove('cooling');
+    }
+
+    // Sync mobile touch controls
+    const tc = el('touch-controls');
+    if (isTouchUI) tc.classList.remove('hidden');
+    const tSkillBtn = el('touch-skill-btn');
+    el('touch-skill-lbl').textContent = snap.skillActive ? '展开中' : skillReady ? snap.skillName : `SP ${snap.sp}`;
+    tSkillBtn.classList.toggle('ready', skillReady);
+    const tDashBtn = el('touch-dash-btn');
+    el('touch-dash-lbl').textContent = dashCooling ? `${snap.dashCd.toFixed(1)}s` : '闪避';
+    tDashBtn.classList.toggle('ready', !dashCooling);
+    tDashBtn.classList.toggle('cooling', dashCooling);
+
+    el('hud-supports').innerHTML = snap.supports
+      .map((s) => {
+        const def = D.SUPPORTS[s.id];
+        const evo = s.evolved && D.EVOLUTIONS[s.id];
+        const src = Assets.getSrc(`op_${s.id}_avatar`) || Assets.getSrc(`op_${s.id}_sprite`);
+        const tip = evo ? `${def.name}【模组觉醒·${evo.name}】：${evo.desc}` : `${def.name} Lv.${s.level}：${def.levels[s.level - 1]}`;
+        return `
+          <div class="sup-slot ${s.evolved ? 'evo' : s.level >= 3 ? 'e2' : ''}" title="${tip}">
+            <div class="sup-slot-icon" style="color:${def.color}">${src ? `<img src="${src}" alt="">` : def.icon}</div>
+            <div class="sup-lv">${s.evolved ? '觉醒' : s.level >= 3 ? '精二' : `Lv.${s.level}`}</div>
+          </div>
+        `;
+      })
+      .join('');
+
+    el('btn-mouse-toggle').textContent = `鼠标:${snap.mouseFollow ? '开' : '关'}`;
+  }
+
+  function showLevelUpModal(choices, level) {
+    el('levelup-title').textContent = `Lv.${level} — 选择招募干员或藏品`;
+    const grid = el('levelup-grid');
+    grid.innerHTML = '';
+    choices.forEach((c) => {
+      const card = document.createElement('div');
+      card.className = 'draft-card';
+      card.style.borderTop = `3px solid ${c.color}`;
+      let hintHtml = '';
+      if (c.kind === 'support') {
+        const sd = D.SUPPORTS[c.id];
+        if (sd && sd.evoRelic && D.RELICS[sd.evoRelic]) {
+          hintHtml = `<div class="draft-evo-hint">模组配方：精二 +【${D.RELICS[sd.evoRelic].name}】+ 精英宝箱 → ${sd.evoName}</div>`;
+        }
+      }
+      card.innerHTML = `
+        <div class="draft-sub">${c.subtitle}</div>
+        <div class="draft-title">${c.title}</div>
+        <div class="draft-desc">${c.desc}</div>
+        ${hintHtml}
+      `;
+      card.onclick = () => {
+        Audio.click();
+        el('levelup-modal').classList.add('hidden');
+        Engine.applyLevelChoice(c);
+      };
+      grid.appendChild(card);
+    });
+    el('levelup-modal').classList.remove('hidden');
+  }
+
+  function showEncounterModal(enc) {
+    el('enc-badge').textContent = enc.badge || '不期而遇';
+    el('enc-title').textContent = enc.title;
+    el('enc-text').textContent = enc.text;
+    const box = el('enc-choices');
+    box.innerHTML = '';
+    enc.choices.forEach((ch) => {
+      const btn = document.createElement('button');
+      btn.className = 'enc-btn';
+      btn.innerHTML = `<b>${ch.label}</b><span>${ch.desc}</span>`;
+      btn.onclick = () => {
+        Audio.click();
+        el('encounter-modal').classList.add('hidden');
+        Engine.applyEncounterChoice(ch);
+      };
+      box.appendChild(btn);
+    });
+    el('encounter-modal').classList.remove('hidden');
+  }
+
+  function showShopModal(items, ingots) {
+    currentShopItems = items;
+    const bought = {};
+    function renderShop() {
+      const snap = Engine.getHudSnapshot();
+      el('shop-ingot-count').textContent = snap ? snap.ingots : ingots;
+      const grid = el('shop-grid');
+      grid.innerHTML = '';
+      items.forEach((r) => {
+        const card = document.createElement('div');
+        card.className = 'draft-card';
+        card.style.borderTop = `3px solid ${r.color}`;
+        const canBuy = !bought[r.id] && (snap ? snap.ingots : ingots) >= r.price;
+        card.style.opacity = bought[r.id] ? '0.45' : canBuy ? '1' : '0.68';
+        card.innerHTML = `
+          <div class="draft-sub">藏品 · ${r.rarity}</div>
+          <div class="draft-title">${r.name}</div>
+          <div class="draft-desc">${r.desc}</div>
+          <div class="draft-price">${bought[r.id] ? '已购买' : `${r.price} 源石锭`}</div>
+        `;
+        card.onclick = () => {
+          if (bought[r.id]) return;
+          if (Engine.buyShopRelic(r.id)) {
+            Audio.ingot();
+            bought[r.id] = true;
+            renderShop();
+          } else {
+            showToast('源石锭不足！', '#ef4444');
+          }
+        };
+        grid.appendChild(card);
+      });
+    }
+    renderShop();
+    el('shop-modal').classList.remove('hidden');
+
+    el('btn-shop-heal').onclick = () => {
+      if (Engine.buyShopHeal()) {
+        Audio.pickup();
+        showToast('战地医疗已完成：回复 50% 生命！', '#4ade80');
+        renderShop();
+      } else {
+        showToast('源石锭不足（需要 10 锭）！', '#ef4444');
+      }
+    };
+  }
+
+  function showChestModal(payload) {
+    el('chest-tier').textContent = payload.tierLabel || '罗德岛精英补给箱';
+    el('chest-rewards').innerHTML = (payload.rewards || [])
+      .map((r) => `
+        <div class="chest-reward-item ${r.type === 'evo' ? 'evo' : ''}" style="border-left-color:${r.color || '#facc15'}">
+          <b>${r.title}</b>
+          <span>${r.desc}</span>
+        </div>
+      `)
+      .join('');
+    el('chest-modal').classList.remove('hidden');
+  }
+
+  function showResultModal(res) {
+    // Update persistent meta profile
+    meta.orundum += res.orundumEarned || 0;
+    if (res.kills > meta.bestKills) meta.bestKills = res.kills;
+    (res.relics || []).forEach((rid) => {
+      if (meta.relics.indexOf(rid) === -1) meta.relics.push(rid);
+    });
+    if (res.victory) {
+      if (res.mapId && meta.clearedMaps.indexOf(res.mapId) === -1) meta.clearedMaps.push(res.mapId);
+      if (res.defeatedBossId && meta.endings.indexOf(res.defeatedBossId) === -1) meta.endings.push(res.defeatedBossId);
+    }
+    saveMeta();
+
+    const banner = el('res-banner');
+    banner.textContent = res.banner;
+    banner.className = `result-banner ${res.victory ? '' : 'fail'}`;
+    el('res-ending').textContent = res.endingTitle;
+    el('res-desc').textContent = res.endingDesc;
+    el('res-orundum').textContent = `+${res.orundumEarned} 合成玉`;
+    el('res-stats').innerHTML = `
+      <div class="res-stat"><div class="val">${fmtTime(res.time)}</div><div class="lbl">存活时间</div></div>
+      <div class="res-stat"><div class="val">${res.kills}</div><div class="lbl">击破数</div></div>
+      <div class="res-stat"><div class="val">Lv.${res.level}</div><div class="lbl">最终等级</div></div>
+      <div class="res-stat"><div class="val">${res.ingots}</div><div class="lbl">剩余源石锭</div></div>
+    `;
+    el('res-loadout').innerHTML = res.relics
+      .map((rid) => {
+        const r = D.RELICS[rid];
+        return `<span class="hud-chip" style="border-color:${r.color};font-size:11px">${r.name}</span>`;
+      })
+      .join('');
+
+    const endlessBtn = el('btn-result-endless');
+    if (res.victory && !res.endless) endlessBtn.classList.remove('hidden');
+    else endlessBtn.classList.add('hidden');
+
+    el('result-modal').classList.remove('hidden');
+  }
+
+  function renderMetaModal() {
+    el('meta-orundum').textContent = meta.orundum;
+    const grid = el('meta-upgrades-grid');
+    grid.innerHTML = '';
+    Object.values(D.META_UPGRADES).forEach((up) => {
+      const lv = meta.upgrades[up.id] || 0;
+      const maxed = lv >= up.maxLv;
+      const cost = up.baseCost + lv * up.costStep;
+      const card = document.createElement('div');
+      card.className = 'meta-card';
+      card.style.borderTop = `3px solid ${up.color}`;
+      card.innerHTML = `
+        <div class="meta-card-title">${up.name}</div>
+        <div class="meta-card-desc">${up.desc}</div>
+        <div class="meta-card-lv">当前等级：Lv.${lv} / ${up.maxLv}</div>
+        <button class="btn ${maxed ? 'btn-outline' : 'btn-primary'}" ${maxed ? 'disabled' : ''}>
+          ${maxed ? '已满级' : `强化 · ${cost} 合成玉`}
+        </button>
+      `;
+      const btn = card.querySelector('button');
+      if (!maxed) {
+        btn.onclick = () => {
+          if (meta.orundum < cost) {
+            showToast('合成玉不足！多打几局即可积攒。', '#ef4444');
+            return;
+          }
+          meta.orundum -= cost;
+          meta.upgrades[up.id] = lv + 1;
+          saveMeta();
+          Audio.levelUp();
+          renderMetaModal();
+          renderPrep();
+        };
+      }
+      grid.appendChild(card);
+    });
+
+    const totalRelics = Object.keys(D.RELICS).length;
+    const totalBosses = Object.keys(D.BOSSES).length;
+    const endingChips = Object.values(D.BOSSES).map((b) => {
+      const got = meta.endings.indexOf(b.id) !== -1;
+      return `<span class="hud-chip" style="border-color:${got ? b.color : '#334155'};opacity:${got ? 1 : 0.45}">${got ? '✓ ' : ''}${b.name}</span>`;
+    }).join('');
+
+    el('meta-archive-body').innerHTML = `
+      <div class="archive-stats">
+        <div class="res-stat"><div class="val">${meta.clearedMaps.length} / ${Object.keys(D.MAPS).length}</div><div class="lbl">已通关地图</div></div>
+        <div class="res-stat"><div class="val">${meta.endings.length} / ${totalBosses}</div><div class="lbl">解锁结局</div></div>
+        <div class="res-stat"><div class="val">${meta.relics.length} / ${totalRelics}</div><div class="lbl">发现藏品</div></div>
+        <div class="res-stat"><div class="val">${meta.bestKills}</div><div class="lbl">最高击破</div></div>
+      </div>
+      <div class="archive-endings">${endingChips}</div>
+    `;
+  }
+
+  function renderAssetWorkshop() {
+    const slots = [];
+    Object.values(D.LEADS).forEach((ld) => {
+      slots.push({ key: `op_${ld.id}_avatar`, label: ld.name, sub: '头像/选人卡', icon: ld.icon });
+      slots.push({ key: `op_${ld.id}_cutin`, label: ld.name, sub: '大招 Cut-in', icon: ld.icon });
+      slots.push({ key: `op_${ld.id}_sprite`, label: ld.name, sub: '战场圆形图', icon: ld.icon });
+    });
+    Object.values(D.SUPPORTS).forEach((s) => {
+      slots.push({ key: `op_${s.id}_avatar`, label: s.name, sub: '支援头像/战场', icon: s.icon });
+    });
+    Object.values(D.BOSSES).forEach((b) => {
+      slots.push({ key: `boss_${b.id}`, label: b.name, sub: 'Boss 图标', icon: b.icon });
+    });
+    Object.values(D.MAPS).forEach((m) => {
+      slots.push({ key: `map_${m.id}`, label: m.tag, sub: '地图背景', icon: '图' });
+    });
+
+    const grid = el('asset-grid');
+    grid.innerHTML = '';
+    slots.forEach((sl) => {
+      const src = Assets.getSrc(sl.key);
+      const item = document.createElement('div');
+      item.className = 'asset-item';
+      item.innerHTML = `
+        <div class="asset-thumb">${src ? `<img src="${src}" alt="">` : sl.icon}</div>
+        <div class="asset-name">${sl.label}</div>
+        <div class="asset-sub">${sl.sub}</div>
+      `;
+      item.onclick = () => {
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = 'image/*';
+        input.onchange = () => {
+          const file = input.files && input.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            Assets.setCustomImage(sl.key, reader.result);
+            showToast(`已替换素材：${sl.label} (${sl.sub})`, '#00d8ff');
+            setTimeout(() => {
+              renderAssetWorkshop();
+              renderPrep();
+            }, 120);
+          };
+          reader.readAsDataURL(file);
+        };
+        input.click();
+      };
+      grid.appendChild(item);
+    });
+  }
+
+  function startRun() {
+    Audio.click();
+    isPaused = false;
+    el('prep-screen').classList.add('hidden');
+    el('result-modal').classList.add('hidden');
+    el('pause-modal').classList.add('hidden');
+    el('hud').classList.remove('hidden');
+    Engine.startRun(selectedMapId, selectedLeadId, { challengeMode, meta: meta.upgrades });
+  }
+
+  function returnHome() {
+    Audio.click();
+    Engine.stopRun();
+    el('hud').classList.add('hidden');
+    el('pause-modal').classList.add('hidden');
+    el('result-modal').classList.add('hidden');
+    el('prep-screen').classList.remove('hidden');
+    renderPrep();
+  }
+
+  function togglePause() {
+    isPaused = !isPaused;
+    Engine.setPaused(isPaused);
+    el('pause-modal').classList.toggle('hidden', !isPaused);
+  }
+
+  // Boot
+  Assets.init();
+  Engine.init(el('game-canvas'), {
+    onHudUpdate: updateHud,
+    onToast: showToast,
+    onBossWarning: showBossWarning,
+    onSkillCutin: showSkillCutin,
+    onLevelUp: showLevelUpModal,
+    onEncounter: showEncounterModal,
+    onShop: showShopModal,
+    onChestOpen: showChestModal,
+    onGameOver: showResultModal,
+    onTouchDetected: () => {
+      if (!isTouchUI) {
+        isTouchUI = true;
+        el('touch-controls').classList.remove('hidden');
+      }
+    },
+    onMouseModeChange: (m) => {
+      el('btn-mouse-toggle').textContent = `鼠标:${m ? '开' : '关'}`;
+      showToast(m ? '已开启鼠标跟随移动' : '已切换为键盘移动', '#00d8ff');
+    }
+  });
+
+  window.addEventListener('ark-asset-updated', () => {
+    if (!el('prep-screen').classList.contains('hidden')) renderPrep();
+  });
+
+  // Wire buttons
+  el('btn-start-run').onclick = startRun;
+  el('btn-mode-toggle').onclick = () => {
+    Audio.click();
+    challengeMode = !challengeMode;
+    renderPrep();
+  };
+  el('btn-open-meta').onclick = () => {
+    Audio.click();
+    renderMetaModal();
+    el('meta-modal').classList.remove('hidden');
+  };
+  el('btn-meta-close').onclick = () => {
+    Audio.click();
+    el('meta-modal').classList.add('hidden');
+  };
+  el('btn-open-assets').onclick = () => {
+    Audio.click();
+    renderAssetWorkshop();
+    el('asset-modal').classList.remove('hidden');
+  };
+  el('btn-asset-close').onclick = () => {
+    Audio.click();
+    el('asset-modal').classList.add('hidden');
+  };
+  el('btn-asset-reset').onclick = () => {
+    Assets.clearAllCustom();
+    renderAssetWorkshop();
+    renderPrep();
+    showToast('已清空自定义上传素材', '#facc15');
+  };
+  el('btn-mouse-toggle').onclick = () => Engine.toggleMouseFollow();
+  el('btn-mute').onclick = () => {
+    const m = Audio.toggleMute();
+    el('btn-mute').textContent = `音效:${m ? '关' : '开'}`;
+  };
+  el('btn-pause').onclick = togglePause;
+  el('btn-resume').onclick = togglePause;
+  el('btn-restart-pause').onclick = returnHome;
+  el('btn-cast-skill').onclick = () => Engine.tryCastSkill();
+  el('dash-btn').onclick = () => Engine.tryDash();
+  el('touch-skill-btn').addEventListener('touchstart', (e) => {
+    e.preventDefault();
+    Engine.tryCastSkill();
+  }, { passive: false });
+  el('touch-skill-btn').onclick = () => Engine.tryCastSkill();
+  el('touch-dash-btn').addEventListener('touchstart', (e) => {
+    e.preventDefault();
+    Engine.tryDash();
+  }, { passive: false });
+  el('touch-dash-btn').onclick = () => Engine.tryDash();
+  el('btn-shop-close').onclick = () => {
+    Audio.click();
+    el('shop-modal').classList.add('hidden');
+    Engine.closeShop();
+  };
+  el('btn-shop-rob').onclick = () => {
+    el('shop-modal').classList.add('hidden');
+    Engine.robKannott(currentShopItems);
+  };
+  el('btn-chest-confirm').onclick = () => {
+    Audio.click();
+    el('chest-modal').classList.add('hidden');
+    Engine.closeChest();
+  };
+  el('btn-result-endless').onclick = () => {
+    Audio.click();
+    el('result-modal').classList.add('hidden');
+    Engine.continueEndless();
+  };
+  el('btn-result-retry').onclick = startRun;
+  el('btn-result-home').onclick = returnHome;
+
+  renderPrep();
+})();

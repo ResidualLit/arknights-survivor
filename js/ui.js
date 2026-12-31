@@ -744,6 +744,7 @@ window.ARK = window.ARK || {};
     if (isTouchUI) enterFullscreenLandscape(false);
     isPaused = false;
     inBattle = true;
+    document.documentElement.classList.add('in-battle');
     document.body.classList.add('in-battle');
     rotateDismissed = false;
     el('prep-screen').classList.add('hidden');
@@ -757,6 +758,7 @@ window.ARK = window.ARK || {};
   function returnHome() {
     Audio.click();
     inBattle = false;
+    document.documentElement.classList.remove('in-battle');
     document.body.classList.remove('in-battle');
     el('rotate-overlay').classList.add('hidden');
     Engine.stopRun();

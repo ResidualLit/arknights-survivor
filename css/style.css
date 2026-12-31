@@ -41,8 +41,12 @@ html, body {
   height: 100%;
   touch-action: none;
 }
+html.in-battle,
 body.in-battle {
-  touch-action: none;
+  touch-action: none !important;
+  overscroll-behavior: none !important;
+  overscroll-behavior-x: none !important;
+  overscroll-behavior-y: none !important;
 }
 
 /* Buttons */

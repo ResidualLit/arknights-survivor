@@ -24,7 +24,8 @@ window.ARK.Engine = (function () {
   let mouseScreenY = 0;
   const touchJoy = {
     active: false,
-    pointerId: null,
+    mode: null,
+    id: null,
     originX: 0,
     originY: 0,
     dx: 0,
@@ -44,8 +45,8 @@ window.ARK.Engine = (function () {
   function positionJoyIdle() {
     const w = window.innerWidth || 1280;
     const h = window.innerHeight || 720;
-    const ox = Math.max(82, Math.min(118, w * 0.13));
-    const oy = h - Math.max(82, Math.min(112, h * 0.2));
+    const ox = Math.max(96, Math.min(136, w * 0.16));
+    const oy = h - Math.max(88, Math.min(118, h * 0.22));
     touchJoy.originX = ox;
     touchJoy.originY = oy;
     updateJoyVisual(ox, oy, 0, 0, false);
@@ -53,7 +54,8 @@ window.ARK.Engine = (function () {
 
   function resetTouchJoy() {
     touchJoy.active = false;
-    touchJoy.pointerId = null;
+    touchJoy.mode = null;
+    touchJoy.id = null;
     touchJoy.dx = 0;
     touchJoy.dy = 0;
     positionJoyIdle();
@@ -110,84 +112,104 @@ window.ARK.Engine = (function () {
       }
     });
 
-    // Dedicated DOM Virtual Joystick with PointerCapture (zero drift, instant 360° reversal)
-    const JOY_MAX_R = 46;
-    const JOY_FOLLOW_R = 54;
-    const JOY_DEAD = 4;
+    // Dedicated DOM Virtual Joystick:
+    // - Native TouchEvent on touchscreens (immune to pointercancel/lostpointercapture & blocks horizontal swipe-back)
+    // - PointerEvent strictly for mouse/pen testing
+    const JOY_MAX_R = 48;
+    const JOY_FOLLOW_R = 72;
+    const JOY_DEAD = 3;
+
+    function updateJoyFromPoint(clientX, clientY) {
+      const w = window.innerWidth || 1280;
+      const h = window.innerHeight || 720;
+      let rawDx = clientX - touchJoy.originX;
+      let rawDy = clientY - touchJoy.originY;
+      let d = Math.hypot(rawDx, rawDy);
+      if (d > JOY_FOLLOW_R) {
+        const nx0 = rawDx / d;
+        const ny0 = rawDy / d;
+        touchJoy.originX = Math.max(88, Math.min(w * 0.55, clientX - nx0 * JOY_FOLLOW_R));
+        touchJoy.originY = Math.max(76, Math.min(h - 68, clientY - ny0 * JOY_FOLLOW_R));
+        rawDx = clientX - touchJoy.originX;
+        rawDy = clientY - touchJoy.originY;
+        d = Math.hypot(rawDx, rawDy);
+      }
+      if (d < JOY_DEAD) {
+        touchJoy.dx = 0;
+        touchJoy.dy = 0;
+        updateJoyVisual(touchJoy.originX, touchJoy.originY, 0, 0, true);
+      } else {
+        const nx = rawDx / d;
+        const ny = rawDy / d;
+        const mag = Math.min(1, (d - JOY_DEAD) / (JOY_MAX_R - JOY_DEAD));
+        touchJoy.dx = nx * mag;
+        touchJoy.dy = ny * mag;
+        const clamped = Math.min(d, JOY_MAX_R);
+        updateJoyVisual(touchJoy.originX, touchJoy.originY, nx * clamped, ny * clamped, true);
+      }
+    }
 
     if (joyZone) {
-      // Prevent iOS Safari / WebView scrolling, rubber-banding, or zoom gestures on joystick zone
-      const preventNativeTouch = (e) => {
-        if (state && state.running && !state.paused && !state.ended) {
-          e.preventDefault();
-        }
-      };
-      joyZone.addEventListener('touchstart', preventNativeTouch, { passive: false });
-      joyZone.addEventListener('touchmove', preventNativeTouch, { passive: false });
+      // Touch path (primary on phones & tablets)
+      joyZone.addEventListener('touchstart', (e) => {
+        if (!state || !state.running || state.paused || state.ended) return;
+        e.preventDefault();
+        if (uiCallbacks.onTouchDetected) uiCallbacks.onTouchDetected();
+        if (touchJoy.active && touchJoy.mode === 'touch') return;
+        const t = e.changedTouches && e.changedTouches[0];
+        if (!t) return;
+        const w = window.innerWidth || 1280;
+        const h = window.innerHeight || 720;
+        const ox = Math.max(88, Math.min(w * 0.48, t.clientX));
+        const oy = Math.max(76, Math.min(h - 68, t.clientY));
+        touchJoy.active = true;
+        touchJoy.mode = 'touch';
+        touchJoy.id = t.identifier;
+        touchJoy.originX = ox;
+        touchJoy.originY = oy;
+        touchJoy.dx = 0;
+        touchJoy.dy = 0;
+        updateJoyFromPoint(t.clientX, t.clientY);
+      }, { passive: false });
 
+      // Mouse/Pen fallback path (ignores touch so it never collides with TouchEvent)
       joyZone.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'touch') return;
         if (!state || !state.running || state.paused || state.ended) return;
         if (e.pointerType === 'mouse' && e.button !== 0) return;
         if (touchJoy.active) return;
         e.preventDefault();
-        if (e.pointerType === 'touch' && uiCallbacks.onTouchDetected) {
-          uiCallbacks.onTouchDetected();
-        }
         try {
           joyZone.setPointerCapture(e.pointerId);
         } catch (err) {}
         const w = window.innerWidth || 1280;
         const h = window.innerHeight || 720;
-        const ox = Math.max(64, Math.min(w * 0.48, e.clientX));
-        const oy = Math.max(72, Math.min(h - 64, e.clientY));
+        const ox = Math.max(88, Math.min(w * 0.48, e.clientX));
+        const oy = Math.max(76, Math.min(h - 68, e.clientY));
         touchJoy.active = true;
-        touchJoy.pointerId = e.pointerId;
+        touchJoy.mode = 'pointer';
+        touchJoy.id = e.pointerId;
         touchJoy.originX = ox;
         touchJoy.originY = oy;
         touchJoy.dx = 0;
         touchJoy.dy = 0;
-        updateJoyVisual(ox, oy, 0, 0, true);
+        updateJoyFromPoint(e.clientX, e.clientY);
       });
 
       joyZone.addEventListener('pointermove', (e) => {
-        if (!touchJoy.active || e.pointerId !== touchJoy.pointerId) return;
+        if (e.pointerType === 'touch') return;
+        if (!touchJoy.active || touchJoy.mode !== 'pointer' || e.pointerId !== touchJoy.id) return;
         if (!state || !state.running || state.paused || state.ended) {
           resetTouchJoy();
           return;
         }
         e.preventDefault();
-        const w = window.innerWidth || 1280;
-        const h = window.innerHeight || 720;
-        let rawDx = e.clientX - touchJoy.originX;
-        let rawDy = e.clientY - touchJoy.originY;
-        let d = Math.hypot(rawDx, rawDy);
-        // Tight follow margin keeps the thumb right next to the knob for instant reversal
-        if (d > JOY_FOLLOW_R) {
-          const nx0 = rawDx / d;
-          const ny0 = rawDy / d;
-          touchJoy.originX = Math.max(56, Math.min(w - 56, e.clientX - nx0 * JOY_FOLLOW_R));
-          touchJoy.originY = Math.max(56, Math.min(h - 56, e.clientY - ny0 * JOY_FOLLOW_R));
-          rawDx = e.clientX - touchJoy.originX;
-          rawDy = e.clientY - touchJoy.originY;
-          d = Math.hypot(rawDx, rawDy);
-        }
-        if (d < JOY_DEAD) {
-          touchJoy.dx = 0;
-          touchJoy.dy = 0;
-          updateJoyVisual(touchJoy.originX, touchJoy.originY, 0, 0, true);
-        } else {
-          const nx = rawDx / d;
-          const ny = rawDy / d;
-          const mag = Math.min(1, (d - JOY_DEAD) / (JOY_MAX_R - JOY_DEAD));
-          touchJoy.dx = nx * mag;
-          touchJoy.dy = ny * mag;
-          const clamped = Math.min(d, JOY_MAX_R);
-          updateJoyVisual(touchJoy.originX, touchJoy.originY, nx * clamped, ny * clamped, true);
-        }
+        updateJoyFromPoint(e.clientX, e.clientY);
       });
 
       const endPointerJoy = (e) => {
-        if (touchJoy.active && (!e || e.pointerId === touchJoy.pointerId)) {
+        if (e && e.pointerType === 'touch') return;
+        if (touchJoy.active && touchJoy.mode === 'pointer' && (!e || e.pointerId === touchJoy.id)) {
           resetTouchJoy();
         }
       };
@@ -196,12 +218,42 @@ window.ARK.Engine = (function () {
       joyZone.addEventListener('lostpointercapture', endPointerJoy);
     }
 
-    // Auto-switch hybrid/tablet devices into touch mode on first screen tap
-    canvas.addEventListener('pointerdown', (e) => {
-      if (e.pointerType === 'touch' && uiCallbacks.onTouchDetected) {
-        uiCallbacks.onTouchDetected();
+    // Window-level touchmove suppresses browser horizontal swipe-back/scroll during battle
+    window.addEventListener('touchmove', (e) => {
+      if (!state || !state.running || state.paused || state.ended) {
+        if (touchJoy.active && touchJoy.mode === 'touch') resetTouchJoy();
+        return;
       }
-    });
+      e.preventDefault();
+      if (!touchJoy.active || touchJoy.mode !== 'touch') return;
+      const list = e.touches;
+      for (let i = 0; i < list.length; i++) {
+        if (list[i].identifier === touchJoy.id) {
+          updateJoyFromPoint(list[i].clientX, list[i].clientY);
+          break;
+        }
+      }
+    }, { passive: false });
+
+    function endTouchJoy(e) {
+      if (!touchJoy.active || touchJoy.mode !== 'touch') return;
+      const activeList = (e && e.touches) || [];
+      let stillDown = false;
+      for (let i = 0; i < activeList.length; i++) {
+        if (activeList[i].identifier === touchJoy.id) {
+          stillDown = true;
+          break;
+        }
+      }
+      if (!stillDown) resetTouchJoy();
+    }
+    window.addEventListener('touchend', endTouchJoy, { passive: true });
+    window.addEventListener('touchcancel', endTouchJoy, { passive: true });
+
+    // Auto-switch hybrid/tablet devices into touch mode on first screen tap
+    canvas.addEventListener('touchstart', () => {
+      if (uiCallbacks.onTouchDetected) uiCallbacks.onTouchDetected();
+    }, { passive: false });
 
     window.addEventListener('blur', resetTouchJoy);
     document.addEventListener('visibilitychange', () => {

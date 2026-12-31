@@ -165,7 +165,7 @@ window.ARK.Assets = (function () {
       const isHiImg = spriteToDraw === img;
       ctx.imageSmoothingEnabled = isHiImg;
       const isHiRes = isHiImg || key.startsWith('op_') || key === 'enemy_mon3tr' || isBoss;
-      const drawSize = radius * (isHiImg ? 3.2 : isHiRes ? 2.55 : 2.25);
+      const drawSize = radius * (isHiImg ? 3.2 : isHiRes ? 2.75 : 2.25);
       ctx.drawImage(spriteToDraw, -drawSize / 2, -drawSize / 2 + bob - radius * (isHiImg ? 0.45 : 0.22), drawSize, drawSize);
 
       if (flash > 0) {

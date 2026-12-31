@@ -271,309 +271,445 @@ window.ARK.PixelArt = (function () {
     }
   };
 
-  function drawOperator32(spec) {
-    const c = mkCanvas(32, 32);
+  function drawOperator48(spec) {
+    const c = mkCanvas(48, 48);
     const ctx = c.getContext('2d');
 
     // --- 1. Back Tail / Cloak / Long Hair ---
     if (spec.tail === 'fox') {
-      px(ctx, 2, 16, 7, 10, '#facc15');
-      px(ctx, 1, 18, 6, 7, '#fde047');
-      px(ctx, 2, 15, 4, 3, '#fef9c3');
-      px(ctx, 4, 22, 5, 4, '#eab308');
+      // Fluffy multi-tone kitsune tail
+      px(ctx, 3, 25, 10, 14, '#eab308');
+      px(ctx, 2, 27, 9, 10, '#facc15');
+      px(ctx, 3, 24, 6, 4, '#fde047');
+      px(ctx, 4, 22, 4, 3, '#fef9c3');
+      px(ctx, 6, 33, 8, 6, '#ca8a04');
     } else if (spec.tail === 'foxDark') {
-      px(ctx, 2, 17, 6, 9, '#b45309');
-      px(ctx, 1, 18, 4, 6, '#d97706');
-      px(ctx, 2, 16, 3, 2, '#fef3c7');
-    } else if (spec.tail === 'leopard' || spec.tail === 'whiteWolf') {
-      px(ctx, 3, 19, 6, 6, '#cbd5e1');
-      px(ctx, 2, 22, 5, 4, '#f1f5f9');
-      px(ctx, 4, 20, 2, 2, '#64748b');
+      px(ctx, 3, 26, 9, 13, '#92400e');
+      px(ctx, 2, 28, 7, 9, '#b45309');
+      px(ctx, 4, 25, 4, 3, '#d97706');
+      px(ctx, 3, 24, 3, 2, '#fef3c7');
+    } else if (spec.tail === 'leopard') {
+      // Thick spotted snow-leopard tail
+      px(ctx, 5, 29, 9, 5, '#cbd5e1');
+      px(ctx, 3, 32, 9, 5, '#e2e8f0');
+      px(ctx, 2, 35, 7, 5, '#f1f5f9');
+      px(ctx, 4, 37, 5, 3, '#cbd5e1');
+      // Spots
+      px(ctx, 7, 30, 2, 2, '#475569');
+      px(ctx, 4, 33, 2, 2, '#475569');
+      px(ctx, 8, 34, 2, 1, '#64748b');
+      px(ctx, 3, 36, 2, 2, '#475569');
+      px(ctx, 6, 38, 2, 1, '#64748b');
+    } else if (spec.tail === 'whiteWolf') {
+      px(ctx, 4, 28, 10, 9, '#cbd5e1');
+      px(ctx, 2, 31, 8, 7, '#f1f5f9');
+      px(ctx, 5, 35, 7, 4, '#94a3b8');
     } else if (spec.tail === 'darkWolf') {
-      px(ctx, 3, 19, 6, 6, '#334155');
-      px(ctx, 2, 22, 5, 4, '#1e293b');
+      px(ctx, 4, 29, 10, 8, '#334155');
+      px(ctx, 2, 32, 8, 6, '#1e293b');
+      px(ctx, 6, 30, 4, 2, '#475569');
     } else if (spec.tail === 'lung') {
-      px(ctx, 2, 21, 7, 4, '#1e3a8a');
-      px(ctx, 1, 22, 3, 2, '#3b82f6');
+      px(ctx, 4, 32, 10, 4, '#1e3a8a');
+      px(ctx, 2, 33, 4, 3, '#3b82f6');
+      px(ctx, 5, 31, 6, 1, '#60a5fa');
+      px(ctx, 1, 34, 2, 2, '#facc15');
     } else if (spec.tail === 'gold') {
-      px(ctx, 3, 19, 5, 7, '#ca8a04');
-      px(ctx, 2, 22, 4, 4, '#facc15');
+      px(ctx, 4, 29, 7, 11, '#a16207');
+      px(ctx, 3, 31, 6, 8, '#ca8a04');
+      px(ctx, 4, 33, 4, 5, '#facc15');
+      px(ctx, 5, 34, 2, 3, '#fef08a');
     } else if (spec.tail === 'demon') {
-      px(ctx, 3, 22, 6, 2, '#7c2d12');
-      px(ctx, 2, 20, 2, 3, '#f97316');
+      px(ctx, 4, 33, 10, 3, '#7c2d12');
+      px(ctx, 2, 31, 3, 4, '#ea580c');
+      px(ctx, 1, 30, 2, 2, '#facc15');
     }
 
     if (spec.cloak) {
-      px(ctx, 7, 16, 16, 11, spec.coat);
-      px(ctx, 6, 19, 18, 8, spec.coatHi);
-      px(ctx, 5, 22, 20, 4, spec.coat);
+      // Flowing multi-tone greatcoat / cape
+      px(ctx, 11, 24, 24, 15, spec.coat);
+      px(ctx, 9, 28, 28, 12, spec.coatHi);
+      px(ctx, 8, 33, 30, 7, spec.coat);
+      px(ctx, 10, 38, 26, 2, spec.coatHi);
+      px(ctx, 10, 39, 5, 2, spec.trim);
+      px(ctx, 31, 39, 5, 2, spec.trim);
     }
     if (spec.longHair) {
-      px(ctx, 8, 10, 14, 14, spec.hairSh);
-      px(ctx, 7, 12, 16, 10, spec.hair);
-      if (spec.hairExtra === 'crimson') px(ctx, 7, 18, 16, 6, '#7f1d1d');
+      // Shaded back hair Curtain
+      px(ctx, 12, 14, 22, 21, spec.hairSh);
+      px(ctx, 11, 16, 24, 16, spec.hair);
+      px(ctx, 13, 15, 20, 4, spec.hairHi);
+      if (spec.hairExtra === 'crimson') {
+        px(ctx, 11, 26, 24, 9, '#7f1d1d');
+        px(ctx, 12, 32, 22, 3, '#450a0a');
+      }
+      // Hair tip notches
+      px(ctx, 11, 33, 3, 3, spec.hairSh);
+      px(ctx, 32, 33, 3, 3, spec.hairSh);
     }
     if (spec.twintails) {
-      px(ctx, 5, 9, 4, 13, spec.hairSh);
-      px(ctx, 6, 9, 2, 11, spec.hairHi);
-      px(ctx, 21, 9, 4, 13, spec.hairSh);
-      px(ctx, 22, 9, 2, 11, spec.hairHi);
+      px(ctx, 7, 13, 6, 20, spec.hairSh);
+      px(ctx, 8, 13, 4, 17, spec.hair);
+      px(ctx, 9, 14, 2, 13, spec.hairHi);
+      px(ctx, 33, 13, 6, 20, spec.hairSh);
+      px(ctx, 34, 13, 4, 17, spec.hair);
+      px(ctx, 35, 14, 2, 13, spec.hairHi);
+      // Hair ties
+      px(ctx, 8, 13, 4, 2, spec.accent);
+      px(ctx, 34, 13, 4, 2, spec.accent);
     }
 
     // --- 2. Halo / Species Ears / Horns ---
     if (spec.halo) {
-      px(ctx, 10, 1, 10, 1, spec.halo);
-      px(ctx, 8, 2, 2, 1, spec.halo);
-      px(ctx, 20, 2, 2, 1, spec.halo);
-      px(ctx, 10, 3, 10, 1, '#fff');
+      px(ctx, 16, 1, 14, 1, spec.halo);
+      px(ctx, 13, 2, 3, 1, spec.halo);
+      px(ctx, 30, 2, 3, 1, spec.halo);
+      px(ctx, 12, 3, 2, 1, spec.halo);
+      px(ctx, 32, 3, 2, 1, spec.halo);
+      px(ctx, 16, 4, 14, 1, '#fefce8');
+      px(ctx, 18, 2, 10, 1, '#ffffff');
     }
     if (spec.ears === 'bunny') {
-      px(ctx, 10, 0, 3, 7, spec.earCol);
-      px(ctx, 17, 0, 3, 7, spec.earCol);
-      px(ctx, 11, 2, 1, 4, spec.earInner || '#f9a8d4');
-      px(ctx, 18, 2, 1, 4, spec.earInner || '#f9a8d4');
+      // Tall expressive Cautus ears
+      px(ctx, 15, 1, 4, 9, spec.earCol);
+      px(ctx, 27, 1, 4, 9, spec.earCol);
+      px(ctx, 16, 0, 2, 2, spec.earCol);
+      px(ctx, 28, 0, 2, 2, spec.earCol);
+      px(ctx, 16, 3, 2, 6, spec.earInner || '#f4a2b8');
+      px(ctx, 28, 3, 2, 6, spec.earInner || '#f4a2b8');
     } else if (spec.ears === 'cat' || spec.ears === 'leopard' || spec.ears === 'fox' || spec.ears === 'wolf' || spec.ears === 'owl') {
-      px(ctx, 8, 3, 4, 5, spec.earCol);
-      px(ctx, 18, 3, 4, 5, spec.earCol);
-      px(ctx, 9, 2, 2, 2, spec.earCol);
-      px(ctx, 19, 2, 2, 2, spec.earCol);
-      px(ctx, 9, 4, 2, 2, '#f4a2b8');
-      px(ctx, 19, 4, 2, 2, '#f4a2b8');
+      // Rounded pointed kemonomimi ears
+      px(ctx, 12, 5, 6, 7, spec.earCol);
+      px(ctx, 28, 5, 6, 7, spec.earCol);
+      px(ctx, 13, 3, 4, 3, spec.earCol);
+      px(ctx, 29, 3, 4, 3, spec.earCol);
+      px(ctx, 14, 2, 2, 2, spec.earCol);
+      px(ctx, 30, 2, 2, 2, spec.earCol);
+      px(ctx, 14, 6, 3, 4, '#f4a2b8');
+      px(ctx, 29, 6, 3, 4, '#f4a2b8');
       if (spec.ears === 'leopard') {
-        // Subtle snow leopard ear spots
-        px(ctx, 8, 3, 1, 1, '#475569');
-        px(ctx, 11, 4, 1, 1, '#64748b');
-        px(ctx, 21, 3, 1, 1, '#475569');
-        px(ctx, 18, 4, 1, 1, '#64748b');
+        px(ctx, 12, 5, 2, 1, '#475569');
+        px(ctx, 16, 7, 1, 2, '#64748b');
+        px(ctx, 13, 4, 1, 1, '#334155');
+        px(ctx, 32, 5, 2, 1, '#475569');
+        px(ctx, 29, 7, 1, 2, '#64748b');
+        px(ctx, 32, 4, 1, 1, '#334155');
+      } else if (spec.ears === 'fox') {
+        px(ctx, 14, 2, 2, 2, '#fef9c3');
+        px(ctx, 30, 2, 2, 2, '#fef9c3');
       }
     } else if (spec.ears === 'horse') {
-      px(ctx, 9, 1, 3, 6, spec.earCol);
-      px(ctx, 18, 1, 3, 6, spec.earCol);
-      px(ctx, 10, 2, 1, 3, '#fef08a');
-      px(ctx, 19, 2, 1, 3, '#fef08a');
+      // Tall Kuranta ears
+      px(ctx, 14, 2, 4, 9, spec.earCol);
+      px(ctx, 28, 2, 4, 9, spec.earCol);
+      px(ctx, 15, 1, 2, 2, spec.earCol);
+      px(ctx, 29, 1, 2, 2, spec.earCol);
+      px(ctx, 15, 4, 2, 5, '#fef08a');
+      px(ctx, 29, 4, 2, 5, '#fef08a');
     } else if (spec.ears === 'sarkaz' || spec.ears === 'lung') {
-      px(ctx, 6, 3, 4, 3, spec.earCol);
-      px(ctx, 20, 3, 4, 3, spec.earCol);
-      px(ctx, 5, 1, 2, 3, spec.earCol);
-      px(ctx, 23, 1, 2, 3, spec.earCol);
+      // Curved Sarkaz / Lung horns
+      px(ctx, 10, 5, 6, 4, spec.earCol);
+      px(ctx, 30, 5, 6, 4, spec.earCol);
+      px(ctx, 8, 3, 4, 4, spec.earCol);
+      px(ctx, 34, 3, 4, 4, spec.earCol);
+      px(ctx, 7, 1, 3, 3, spec.earCol);
+      px(ctx, 36, 1, 3, 3, spec.earCol);
+      px(ctx, 9, 4, 2, 1, spec.accent);
+      px(ctx, 35, 4, 2, 1, spec.accent);
     } else if (spec.ears === 'ram') {
-      px(ctx, 6, 5, 4, 4, spec.earCol);
-      px(ctx, 20, 5, 4, 4, spec.earCol);
-      px(ctx, 5, 6, 2, 4, '#451a03');
-      px(ctx, 23, 6, 2, 4, '#451a03');
+      // Coiled Caprinae horns
+      px(ctx, 9, 7, 6, 6, spec.earCol);
+      px(ctx, 31, 7, 6, 6, spec.earCol);
+      px(ctx, 7, 9, 3, 6, '#451a03');
+      px(ctx, 36, 9, 3, 6, '#451a03');
+      px(ctx, 9, 13, 3, 2, '#78350f');
+      px(ctx, 34, 13, 3, 2, '#78350f');
     } else if (spec.ears === 'oni') {
-      px(ctx, 10, 1, 2, 5, spec.earCol);
-      px(ctx, 18, 1, 2, 5, spec.earCol);
-      px(ctx, 10, 1, 2, 1, '#fef08a');
-      px(ctx, 18, 1, 2, 1, '#fef08a');
+      // Bold Oni horns
+      px(ctx, 14, 1, 4, 8, spec.earCol);
+      px(ctx, 28, 1, 4, 8, spec.earCol);
+      px(ctx, 15, 0, 2, 2, '#fef08a');
+      px(ctx, 29, 0, 2, 2, '#fef08a');
+      px(ctx, 14, 4, 4, 1, '#052e16');
+      px(ctx, 28, 4, 4, 1, '#052e16');
     }
 
-    // --- 3. Large Chibi Head & Multi-tone Hair ---
-    px(ctx, 9, 5, 12, 3, spec.hair);
-    px(ctx, 8, 6, 14, 5, spec.hair);
-    px(ctx, 10, 5, 8, 1, spec.hairHi);
-    px(ctx, 9, 6, 10, 1, spec.hairHi);
+    // --- 3. Rounded Chibi Head & Expressive Face ---
+    // Hair crown
+    px(ctx, 14, 7, 18, 4, spec.hair);
+    px(ctx, 12, 9, 22, 7, spec.hair);
+    px(ctx, 11, 11, 24, 5, spec.hair);
+    // Hair shine band
+    px(ctx, 15, 8, 14, 1, spec.hairHi);
+    px(ctx, 14, 9, 6, 2, spec.hairHi);
+    px(ctx, 22, 9, 8, 1, spec.hairHi);
+    px(ctx, 13, 12, 18, 1, spec.hairSh);
     if (spec.spiky) {
-      px(ctx, 7, 5, 2, 3, spec.hair);
-      px(ctx, 21, 5, 2, 3, spec.hair);
-      px(ctx, 12, 4, 3, 2, spec.hairHi);
+      px(ctx, 10, 8, 3, 4, spec.hair);
+      px(ctx, 33, 8, 3, 4, spec.hair);
+      px(ctx, 18, 5, 4, 3, spec.hairHi);
+      px(ctx, 25, 6, 3, 2, spec.hair);
     }
     if (spec.bob) {
-      px(ctx, 7, 10, 3, 6, spec.hairSh);
-      px(ctx, 20, 10, 3, 6, spec.hairSh);
+      px(ctx, 11, 15, 4, 9, spec.hairSh);
+      px(ctx, 12, 15, 2, 8, spec.hair);
+      px(ctx, 31, 15, 4, 9, spec.hairSh);
+      px(ctx, 32, 15, 2, 8, spec.hair);
     }
 
     // Hat for Skalter
     if (spec.extra === 'hat') {
-      px(ctx, 5, 5, 20, 2, '#1c1917');
-      px(ctx, 8, 2, 14, 4, '#4c0519');
-      px(ctx, 9, 4, 12, 1, '#fbbf24');
+      px(ctx, 7, 7, 32, 3, '#1c1917');
+      px(ctx, 11, 2, 24, 6, '#4c0519');
+      px(ctx, 13, 5, 20, 2, '#fbbf24');
+      px(ctx, 14, 2, 16, 1, '#881337');
     }
     // Visor for Ch'en
     if (spec.visor) {
-      px(ctx, 9, 8, 12, 2, spec.visor);
-      px(ctx, 11, 8, 6, 1, '#e0f2fe');
+      px(ctx, 13, 11, 20, 3, spec.visor);
+      px(ctx, 16, 11, 10, 1, '#e0f2fe');
+      px(ctx, 14, 13, 18, 1, '#0284c7');
     }
 
     // Face skin
-    px(ctx, 9, 10, 12, 6, spec.skin);
-    px(ctx, 10, 16, 10, 1, spec.skinSh);
-    // Soft cheek blush
-    px(ctx, 9, 14, 2, 1, 'rgba(244,114,182,0.45)');
-    px(ctx, 19, 14, 2, 1, 'rgba(244,114,182,0.45)');
+    px(ctx, 14, 15, 18, 8, spec.skin);
+    px(ctx, 15, 23, 16, 1, spec.skinSh);
+    px(ctx, 16, 24, 14, 1, spec.skinSh);
+    // Cheek blush
+    px(ctx, 14, 20, 3, 1, 'rgba(244,114,182,0.45)');
+    px(ctx, 29, 20, 3, 1, 'rgba(244,114,182,0.45)');
+    // Subtle chin mouth
+    px(ctx, 22, 22, 2, 1, 'rgba(180,90,90,0.65)');
 
-    // Bangs framing face
-    px(ctx, 8, 9, 3, 5, spec.hair);
-    px(ctx, 19, 9, 3, 5, spec.hair);
-    px(ctx, 11, 9, 2, 2, spec.hairSh);
-    px(ctx, 14, 9, 2, 3, spec.hairSh);
-    px(ctx, 17, 9, 2, 2, spec.hairSh);
+    // Side locks & notched bangs framing face
+    px(ctx, 12, 14, 3, 9, spec.hair);
+    px(ctx, 13, 15, 1, 7, spec.hairSh);
+    px(ctx, 31, 14, 3, 9, spec.hair);
+    px(ctx, 32, 15, 1, 7, spec.hairSh);
+    px(ctx, 15, 14, 3, 3, spec.hair);
+    px(ctx, 19, 14, 3, 4, spec.hair);
+    px(ctx, 24, 14, 3, 4, spec.hair);
+    px(ctx, 28, 14, 3, 3, spec.hair);
+    px(ctx, 16, 15, 1, 2, spec.hairSh);
+    px(ctx, 20, 15, 1, 3, spec.hairSh);
+    px(ctx, 25, 15, 1, 3, spec.hairSh);
 
-    // Expressive 2x2 Anime Eyes + White Highlight
-    px(ctx, 11, 12, 2, 3, '#111827');
-    px(ctx, 17, 12, 2, 3, '#111827');
-    px(ctx, 11, 13, 2, 2, spec.eyes);
-    px(ctx, 17, 13, 2, 2, spec.eyes);
-    px(ctx, 11, 12, 1, 1, '#ffffff');
-    px(ctx, 17, 12, 1, 1, '#ffffff');
+    // Eyebrows
+    px(ctx, 16, 15, 4, 1, spec.hairSh);
+    px(ctx, 26, 15, 4, 1, spec.hairSh);
+
+    // Expressive 3x4 Pixel Anime Eyes
+    // Left eye
+    px(ctx, 16, 17, 4, 1, '#0f172a');
+    px(ctx, 16, 18, 4, 3, '#1e293b');
+    px(ctx, 17, 18, 3, 3, spec.eyes);
+    px(ctx, 17, 20, 2, 1, '#e0f2fe');
+    px(ctx, 17, 18, 1, 1, '#ffffff');
+    // Right eye
+    px(ctx, 26, 17, 4, 1, '#0f172a');
+    px(ctx, 26, 18, 4, 3, '#1e293b');
+    px(ctx, 26, 18, 3, 3, spec.eyes);
+    px(ctx, 27, 20, 2, 1, '#e0f2fe');
+    px(ctx, 27, 18, 1, 1, '#ffffff');
 
     // Headphones for Ptilopsis
     if (spec.extra === 'headphones') {
-      px(ctx, 7, 10, 2, 4, '#2dd4bf');
-      px(ctx, 21, 10, 2, 4, '#2dd4bf');
+      px(ctx, 10, 15, 3, 6, '#2dd4bf');
+      px(ctx, 33, 15, 3, 6, '#2dd4bf');
+      px(ctx, 11, 16, 1, 4, '#ccfbf1');
+      px(ctx, 34, 16, 1, 4, '#ccfbf1');
     }
 
-    // --- 4. Torso / Outfit / Scarf / Fur Collar ---
+    // --- 4. Detailed Torso / Outfit / Belt / Scarf / Fur Collar ---
     if (spec.armored) {
-      px(ctx, 8, 17, 14, 8, spec.coat);
-      px(ctx, 7, 17, 4, 4, spec.coatHi);
-      px(ctx, 19, 17, 4, 4, spec.coatHi);
-      px(ctx, 10, 19, 10, 2, spec.trim);
+      px(ctx, 13, 25, 20, 12, spec.coat);
+      px(ctx, 11, 25, 6, 6, spec.coatHi);
+      px(ctx, 29, 25, 6, 6, spec.coatHi);
+      px(ctx, 15, 28, 16, 3, spec.trim);
+      px(ctx, 19, 27, 8, 5, spec.accent);
+      px(ctx, 14, 34, 18, 2, '#0f172a');
     } else {
-      px(ctx, 9, 17, 12, 7, spec.coat);
-      px(ctx, 10, 17, 10, 2, spec.coatHi);
-      // Center lapel / accent
-      px(ctx, 14, 18, 2, 5, spec.trim);
-      px(ctx, 13, 19, 4, 2, spec.accent);
+      px(ctx, 14, 25, 18, 11, spec.coat);
+      px(ctx, 15, 25, 16, 3, spec.coatHi);
+      // Lapels & central shirt/tie
+      px(ctx, 20, 26, 6, 9, spec.trim);
+      px(ctx, 22, 26, 2, 7, spec.accent);
+      // Metallic buttons
+      px(ctx, 18, 28, 1, 1, '#e2e8f0');
+      px(ctx, 18, 31, 1, 1, '#e2e8f0');
+      px(ctx, 27, 28, 1, 1, '#e2e8f0');
+      px(ctx, 27, 31, 1, 1, '#e2e8f0');
+      // Tactical belt & buckle
+      px(ctx, 14, 34, 18, 2, '#0f172a');
+      px(ctx, 21, 34, 4, 2, spec.trim);
+      px(ctx, 22, 34, 2, 2, spec.accent);
     }
 
     if (spec.furCollar) {
       // Plush layered fur collar framing shoulders
-      px(ctx, 7, 16, 16, 3, spec.furCollar);
-      px(ctx, 6, 17, 2, 2, spec.furCollar);
-      px(ctx, 22, 17, 2, 2, spec.furCollar);
-      px(ctx, 8, 18, 14, 1, '#e2e8f0');
-      px(ctx, 9, 17, 3, 1, '#cbd5e1');
-      px(ctx, 18, 17, 3, 1, '#cbd5e1');
-      px(ctx, 13, 19, 4, 1, '#cbd5e1');
+      px(ctx, 11, 24, 24, 4, spec.furCollar);
+      px(ctx, 9, 25, 4, 3, spec.furCollar);
+      px(ctx, 33, 25, 4, 3, spec.furCollar);
+      px(ctx, 12, 27, 22, 1, '#e2e8f0');
+      px(ctx, 14, 25, 4, 2, '#cbd5e1');
+      px(ctx, 28, 25, 4, 2, '#cbd5e1');
+      px(ctx, 19, 27, 8, 1, '#cbd5e1');
     }
     if (spec.scarf) {
-      px(ctx, 9, 16, 12, 2, spec.scarf);
-      px(ctx, 11, 18, 3, 5, spec.scarf);
+      px(ctx, 14, 24, 18, 3, spec.scarf);
+      px(ctx, 16, 27, 5, 7, spec.scarf);
+      px(ctx, 17, 27, 2, 6, 'rgba(255,255,255,0.22)');
     }
     if (spec.skirt) {
-      px(ctx, 8, 22, 14, 4, spec.skirt);
-      px(ctx, 9, 25, 12, 1, spec.trim);
+      px(ctx, 13, 33, 20, 6, spec.skirt);
+      px(ctx, 16, 34, 1, 5, 'rgba(0,0,0,0.25)');
+      px(ctx, 22, 34, 1, 5, 'rgba(0,0,0,0.25)');
+      px(ctx, 28, 34, 1, 5, 'rgba(0,0,0,0.25)');
+      px(ctx, 13, 38, 20, 1, spec.trim);
     }
 
-    // Arms
-    px(ctx, 7, 18, 2, 5, spec.coatHi);
-    px(ctx, 21, 18, 2, 5, spec.coatHi);
-    px(ctx, 7, 22, 2, 2, spec.skin);
-    px(ctx, 21, 22, 2, 2, spec.skin);
+    // Arms & Hands
+    px(ctx, 11, 26, 3, 7, spec.coatHi);
+    px(ctx, 32, 26, 3, 7, spec.coatHi);
+    px(ctx, 11, 31, 3, 1, spec.trim);
+    px(ctx, 32, 31, 3, 1, spec.trim);
+    px(ctx, 11, 32, 3, 3, spec.skin);
+    px(ctx, 32, 32, 3, 3, spec.skin);
 
-    // --- 5. Legs & Boots ---
-    px(ctx, 10, 25, 4, 4, spec.pants);
-    px(ctx, 16, 25, 4, 4, spec.pants);
-    px(ctx, 10, 28, 4, 2, spec.boots);
-    px(ctx, 16, 28, 4, 2, spec.boots);
+    // --- 5. Legs & Tactical Boots ---
+    px(ctx, 16, 36, 5, 6, spec.pants);
+    px(ctx, 25, 36, 5, 6, spec.pants);
+    px(ctx, 17, 37, 1, 4, 'rgba(255,255,255,0.08)');
+    px(ctx, 26, 37, 1, 4, 'rgba(255,255,255,0.08)');
+    // Boots with soles
+    px(ctx, 15, 41, 6, 4, spec.boots);
+    px(ctx, 25, 41, 6, 4, spec.boots);
+    px(ctx, 15, 44, 7, 1, '#090d14');
+    px(ctx, 24, 44, 7, 1, '#090d14');
+    px(ctx, 16, 42, 3, 1, spec.trim);
+    px(ctx, 26, 42, 3, 1, spec.trim);
 
     // --- 6. Signature Weapons & Accessories ---
     if (spec.extra === 'tenzin') {
-      // SilverAsh's snow eagle perched near shoulder
-      px(ctx, 3, 8, 5, 3, '#f1f5f9');
-      px(ctx, 2, 9, 2, 1, '#facc15');
-      px(ctx, 4, 9, 1, 1, '#0f172a');
-      px(ctx, 5, 11, 3, 1, '#94a3b8');
+      // SilverAsh's snow eagle Tenzin perched near shoulder
+      px(ctx, 4, 12, 8, 5, '#f8fafc');
+      px(ctx, 5, 11, 5, 3, '#f1f5f9');
+      px(ctx, 2, 13, 3, 2, '#facc15');
+      px(ctx, 6, 12, 1, 1, '#0f172a');
+      px(ctx, 7, 14, 5, 2, '#cbd5e1');
+      px(ctx, 8, 17, 3, 2, '#94a3b8');
+      px(ctx, 6, 17, 2, 1, '#f59e0b');
     }
 
     const wp = spec.weapon;
     if (wp === 'swordCane' || wp === 'originiumSword' || wp === 'rapier' || wp === 'dagger') {
-      px(ctx, 24, 5, 2, 17, spec.wpCol);
-      px(ctx, 25, 5, 1, 15, '#ffffff');
-      px(ctx, 22, 19, 6, 2, spec.accent);
-      px(ctx, 24, 21, 2, 4, '#334155');
+      px(ctx, 37, 7, 2, 26, spec.wpCol);
+      px(ctx, 38, 7, 1, 24, '#ffffff');
+      px(ctx, 34, 29, 8, 2, spec.accent);
+      px(ctx, 36, 31, 4, 6, '#334155');
+      px(ctx, 37, 37, 2, 2, spec.trim);
     } else if (wp === 'broadsword') {
-      px(ctx, 24, 2, 4, 19, '#fde047');
-      px(ctx, 25, 3, 2, 17, '#fef9c3');
-      px(ctx, 22, 20, 8, 2, '#f59e0b');
-      px(ctx, 25, 22, 2, 5, '#451a03');
+      px(ctx, 37, 3, 5, 29, '#fde047');
+      px(ctx, 38, 4, 3, 26, '#fef9c3');
+      px(ctx, 39, 5, 1, 22, '#ffffff');
+      px(ctx, 34, 31, 11, 3, '#f59e0b');
+      px(ctx, 38, 34, 3, 7, '#451a03');
     } else if (wp === 'laevatain') {
-      px(ctx, 24, 1, 4, 22, '#ea580c');
-      px(ctx, 25, 2, 2, 19, '#fef08a');
-      px(ctx, 23, 4, 1, 3, '#ef4444');
-      px(ctx, 28, 8, 2, 4, '#fb923c');
-      px(ctx, 22, 22, 7, 2, '#1c1917');
+      px(ctx, 36, 2, 6, 32, '#ea580c');
+      px(ctx, 38, 3, 2, 28, '#fef08a');
+      px(ctx, 34, 6, 2, 5, '#ef4444');
+      px(ctx, 42, 11, 2, 7, '#fb923c');
+      px(ctx, 34, 33, 10, 3, '#1c1917');
+      px(ctx, 37, 36, 4, 6, '#450a0a');
     } else if (wp === 'chainsaw') {
-      px(ctx, 23, 5, 5, 17, '#475569');
-      px(ctx, 24, 6, 3, 15, '#ef4444');
-      px(ctx, 22, 8, 1, 2, '#facc15');
-      px(ctx, 28, 11, 1, 2, '#facc15');
-      px(ctx, 23, 22, 5, 3, '#18181b');
+      px(ctx, 35, 7, 7, 26, '#475569');
+      px(ctx, 37, 9, 3, 22, '#ef4444');
+      px(ctx, 34, 11, 1, 3, '#facc15');
+      px(ctx, 42, 16, 1, 3, '#facc15');
+      px(ctx, 34, 21, 1, 3, '#facc15');
+      px(ctx, 35, 33, 7, 4, '#18181b');
     } else if (wp === 'waterCannon' || wp === 'launcher' || wp === 'flamethrower') {
-      px(ctx, 21, 16, 9, 5, spec.wpCol);
-      px(ctx, 23, 17, 6, 2, '#e0f2fe');
-      px(ctx, 28, 15, 2, 7, '#0f172a');
-      px(ctx, 22, 21, 3, 3, '#334155');
+      px(ctx, 31, 24, 13, 8, spec.wpCol);
+      px(ctx, 33, 25, 9, 3, '#e0f2fe');
+      px(ctx, 42, 22, 3, 11, '#0f172a');
+      px(ctx, 33, 32, 4, 5, '#334155');
     } else if (wp === 'smg') {
-      px(ctx, 21, 18, 8, 4, spec.wpCol);
-      px(ctx, 22, 19, 5, 1, '#f87171');
-      px(ctx, 24, 22, 2, 4, '#1e293b');
+      px(ctx, 31, 27, 12, 6, spec.wpCol);
+      px(ctx, 33, 28, 8, 2, '#f87171');
+      px(ctx, 36, 33, 3, 6, '#1e293b');
     } else if (wp === 'hannyaShield' || wp === 'towerShield') {
-      px(ctx, 22, 10, 8, 16, spec.wpCol);
-      px(ctx, 23, 11, 6, 14, '#0f172a');
-      px(ctx, 24, 13, 4, 10, spec.accent);
-      px(ctx, 25, 15, 2, 6, '#facc15');
+      px(ctx, 33, 15, 11, 24, spec.wpCol);
+      px(ctx, 35, 17, 7, 20, '#0f172a');
+      px(ctx, 36, 19, 5, 15, spec.accent);
+      px(ctx, 37, 22, 3, 8, '#facc15');
     } else if (wp === 'fireStaff' || wp === 'medStaff' || wp === 'foxfireStaff' || wp === 'crimsonStaff') {
-      px(ctx, 25, 7, 2, 21, '#78350f');
-      px(ctx, 23, 3, 6, 6, spec.wpCol);
-      px(ctx, 24, 4, 4, 4, '#ffffff');
+      px(ctx, 37, 11, 3, 31, '#78350f');
+      px(ctx, 34, 5, 9, 8, spec.wpCol);
+      px(ctx, 36, 7, 5, 4, '#ffffff');
+      px(ctx, 35, 13, 7, 2, '#facc15');
     } else if (wp === 'warhammer') {
-      px(ctx, 25, 8, 2, 19, '#57534e');
-      px(ctx, 21, 2, 9, 7, spec.wpCol);
-      px(ctx, 22, 3, 7, 2, '#f59e0b');
+      px(ctx, 38, 12, 3, 29, '#57534e');
+      px(ctx, 32, 3, 13, 10, spec.wpCol);
+      px(ctx, 33, 5, 11, 3, '#f59e0b');
+      px(ctx, 34, 11, 9, 2, '#292524');
     } else if (wp === 'artsRings') {
-      px(ctx, 24, 11, 5, 5, spec.wpCol);
-      px(ctx, 25, 12, 3, 3, '#ffffff');
-      px(ctx, 2, 11, 4, 4, spec.wpCol);
-      px(ctx, 3, 12, 2, 2, '#e0f2fe');
+      px(ctx, 36, 17, 7, 7, spec.wpCol);
+      px(ctx, 38, 19, 3, 3, '#0f172a');
+      px(ctx, 37, 18, 2, 1, '#ffffff');
+      px(ctx, 3, 17, 7, 7, spec.wpCol);
+      px(ctx, 5, 19, 3, 3, '#0f172a');
+      px(ctx, 4, 18, 2, 1, '#e0f2fe');
     } else if (wp === 'drone') {
-      px(ctx, 23, 6, 6, 4, spec.wpCol);
-      px(ctx, 25, 7, 2, 2, '#22d3ee');
-      px(ctx, 24, 10, 4, 1, '#fff');
+      px(ctx, 34, 9, 9, 6, spec.wpCol);
+      px(ctx, 37, 11, 3, 2, '#22d3ee');
+      px(ctx, 35, 15, 7, 2, '#ffffff');
+      px(ctx, 38, 7, 1, 2, '#facc15');
     } else if (wp === 'dualSwords') {
-      px(ctx, 24, 6, 2, 16, '#e2e8f0');
-      px(ctx, 4, 6, 2, 16, '#cbd5e1');
-      px(ctx, 23, 19, 4, 2, '#38bdf8');
-      px(ctx, 3, 19, 4, 2, '#38bdf8');
+      px(ctx, 37, 8, 3, 25, '#e2e8f0');
+      px(ctx, 38, 8, 1, 23, '#ffffff');
+      px(ctx, 6, 8, 3, 25, '#cbd5e1');
+      px(ctx, 7, 8, 1, 23, '#f8fafc');
+      px(ctx, 35, 29, 7, 2, '#38bdf8');
+      px(ctx, 4, 29, 7, 2, '#38bdf8');
     } else if (wp === 'gauntlets') {
-      px(ctx, 21, 18, 6, 6, spec.wpCol);
-      px(ctx, 22, 19, 4, 2, '#fef08a');
-      px(ctx, 3, 18, 6, 6, spec.wpCol);
-      px(ctx, 4, 19, 4, 2, '#fef08a');
+      px(ctx, 32, 27, 9, 9, spec.wpCol);
+      px(ctx, 34, 29, 5, 3, '#fef08a');
+      px(ctx, 5, 27, 9, 9, spec.wpCol);
+      px(ctx, 7, 29, 5, 3, '#fef08a');
     } else if (wp === 'scythe') {
       // Curved crimson-gold Sarkaz vampire reaper scythe
-      px(ctx, 25, 4, 2, 24, '#27272a');
-      px(ctx, 24, 3, 3, 2, '#facc15');
-      // Curved crescent blade sweeping left from top of shaft
-      px(ctx, 19, 1, 7, 3, '#be123c');
-      px(ctx, 16, 2, 5, 3, '#e11d48');
-      px(ctx, 14, 4, 4, 3, '#e11d48');
-      px(ctx, 13, 6, 3, 3, '#9f1239');
-      px(ctx, 17, 1, 6, 1, '#fda4af');
-      px(ctx, 15, 2, 3, 1, '#fecdd3');
-      px(ctx, 14, 5, 2, 1, '#facc15');
+      px(ctx, 38, 6, 3, 36, '#27272a');
+      px(ctx, 37, 4, 5, 3, '#facc15');
+      px(ctx, 29, 2, 10, 4, '#be123c');
+      px(ctx, 24, 4, 8, 4, '#e11d48');
+      px(ctx, 21, 7, 6, 4, '#e11d48');
+      px(ctx, 19, 10, 4, 5, '#9f1239');
+      px(ctx, 26, 2, 9, 2, '#fda4af');
+      px(ctx, 23, 4, 5, 1, '#fecdd3');
+      px(ctx, 21, 9, 2, 2, '#facc15');
     }
 
     return c;
   }
 
-  function drawMon3tr32() {
-    const c = mkCanvas(32, 32);
+  function drawMon3tr48() {
+    const c = mkCanvas(48, 48);
     const ctx = c.getContext('2d');
     // Armored emerald-black crystalline spine beast
-    px(ctx, 9, 9, 14, 14, '#0f172a');
-    px(ctx, 6, 4, 6, 10, '#10b981');
-    px(ctx, 20, 4, 6, 10, '#10b981');
-    px(ctx, 7, 5, 3, 7, '#34d399');
-    px(ctx, 22, 5, 3, 7, '#34d399');
-    px(ctx, 11, 12, 3, 3, '#6ee7b7');
-    px(ctx, 18, 12, 3, 3, '#6ee7b7');
-    px(ctx, 3, 16, 7, 9, '#065f46');
-    px(ctx, 22, 16, 7, 9, '#065f46');
-    px(ctx, 5, 18, 4, 5, '#10b981');
-    px(ctx, 23, 18, 4, 5, '#10b981');
-    px(ctx, 11, 22, 10, 6, '#10b981');
+    px(ctx, 13, 14, 22, 20, '#0f172a');
+    px(ctx, 9, 6, 9, 14, '#10b981');
+    px(ctx, 30, 6, 9, 14, '#10b981');
+    px(ctx, 11, 7, 4, 10, '#34d399');
+    px(ctx, 33, 7, 4, 10, '#34d399');
+    px(ctx, 16, 18, 5, 4, '#6ee7b7');
+    px(ctx, 27, 18, 5, 4, '#6ee7b7');
+    px(ctx, 17, 19, 2, 2, '#ecfdf5');
+    px(ctx, 29, 19, 2, 2, '#ecfdf5');
+    px(ctx, 4, 24, 11, 14, '#065f46');
+    px(ctx, 33, 24, 11, 14, '#065f46');
+    px(ctx, 7, 27, 6, 8, '#10b981');
+    px(ctx, 35, 27, 6, 8, '#10b981');
+    px(ctx, 16, 33, 16, 9, '#10b981');
+    px(ctx, 19, 36, 10, 4, '#34d399');
     return c;
   }
 
@@ -969,9 +1105,9 @@ window.ARK.PixelArt = (function () {
 
     const D = window.ARK.DATA;
     Object.keys(OP_SPECS).forEach((id) => {
-      registerSprite(`op_${id}`, drawOperator32(OP_SPECS[id]));
+      registerSprite(`op_${id}`, drawOperator48(OP_SPECS[id]));
     });
-    registerSprite('enemy_mon3tr', drawMon3tr32(), '#052e16');
+    registerSprite('enemy_mon3tr', drawMon3tr48(), '#052e16');
 
     Object.keys(D.ENEMIES).forEach((id) => {
       registerSprite(`enemy_${id}`, drawEnemy(id));

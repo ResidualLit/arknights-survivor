@@ -267,9 +267,9 @@ window.ARK = window.ARK || {};
         const src = Assets.getSrc(`op_${s.id}_avatar`) || Assets.getSrc(`op_${s.id}_sprite`);
         const tip = evo ? `${def.name}【模组觉醒·${evo.name}】：${evo.desc}` : `${def.name} Lv.${s.level}：${def.levels[s.level - 1]}`;
         return `
-          <div class="sup-slot ${s.evolved ? 'evo' : s.level >= 3 ? 'e2' : ''}" title="${tip}">
+          <div class="sup-slot ${s.evolved ? 'evo' : s.level >= 5 ? 'e2' : ''}" title="${tip}">
             <div class="sup-slot-icon" style="color:${def.color}">${src ? `<img src="${src}" alt="">` : def.icon}</div>
-            <div class="sup-lv">${s.evolved ? '觉醒' : s.level >= 3 ? '精二' : `Lv.${s.level}`}</div>
+            <div class="sup-lv">${s.evolved ? '觉醒' : s.level >= 5 ? '精二' : `Lv.${s.level}`}</div>
           </div>
         `;
       })
@@ -278,8 +278,7 @@ window.ARK = window.ARK || {};
     el('btn-mouse-toggle').textContent = `鼠标:${snap.mouseFollow ? '开' : '关'}`;
   }
 
-  function showLevelUpModal(choices, level) {
-    el('levelup-title').textContent = `Lv.${level} — 选择招募干员或藏品`;
+  function renderLevelCards(choices) {
     const grid = el('levelup-grid');
     grid.innerHTML = '';
     choices.forEach((c) => {
@@ -290,7 +289,7 @@ window.ARK = window.ARK || {};
       if (c.kind === 'support') {
         const sd = D.SUPPORTS[c.id];
         if (sd && sd.evoRelic && D.RELICS[sd.evoRelic]) {
-          hintHtml = `<div class="draft-evo-hint">模组配方：精二 +【${D.RELICS[sd.evoRelic].name}】+ 精英宝箱 → ${sd.evoName}</div>`;
+          hintHtml = `<div class="draft-evo-hint">模组配方：精二(Lv.5) +【${D.RELICS[sd.evoRelic].name}】+ 精英宝箱 → ${sd.evoName}</div>`;
         }
       }
       card.innerHTML = `
@@ -306,6 +305,23 @@ window.ARK = window.ARK || {};
       };
       grid.appendChild(card);
     });
+  }
+
+  function showLevelUpModal(choices, level, rerollCost, ingots) {
+    el('levelup-title').textContent = `Lv.${level} — 选择招募干员或藏品`;
+    const rrBtn = el('btn-levelup-reroll');
+    rrBtn.textContent = rerollCost === 0 ? '刷新选项 (骰子免费)' : `刷新选项 (${rerollCost} 锭 / 持有 ${ingots})`;
+    rrBtn.onclick = () => {
+      const res = Engine.rerollLevelUp();
+      if (!res) {
+        showToast('源石锭不足（需要 6 锭）！', '#ef4444');
+        return;
+      }
+      Audio.click();
+      rrBtn.textContent = res.cost === 0 ? '刷新选项 (骰子免费)' : `刷新选项 (${res.cost} 锭 / 持有 ${res.ingots})`;
+      renderLevelCards(res.choices);
+    };
+    renderLevelCards(choices);
     el('levelup-modal').classList.remove('hidden');
   }
 
@@ -372,6 +388,15 @@ window.ARK = window.ARK || {};
         renderShop();
       } else {
         showToast('源石锭不足（需要 10 锭）！', '#ef4444');
+      }
+    };
+    el('btn-shop-recruit').onclick = () => {
+      const rec = Engine.buyShopRecruit();
+      if (rec) {
+        Audio.levelUp();
+        renderShop();
+      } else {
+        showToast('源石锭不足（需 16 锭）或编队已全满级！', '#ef4444');
       }
     };
   }

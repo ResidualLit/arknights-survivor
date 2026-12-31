@@ -119,13 +119,13 @@ window.ARK.DATA = {
       id: 'frostnova',
       name: '霜星',
       title: '雪怪小队队长 · 冬季的疤痕',
-      hp: 3400,
-      atk: 24,
-      speed: 56,
+      hp: 9600,
+      atk: 26,
+      speed: 58,
       radius: 34,
       color: '#38bdf8',
-      res: 30,
-      def: 14,
+      res: 32,
+      def: 18,
       icon: '霜',
       endingTitle: '常规结局 · 凛冬的余温',
       endingDesc: '你在切尔诺伯格的寒风中击破了霜星，雪花静静覆盖了战场的痕迹。'
@@ -134,13 +134,13 @@ window.ARK.DATA = {
       id: 'patriot',
       name: '爱国者',
       title: '温迪戈 · 最后的骑士',
-      hp: 5600,
-      atk: 34,
-      speed: 44,
+      hp: 14800,
+      atk: 36,
+      speed: 46,
       radius: 42,
       color: '#f59e0b',
-      res: 38,
-      def: 38,
+      res: 40,
+      def: 42,
       icon: '博',
       endingTitle: '隐藏结局 · 不屈的盾徽',
       endingDesc: '凭着「破碎的盾徽」，你正面迎战并击败了温迪戈老兵博卓卡替。'
@@ -149,13 +149,13 @@ window.ARK.DATA = {
       id: 'isharmla',
       name: '伊莎玛拉投影',
       title: '溟痕母体 · 群星之泪',
-      hp: 3800,
-      atk: 24,
-      speed: 52,
+      hp: 10800,
+      atk: 26,
+      speed: 54,
       radius: 38,
       color: '#a855f7',
-      res: 28,
-      def: 12,
+      res: 30,
+      def: 16,
       icon: '海',
       endingTitle: '海岸结局 · 静谧的潮汐',
       endingDesc: '荧光溟痕暂且退去，伊比利亚海岸的灯塔再次映亮了漆黑的海面。'
@@ -164,13 +164,13 @@ window.ARK.DATA = {
       id: 'andoain',
       name: '殉道者·安多恩',
       title: '光赐于苦 · 寻路者',
-      hp: 3600,
-      atk: 22,
-      speed: 64,
+      hp: 10200,
+      atk: 24,
+      speed: 66,
       radius: 34,
       color: '#fbbf24',
-      res: 22,
-      def: 16,
+      res: 24,
+      def: 20,
       icon: '圣',
       endingTitle: '圣城结局 · 光之疑问',
       endingDesc: '圣城的光环归于宁静，安多恩在弹幕的余光中缓缓垂下了手中的铳。'
@@ -179,13 +179,13 @@ window.ARK.DATA = {
       id: 'free',
       name: '“自在”',
       title: '画境墨魁 · 晦明无常',
-      hp: 3700,
-      atk: 23,
-      speed: 58,
+      hp: 10600,
+      atk: 25,
+      speed: 60,
       radius: 36,
       color: '#10b981',
-      res: 26,
-      def: 18,
+      res: 28,
+      def: 22,
       icon: '自',
       endingTitle: '画境结局 · 墨尽天明',
       endingDesc: '随着最后一笔朱砂消散，画中百灶的晦明流转重归山水长卷。'
@@ -326,10 +326,12 @@ window.ARK.DATA = {
       evoName: '铳火终焉齐射',
       baseDesc: '高速锁定最近敌人连射物理子弹',
       e2Name: '过载模式',
-      e2Desc: '【精二】子弹变为五连发且附带穿透！',
+      e2Desc: '【精二】五连发穿透高速弹幕！',
       levels: [
         '双连发高速物理射击',
-        '三连发，伤害与攻速提升',
+        '二连发伤害与射速小幅提升',
+        '三连发高速物理弹幕',
+        '四连发并附带 1 层穿透',
         '精二「过载模式」：五连发穿透弹幕'
       ]
     },
@@ -346,7 +348,9 @@ window.ARK.DATA = {
       e2Desc: '【精二】全场持续降下熔岩火球轰炸！',
       levels: [
         '释放点燃法术爆炸圈',
-        '爆炸范围与伤害大幅提高',
+        '爆炸范围与伤害提升',
+        '冷却缩短，附带持续灼烧',
+        '超大范围熔岩爆轰',
         '精二「火山」：连续熔岩流星雨轰炸'
       ]
     },
@@ -360,10 +364,12 @@ window.ARK.DATA = {
       evoName: '般若绝对壁垒',
       baseDesc: '召唤旋转重盾环绕主控，击退敌人并消除敌方弹幕',
       e2Name: '力之锯',
-      e2Desc: '【精二】4面高速锯齿盾牌环绕，高频切割！',
+      e2Desc: '【精二】4 面高速锯齿盾牌环绕，高频切割！',
       levels: [
         '2 面旋转重盾消除弹幕并击退',
-        '3 面重盾，旋转加速',
+        '2 面重盾加速并提升切割伤害',
+        '3 面重盾环绕护体',
+        '3 面重盾扩大半径并加快频率',
         '精二「力之锯」：4 面高频切割重盾'
       ]
     },
@@ -377,8 +383,10 @@ window.ARK.DATA = {
       e2Name: '钙质化',
       e2Desc: '【精二】超大减速领域 + 敌方受到法伤 +40%！',
       levels: [
-        '定期回复 12 生命并小范围减速',
+        '定期回复 10 生命并小范围减速',
+        '回复 14 生命，冷却缩短',
         '回复 18 生命，光环扩大',
+        '回复 21 生命并延长减速时间',
         '精二「钙质化」：强力减速与法术易伤领域'
       ]
     },
@@ -395,7 +403,9 @@ window.ARK.DATA = {
       e2Desc: '【精二】范围翻倍、高额法伤并额外掉落源石锭！',
       levels: [
         '召唤剑雨造成范围法伤与眩晕',
-        '冷却缩短、伤害提升',
+        '剑雨范围扩大，伤害提升',
+        '冷却缩短并延长眩晕时间',
+        '剑雨数量与伤害大幅提升',
         '精二「剑雨·缄默」：大范围剑雨并产源石锭'
       ]
     },
@@ -409,9 +419,11 @@ window.ARK.DATA = {
       e2Name: '脑啡肽',
       e2Desc: '【精二】生命低于 30% 时触发短时无敌与高速回血！',
       levels: [
-        '全队 SP 回复 +25%，支援冷却 -10%',
-        '全队 SP 回复 +45%，支援冷却 -18%',
-        '精二「脑啡肽」：危急时触发无敌回复力场'
+        '全队 SP 回复 +18%，支援冷却 -8%',
+        '全队 SP 回复 +28%，支援冷却 -12%',
+        '全队 SP 回复 +38%，支援冷却 -16%',
+        '全队 SP 回复 +50%，支援冷却 -22%',
+        '精二「脑啡肽」：SP +65%，危急触发无敌回复力场'
       ]
     },
     goldenglow: {
@@ -427,7 +439,9 @@ window.ARK.DATA = {
       e2Desc: '【精二】激光命中时引发法术爆炸溅射！',
       levels: [
         '2 道浮游激光精准打击远处敌人',
-        '3 道浮游激光，伤害与频率提升',
+        '2 道激光伤害与射频提升',
+        '3 道浮游激光锁定敌群',
+        '3 道激光大幅强化伤害',
         '精二「澄亮悲鸣」：激光命中触发范围法爆'
       ]
     },
@@ -441,8 +455,10 @@ window.ARK.DATA = {
       e2Name: '潮涌，潮枯',
       e2Desc: '【精二】周期性释放绯金海歌光环，造成持续真实伤害！',
       levels: [
-        '全队伤害 +15%，每 5 秒回复 5 HP',
-        '全队伤害 +25%，每 4 秒回复 7 HP',
+        '全队伤害 +10%，每 5.5 秒回复 4 HP',
+        '全队伤害 +16%，每 5 秒回复 5 HP',
+        '全队伤害 +22%，每 4.5 秒回复 6 HP',
+        '全队伤害 +28%，每 4 秒回复 7 HP',
         '精二「潮涌，潮枯」：伤害 +35% 并持续释放真实伤光环'
       ]
     },
@@ -458,9 +474,172 @@ window.ARK.DATA = {
       e2Name: '狼魂',
       e2Desc: '【精二】四向狼魂剑气，转为法术伤害并强力沉默！',
       levels: [
-        '双交叉剑气并施加 3s 沉默',
-        '伤害提升，剑气附带穿透',
+        '双交叉剑气并施加 2.5s 沉默',
+        '伤害提升，沉默延至 3s',
+        '剑气附带 2 层穿透',
+        '三向狼魂剑气并强化穿透',
         '精二「狼魂」：四向法术剑气与广域沉默'
+      ]
+    },
+    mudrock: {
+      id: 'mudrock',
+      name: '泥岩',
+      role: '绝食重装',
+      color: '#a8a29e',
+      icon: '泥',
+      baseDesc: '周期性凝聚岩石护盾并挥锤震击击退周围敌人',
+      e2Name: '秽壤的血脉',
+      e2Desc: '【精二】厚重护盾 + 大范围眩晕震锤！',
+      levels: [
+        '每 8s 获得 10 护盾并小范围击退',
+        '护盾提至 14，震击范围扩大',
+        '冷却缩至 6.5s，伤害提升',
+        '护盾提至 20，附带短暂眩晕',
+        '精二「秽壤的血脉」：28 护盾 + 广域强眩晕震击'
+      ]
+    },
+    suzuran: {
+      id: 'suzuran',
+      name: '铃兰',
+      role: '凝滞师辅助',
+      color: '#fde047',
+      icon: '铃',
+      evoRelic: 'white_flower',
+      evoName: '九尾圣域',
+      baseDesc: '展开狐火圣域减速敌人、施加「脆弱」增伤并回复生命',
+      e2Name: '狐火渺然',
+      e2Desc: '【精二】广域狐火领域，敌人承受全伤害 +35%！',
+      levels: [
+        '定期展开狐火圈：减速 + 脆弱 +15%',
+        '狐火范围扩大，回复 6 HP',
+        '脆弱提至 +22%，领域持续更久',
+        '冷却缩短，脆弱提至 +28%',
+        '精二「狐火渺然」：超大领域脆弱 +35% 与持续回复'
+      ]
+    },
+    ifrit: {
+      id: 'ifrit',
+      name: '伊芙利特',
+      role: '轰击术师',
+      color: '#f97316',
+      icon: '火',
+      evoRelic: 'magma_core',
+      evoName: '焚天炎狱',
+      baseDesc: '发射超长直线烈焰光束穿透敌群，灼烧并削减法抗',
+      e2Name: '炎爆',
+      e2Desc: '【精二】超宽贯穿烈焰并大幅降低敌人法抗！',
+      levels: [
+        '向最近敌人发射贯穿直线火柱',
+        '火柱更长更宽，伤害提升',
+        '命中降低敌人 15 法抗并灼烧',
+        '冷却缩短，伤害大幅提高',
+        '精二「炎爆」：巨幅烈焰贯穿并降低 25 法抗'
+      ]
+    },
+    kaltsit: {
+      id: 'kaltsit',
+      name: '凯尔希',
+      role: '医生医疗',
+      color: '#10b981',
+      icon: '凯',
+      evoRelic: 'mon3tr_crystal',
+      evoName: '指令：终焉熔毁',
+      baseDesc: '部署 Mon3tr 自动追击敌群造成真实伤害并协同治疗',
+      e2Name: '指令：熔毁',
+      e2Desc: '【精二】Mon3tr 狂暴化，高频真实伤害撕碎强敌！',
+      levels: [
+        '召唤 Mon3tr 撕咬敌人造成真伤并小额治疗',
+        'Mon3tr 攻速与真实伤害提升',
+        '每 5s 额外为玩家回复 10 HP',
+        'Mon3tr 攻击变为小范围溅射真伤',
+        '精二「指令：熔毁」：高速大范围真实伤害冲击'
+      ]
+    },
+    angelina: {
+      id: 'angelina',
+      name: '安洁莉娜',
+      role: '凝滞师辅助',
+      color: '#fb923c',
+      icon: '洁',
+      baseDesc: '被动提高全队移速并释放追踪重力法球减速敌群',
+      e2Name: '反重力模式',
+      e2Desc: '【精二】四枚追踪重力法球连发并显著减速！',
+      levels: [
+        '移速 +6%，发射 1 枚追踪减速法球',
+        '移速 +9%，发射 2 枚重力法球',
+        '移速 +12%，法球附带小范围伤害',
+        '移速 +15%，发射 3 枚强化法球',
+        '精二「反重力模式」：移速 +18% + 四连发重力法球'
+      ]
+    },
+    mountain: {
+      id: 'mountain',
+      name: '山',
+      role: '斗士近卫',
+      color: '#f59e0b',
+      icon: '山',
+      baseDesc: '近身高速轰出震荡拳波，强力击退敌人并小额吸血',
+      e2Name: '横扫架势',
+      e2Desc: '【精二】360° 狂猛震拳连环击退并回复生命！',
+      levels: [
+        '近身释放拳波击退周围敌人',
+        '攻击速度与伤害提升',
+        '每次挥拳回复 2 HP',
+        '冲击范围大幅扩大并提升击退力',
+        '精二「横扫架势」：高频 360° 震拳与稳定续航'
+      ]
+    },
+    blaze: {
+      id: 'blaze',
+      name: '煌',
+      role: '强攻手近卫',
+      color: '#ef4444',
+      icon: '煌',
+      baseDesc: '挥舞沸腾电锯横扫前方大扇形，撕裂贴脸敌潮',
+      e2Name: '链锯延伸模块',
+      e2Desc: '【精二】超宽炽热链锯横扫并引发炎爆！',
+      levels: [
+        '前方扇形电锯持续斩击',
+        '扇形范围与斩击伤害提升',
+        '攻击频率提高并附带轻微灼烧',
+        '超大弧度链锯斩击',
+        '精二「链锯延伸模块」：双倍幅宽烈焰电锯横扫'
+      ]
+    },
+    thorns: {
+      id: 'thorns',
+      name: '棘刺',
+      role: '领主近卫',
+      color: '#06b6d4',
+      icon: '棘',
+      evoRelic: 'venom_vial',
+      evoName: '至高之术·海渊剧毒',
+      baseDesc: '高速射出剧毒飞针，附加可叠加的法术中毒掉血',
+      e2Name: '至高之术',
+      e2Desc: '【精二】暖机完成！双连发高毒穿透飞针！',
+      levels: [
+        '发射单枚带毒飞针',
+        '毒素持续伤害提高',
+        '攻击频率加快，射程扩大',
+        '升级为双连发剧毒飞针',
+        '精二「至高之术」：三连发高毒穿透飞针'
+      ]
+    },
+    phantom: {
+      id: 'phantom',
+      name: '傀影',
+      role: '处决者特种',
+      color: '#94a3b8',
+      icon: '影',
+      baseDesc: '瞬移突袭视野内高血量或远程敌人，造成高额物理爆发',
+      e2Name: '夜幕突袭',
+      e2Desc: '【精二】本体与虚影双重瞬杀，优先清理精英与术师！',
+      levels: [
+        '定期瞬杀 1 名高血量/远程敌人',
+        '冷却缩短，爆发伤害提升',
+        '斩击附带小范围溅射伤害',
+        '斩击附带 1.2s 眩晕效果',
+        '精二「夜幕突袭」：本体+虚影双重瞬杀爆发'
       ]
     }
   },
@@ -471,7 +650,7 @@ window.ARK.DATA = {
       name: '文明的存续',
       rarity: 'SR',
       color: '#facc15',
-      price: 36,
+      price: 38,
       icon: '王',
       desc: '全队伤害 +30%，且所有攻击伤害转为真实伤害。'
     },
@@ -591,6 +770,132 @@ window.ARK.DATA = {
       price: 34,
       icon: '冕',
       desc: 'SP 回复速度 +25%，且每次闪避会在起点释放冲击波伤害周围敌人。'
+    },
+    magma_core: {
+      id: 'magma_core',
+      name: '熔核结晶',
+      rarity: 'SR',
+      color: '#ea580c',
+      price: 30,
+      icon: '核',
+      desc: '所有法术伤害 +22%，灼烧伤害翻倍。'
+    },
+    mon3tr_crystal: {
+      id: 'mon3tr_crystal',
+      name: '重构结晶',
+      rarity: 'SR',
+      color: '#10b981',
+      price: 34,
+      icon: '晶',
+      desc: '真实伤害 +30%，击杀精英怪额外回复 20% 生命。'
+    },
+    white_flower: {
+      id: 'white_flower',
+      name: '净秽白花',
+      rarity: 'R',
+      color: '#fef08a',
+      price: 26,
+      icon: '花',
+      desc: '受到的所有治疗效果 +40%，且每秒自动回复 1.5 HP。'
+    },
+    venom_vial: {
+      id: 'venom_vial',
+      name: '海渊毒瓶',
+      rarity: 'R',
+      color: '#06b6d4',
+      price: 25,
+      icon: '毒',
+      desc: '攻击 20% 概率施加毒素，对处于减速/灼烧/中毒/沉默敌人伤害 +25%。'
+    },
+    vampire_fang: {
+      id: 'vampire_fang',
+      name: '血魔之牙',
+      rarity: 'SR',
+      color: '#dc2626',
+      price: 32,
+      icon: '牙',
+      desc: '每击杀 25 名敌人回复 4 HP 并永久提高 +2 最大生命值。'
+    },
+    chariot_wheel: {
+      id: 'chariot_wheel',
+      name: '骑士战车轮',
+      rarity: 'R',
+      color: '#f59e0b',
+      price: 24,
+      icon: '轮',
+      desc: '移动时全队攻速 +20%，并小幅击退贴身的常规敌人。'
+    },
+    cursed_coin: {
+      id: 'cursed_coin',
+      name: '诅咒源石币',
+      rarity: 'N',
+      color: '#a855f7',
+      price: 16,
+      icon: '币',
+      desc: '每次拾取源石锭额外 +1 锭，但经验获取 -10%。'
+    },
+    overclock_chip: {
+      id: 'overclock_chip',
+      name: '超频模组芯片',
+      rarity: 'SR',
+      color: '#38bdf8',
+      price: 34,
+      icon: '芯',
+      desc: '所有支援干员冷却 -20%，主控大招持续时间 +1.5s。'
+    },
+    rhodes_armor: {
+      id: 'rhodes_armor',
+      name: '罗德岛制式护甲',
+      rarity: 'N',
+      color: '#64748b',
+      price: 22,
+      icon: '甲',
+      desc: '最大生命值 +30，且每次受到伤害固定减免 4 点（最低 1 点）。'
+    },
+    glass_cannon: {
+      id: 'glass_cannon',
+      name: '破釜沉舟之誓',
+      rarity: 'SR',
+      color: '#e11d48',
+      price: 28,
+      icon: '誓',
+      desc: '全队伤害 +45%，但最大生命值 -20%！'
+    },
+    lightning_rod: {
+      id: 'lightning_rod',
+      name: '引雷源石棒',
+      rarity: 'R',
+      color: '#60a5fa',
+      price: 26,
+      icon: '雷',
+      desc: '每 4 秒随机劈下 3 道连锁雷电，造成高额法术伤害。'
+    },
+    frost_heart: {
+      id: 'frost_heart',
+      name: '霜冻之心',
+      rarity: 'R',
+      color: '#7dd3fc',
+      price: 26,
+      icon: '霜',
+      desc: '受到伤害时释放冰环冻结周围敌人并震碎近身弹幕。'
+    },
+    lucky_dice: {
+      id: 'lucky_dice',
+      name: '幸运源石骰子',
+      rarity: 'R',
+      color: '#facc15',
+      price: 24,
+      icon: '骰',
+      desc: '升级界面「刷新选项」永久免费，且精英宝箱更易开出 3/5 连！'
+    },
+    black_tulip: {
+      id: 'black_tulip',
+      name: '黑郁金香',
+      rarity: 'SR',
+      color: '#c084fc',
+      price: 30,
+      icon: '郁',
+      desc: '全队攻速 +22%；每次释放大招消耗当前 10% 生命换取大招伤害 ×2！'
     }
   },
 
@@ -636,6 +941,34 @@ window.ARK.DATA = {
       name: '荒芜狼魂风暴',
       color: '#e2e8f0',
       desc: '八向法术狼魂剑气席卷全场并强力沉默！'
+    },
+    ifrit: {
+      supportId: 'ifrit',
+      relicId: 'magma_core',
+      name: '焚天炎狱',
+      color: '#ea580c',
+      desc: '三条超宽贯穿烈焰射线横扫敌群并剧烈灼烧！'
+    },
+    kaltsit: {
+      supportId: 'kaltsit',
+      relicId: 'mon3tr_crystal',
+      name: '指令：终焉熔毁',
+      color: '#10b981',
+      desc: 'Mon3tr 狂暴释放超大范围真实伤害冲击波！'
+    },
+    suzuran: {
+      supportId: 'suzuran',
+      relicId: 'white_flower',
+      name: '九尾圣域',
+      color: '#fef08a',
+      desc: '近乎常驻的超大狐火领域，脆弱 +50% 与强力回血！'
+    },
+    thorns: {
+      supportId: 'thorns',
+      relicId: 'venom_vial',
+      name: '至高之术·海渊剧毒',
+      color: '#22d3ee',
+      desc: '4 连发高毒穿透飞针席卷屏幕并传播致命毒素！'
     }
   },
 
@@ -805,6 +1138,54 @@ window.ARK.DATA = {
           desc: '回复 45% 生命并获得 15 源石锭',
           effect: { healPct: 0.45, ingots: 15 }
         }
+      ]
+    },
+    {
+      id: 'abandoned_armory',
+      maps: ['all'],
+      title: '废弃的罗德岛前哨库',
+      badge: '不期而遇 · 军械',
+      text: '锈迹斑斑的武器架上仍挂着几件尚可使用的精密零件与制式防具。',
+      choices: [
+        { label: '装配「超频模组芯片」', desc: '全支援冷却 -20%，大招持续时间 +1.5s', effect: { relic: 'overclock_chip' } },
+        { label: '穿戴「罗德岛制式护甲」', desc: '最大生命 +30，受伤固定减免 4 点', effect: { relic: 'rhodes_armor' } },
+        { label: '带走「引雷源石棒」', desc: '每 4s 随机劈下 3 道连锁雷电', effect: { relic: 'lightning_rod' } }
+      ]
+    },
+    {
+      id: 'doctor_memory',
+      maps: ['all'],
+      title: '尘封的实验记录',
+      badge: '不期而遇 · 科研',
+      text: '终端屏幕亮起一串熟悉的代码，旁边安静躺着两枚散发幽光的结晶。',
+      choices: [
+        { label: '提取「重构结晶」', desc: '真实伤害 +30%，击杀精英回血 20%', effect: { relic: 'mon3tr_crystal' } },
+        { label: '携带「海渊毒瓶」', desc: '攻击概率中毒，对异常敌人伤害 +25%', effect: { relic: 'venom_vial' } },
+        { label: '解析数据换取报酬', desc: '获得 30 源石锭并回复 30% 生命', effect: { ingots: 30, healPct: 0.3 } }
+      ]
+    },
+    {
+      id: 'mysterious_altar',
+      maps: ['all'],
+      title: '暗红的祭坛',
+      badge: '不期而遇 · 禁忌',
+      text: '空气中弥漫着血色与花香，石台上镌刻着古老的誓言：“代价越重，锋刃越利。”',
+      choices: [
+        { label: '立下「破釜沉舟之誓」', desc: '全队伤害 +45%，最大生命 -20%', effect: { relic: 'glass_cannon' } },
+        { label: '摘下「黑郁金香」', desc: '攻速 +22%，开大耗血 10% 换取 2 倍大招伤', effect: { relic: 'black_tulip' } },
+        { label: '收走「血魔之牙」', desc: '每 25 杀回复生命并永久增加生命上限', effect: { relic: 'vampire_fang' } }
+      ]
+    },
+    {
+      id: 'deserted_supply',
+      maps: ['all'],
+      title: '遗落的赌徒行囊',
+      badge: '不期而遇 · 奇遇',
+      text: '一枚闪烁着金光的骰子与几枚奇怪的硬币散落在焦土上，似乎在等待下一位主人。',
+      choices: [
+        { label: '拾起「幸运源石骰子」', desc: '升级刷新永久免费，提高 3/5 连宝箱概率', effect: { relic: 'lucky_dice' } },
+        { label: '带走「霜冻之心」', desc: '受伤时释放冰环冻结敌人并清除近身弹幕', effect: { relic: 'frost_heart' } },
+        { label: '捡走「诅咒源石币」与补给', desc: '源石锭额外 +1，额外获赠 20 源石锭', effect: { relic: 'cursed_coin', ingots: 20 } }
       ]
     }
   ]

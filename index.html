@@ -108,7 +108,7 @@
           </div>
           <div class="hud-chip">
             <span class="chip-lbl">强敌抵达</span>
-            <span id="hud-boss-cd" class="chip-val mono">02:50</span>
+            <span id="hud-boss-cd" class="chip-val mono">08:00</span>
           </div>
         </div>
         <div class="hud-actions">
@@ -198,8 +198,13 @@
   <!-- Level Up Modal -->
   <div id="levelup-modal" class="modal-backdrop hidden">
     <div class="modal-card modal-lg">
-      <div class="modal-kicker">TACTICAL PROMOTION // 等级提升</div>
-      <h2 id="levelup-title">Lv.2 — 选择招募干员或藏品</h2>
+      <div class="shop-header">
+        <div>
+          <div class="modal-kicker">TACTICAL PROMOTION // 等级提升</div>
+          <h2 id="levelup-title">Lv.2 — 选择招募干员或藏品</h2>
+        </div>
+        <button id="btn-levelup-reroll" class="btn btn-outline">刷新选项 (6 锭)</button>
+      </div>
       <div id="levelup-grid" class="draft-grid"></div>
     </div>
   </div>
@@ -224,8 +229,9 @@
         </div>
         <div class="shop-ingots">当前源石锭：<span id="shop-ingot-count" class="mono">0</span></div>
       </div>
-      <div id="shop-grid" class="draft-grid"></div>
+      <div id="shop-grid" class="draft-grid shop-grid-4"></div>
       <div class="shop-footer">
+        <button id="btn-shop-recruit" class="btn btn-outline">随机招募券（干员+1 · 16 锭）</button>
         <button id="btn-shop-heal" class="btn btn-outline">战地医疗（回复 50% 生命 · 10 锭）</button>
         <button id="btn-shop-rob" class="btn btn-danger">抢劫坎诺特！（白拿2件藏品 + 触发精英伏击）</button>
         <button id="btn-shop-close" class="btn btn-primary">离开商店</button>

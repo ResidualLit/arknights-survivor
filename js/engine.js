@@ -2,10 +2,13 @@ window.ARK = window.ARK || {};
 
 window.ARK.Engine = (function () {
   const TIMELINE = {
-    enc1: 50,
-    shop: 95,
-    enc2: 135,
-    boss: 170
+    enc1: 90,
+    shop1: 150,
+    midBoss: 210,
+    enc2: 270,
+    shop2: 345,
+    enc3: 405,
+    boss: 480
   };
 
   let canvas = null;
@@ -189,10 +192,16 @@ window.ARK.Engine = (function () {
       robbedKannott: false,
       level: 1,
       xp: 0,
-      xpNeed: 55,
+      xpNeed: 90,
 
-      timelineDone: { enc1: false, shop: false, enc2: false, bossWarn: false, boss: false },
+      timelineDone: { enc1: false, shop1: false, midBoss: false, enc2: false, shop2: false, enc3: false, bossWarn: false, boss: false },
       usedEncounters: {},
+      playerMoving: false,
+      lightningTimer: 4.0,
+      regenTimer: 0,
+      vampireCounter: 0,
+      mon3tr: null,
+      lastLevelChoices: [],
 
       player: {
         x: 0,
@@ -477,6 +486,12 @@ window.ARK.Engine = (function () {
     if (id === 'kettle') {
       p.maxHp += 40;
       healPlayer(Math.round(p.maxHp * 0.5));
+    } else if (id === 'rhodes_armor') {
+      p.maxHp += 30;
+      healPlayer(30);
+    } else if (id === 'glass_cannon') {
+      p.maxHp = Math.max(40, Math.round(p.maxHp * 0.8));
+      p.hp = Math.min(p.hp, p.maxHp);
     } else if (id === 'patriot_emblem') {
       p.maxHp += 25;
       healPlayer(25);
@@ -490,8 +505,9 @@ window.ARK.Engine = (function () {
   function healPlayer(amt) {
     if (!state || amt <= 0) return;
     const p = state.player;
+    const mult = hasRelic('white_flower') ? 1.4 : 1;
     const before = p.hp;
-    p.hp = Math.min(p.maxHp, p.hp + amt);
+    p.hp = Math.min(p.maxHp, p.hp + amt * mult);
     const real = Math.round(p.hp - before);
     if (real > 0) {
       spawnDmgNum(p.x, p.y - 26, `+${real}`, '#4ade80', false);
@@ -506,6 +522,8 @@ window.ARK.Engine = (function () {
     let mult = state.metaSpdMult;
     if (state.player.inHazardSlow) mult *= 0.6;
     if (hasRelic('abyssal_compass')) mult *= 1.18;
+    const ang = state.supports.angelina;
+    if (ang) mult *= 1 + (0.03 + ang.level * 0.03);
     return mult;
   }
 
@@ -528,6 +546,12 @@ window.ARK.Engine = (function () {
     if (hasRelic('kings_spear') && p.hp / p.maxHp < 0.3) {
       mult *= 1.5;
     }
+    if (hasRelic('chariot_wheel') && state.playerMoving) {
+      mult *= 1.2;
+    }
+    if (hasRelic('black_tulip')) {
+      mult *= 1.22;
+    }
     return mult;
   }
 
@@ -536,14 +560,17 @@ window.ARK.Engine = (function () {
     const p = state.player;
     if (hasRelic('civilight')) mult *= 1.3;
     if (hasRelic('kings_spear') && p.hp / p.maxHp < 0.3) mult *= 1.25;
+    if (hasRelic('glass_cannon')) mult *= 1.45;
     if (isSkill && hasRelic('old_fan')) mult *= 1.6;
+    if (isSkill && hasRelic('black_tulip')) mult *= 2.0;
     if (p.inYanMatch) mult *= 2.0;
     if (hasRelic('blood_sapphire')) {
       mult *= 1 + Math.min(0.45, Math.floor(state.kills / 15) * 0.03);
     }
     const sk = state.supports.skalter;
     if (sk) {
-      mult *= sk.level === 1 ? 1.15 : sk.level === 2 ? 1.25 : 1.35;
+      const skBonus = [0.10, 0.16, 0.22, 0.28, 0.35][Math.min(4, sk.level - 1)];
+      mult *= 1 + skBonus;
     }
     if (state.leadId === 'mlynar') {
       mult *= 1 + p.mlynarCharge;
@@ -556,16 +583,23 @@ window.ARK.Engine = (function () {
     let rate = state.leadDef.spRegen;
     if (state.leadId === 'silverash') rate *= 1.15;
     const pti = state.supports.ptilopsis;
-    if (pti) rate *= pti.level === 1 ? 1.25 : pti.level === 2 ? 1.45 : 1.65;
+    if (pti) {
+      const ptiBonus = [1.18, 1.28, 1.38, 1.50, 1.65][Math.min(4, pti.level - 1)];
+      rate *= ptiBonus;
+    }
     if (hasRelic('shattered_crown')) rate *= 1.25;
     if (p.inHaloBoost) rate *= 1.6;
     return rate;
   }
 
   function getSupportCdMult() {
+    let mult = 1;
     const pti = state.supports.ptilopsis;
-    if (!pti) return 1;
-    return pti.level === 1 ? 0.9 : pti.level === 2 ? 0.82 : 0.72;
+    if (pti) {
+      mult *= [0.92, 0.88, 0.84, 0.78, 0.72][Math.min(4, pti.level - 1)];
+    }
+    if (hasRelic('overclock_chip')) mult *= 0.8;
+    return mult;
   }
 
   function tryDash() {
@@ -607,8 +641,14 @@ window.ARK.Engine = (function () {
     const p = state.player;
     if (p.sp < p.spMax || p.skillTimer > 0) return;
     p.sp = 0;
-    p.skillTimer = state.leadDef.skillDur;
+    const durBonus = hasRelic('overclock_chip') ? 1.5 : 0;
+    p.skillTimer = state.leadDef.skillDur + durBonus;
     p.skillTick = 0;
+    if (hasRelic('black_tulip') && p.hp > 10) {
+      const cost = Math.max(1, Math.round(p.hp * 0.1));
+      p.hp = Math.max(1, p.hp - cost);
+      spawnDmgNum(p.x, p.y - 26, `-${cost} 郁`, '#c084fc', false);
+    }
     state.shake = Math.max(state.shake, 11);
     window.ARK.Audio.skill();
     if (uiCallbacks.onSkillCutin) uiCallbacks.onSkillCutin(state.leadDef);
@@ -617,8 +657,8 @@ window.ARK.Engine = (function () {
     // Wis'adel summons 2 Revenant Shadow floating turrets
     if (state.leadId === 'wisadel') {
       state.turrets = [
-        { ox: -52, oy: -42, timer: 0.15, life: state.leadDef.skillDur },
-        { ox: 52, oy: -42, timer: 0.35, life: state.leadDef.skillDur }
+        { ox: -52, oy: -42, timer: 0.15, life: p.skillTimer },
+        { ox: 52, oy: -42, timer: 0.35, life: p.skillTimer }
       ];
     }
   }
@@ -653,6 +693,19 @@ window.ARK.Engine = (function () {
     if (target.calcified && type === 'arts') {
       dmg *= 1.4;
     }
+    if (target.fragilePct > 0) {
+      dmg *= 1 + target.fragilePct;
+    }
+    if (hasRelic('magma_core') && type === 'arts') {
+      dmg *= 1.22;
+    }
+    if (hasRelic('mon3tr_crystal') && type === 'true') {
+      dmg *= 1.3;
+    }
+    const isDebuffed = (target.slowTimer > 0) || (target.burnTimer > 0) || (target.poisonTimer > 0) || (target.silenceTimer > 0);
+    if (hasRelic('venom_vial') && isDebuffed) {
+      dmg *= 1.25;
+    }
 
     let isCrit = false;
     if (type === 'phys' && hasRelic('rusty_blade') && Math.random() < 0.25) {
@@ -663,7 +716,7 @@ window.ARK.Engine = (function () {
     if (type === 'phys') {
       dmg = Math.max(dmg * 0.12, dmg - (target.def || 0));
     } else if (type === 'arts') {
-      let res = target.res || 0;
+      let res = Math.max(0, (target.res || 0) - (target.resShred || 0));
       if (state.leadId === 'surtr') res = Math.max(0, res - 15);
       dmg = Math.max(dmg * 0.1, dmg * (1 - res / 100));
     }
@@ -681,9 +734,20 @@ window.ARK.Engine = (function () {
     if (opts && opts.silence) {
       target.silenceTimer = Math.max(target.silenceTimer || 0, opts.silence);
     }
+    if (opts && opts.resShred) {
+      target.resShred = Math.max(target.resShred || 0, opts.resShred);
+    }
+    if (opts && opts.poison) {
+      target.poisonTimer = 4.0;
+      target.poisonDps = Math.min(120, (target.poisonDps || 0) + opts.poison);
+    } else if (hasRelic('venom_vial') && Math.random() < 0.2) {
+      target.poisonTimer = 3.5;
+      target.poisonDps = Math.min(90, (target.poisonDps || 0) + 10);
+    }
     if ((opts && opts.burn) || ((type === 'arts' || type === 'true') && hasRelic('radiant_weep'))) {
       target.burnTimer = 3.0;
-      target.burnDps = Math.max(target.burnDps || 0, 12);
+      const baseBurn = hasRelic('magma_core') ? 24 : 12;
+      target.burnDps = Math.max(target.burnDps || 0, baseBurn);
     }
 
     if (isCrit && !(opts && opts.noSplash)) {
@@ -713,6 +777,7 @@ window.ARK.Engine = (function () {
 
     let dmg = rawDmg;
     if (state.leadId === 'silverash' && p.skillTimer > 0) dmg *= 1.25;
+    if (hasRelic('rhodes_armor')) dmg = Math.max(1, dmg - 4);
 
     if (p.shield > 0) {
       const absorbed = Math.min(p.shield, dmg);
@@ -740,8 +805,19 @@ window.ARK.Engine = (function () {
 
     p.invuln = hasRelic('therapy_tape') ? 0.78 : 0.45;
 
+    // Frost Heart retaliatory freeze nova & bullet clear
+    if (hasRelic('frost_heart')) {
+      state.zones.push({ type: 'ring', x: p.x, y: p.y, r: 165, life: 0.4, maxLife: 0.4, color: '#7dd3fc' });
+      for (let j = state.enemyProjs.length - 1; j >= 0; j--) {
+        if (dist(p.x, p.y, state.enemyProjs[j].x, state.enemyProjs[j].y) < 165) {
+          state.enemyProjs.splice(j, 1);
+        }
+      }
+      damageEnemiesInRadius(p.x, p.y, 165, 22, 'arts', { stun: 1.4, slow: 3.0 });
+    }
+
     const pti = state.supports.ptilopsis;
-    if (pti && pti.level >= 3 && p.hp > 0 && p.hp / p.maxHp < 0.3 && p.ptilopsisCd <= 0) {
+    if (pti && pti.level >= 5 && p.hp > 0 && p.hp / p.maxHp < 0.3 && p.ptilopsisCd <= 0) {
       p.invuln = 2.0;
       healPlayer(Math.round(p.maxHp * 0.28));
       p.ptilopsisCd = 24;
@@ -778,6 +854,17 @@ window.ARK.Engine = (function () {
     state.kills++;
     if (state.leadId === 'amiya') {
       state.player.sp = Math.min(state.player.spMax, state.player.sp + 3);
+    }
+    if (hasRelic('vampire_fang')) {
+      state.vampireCounter++;
+      if (state.vampireCounter >= 25) {
+        state.vampireCounter = 0;
+        state.player.maxHp += 2;
+        healPlayer(4);
+      }
+    }
+    if (e.isElite && hasRelic('mon3tr_crystal')) {
+      healPlayer(Math.round(state.player.maxHp * 0.2));
     }
     spawnBurst(e.x, e.y, e.color, 9, 130);
 
@@ -875,25 +962,26 @@ window.ARK.Engine = (function () {
     }
   }
 
-  function spawnEnemy(defId, isElite) {
+  function spawnEnemy(defId, isElite, eliteHpMult) {
     const def = window.ARK.DATA.ENEMIES[defId];
     if (!def) return;
     const p = state.player;
     const a = Math.random() * Math.PI * 2;
     const d = 520 + Math.random() * 140;
     const pos = clampToWorld(p.x + Math.cos(a) * d, p.y + Math.sin(a) * d, 40);
-    const hpScale = (1 + state.time / 185) * (state.challengeMode ? 1.35 : 1) * (state.endless ? 1.35 : 1);
-    const atkScale = (state.challengeMode ? 1.25 : 1) * (state.endless ? 1.2 : 1);
+    const hpScale = (1 + state.time / 140 + Math.pow(state.time / 360, 2)) * (state.challengeMode ? 1.35 : 1) * (state.endless ? 1.35 : 1);
+    const atkScale = (1 + state.time / 480) * (state.challengeMode ? 1.25 : 1) * (state.endless ? 1.2 : 1);
+    const elMult = eliteHpMult || 4.2;
     const e = {
       id: def.id,
-      name: def.name,
+      name: eliteHpMult >= 10 ? `中期强敌·${def.name}` : def.name,
       x: pos.x,
       y: pos.y,
-      hp: Math.round(def.hp * hpScale * (isElite ? 3.8 : 1)),
-      maxHp: Math.round(def.hp * hpScale * (isElite ? 3.8 : 1)),
+      hp: Math.round(def.hp * hpScale * (isElite ? elMult : 1)),
+      maxHp: Math.round(def.hp * hpScale * (isElite ? elMult : 1)),
       atk: Math.round(def.atk * atkScale * (isElite ? 1.35 : 1)),
       speed: def.speed * (isElite ? 1.08 : 1),
-      radius: def.radius + (isElite ? 7 : 0),
+      radius: def.radius + (eliteHpMult >= 10 ? 12 : isElite ? 7 : 0),
       color: isElite ? '#facc15' : def.color,
       icon: def.icon,
       xp: def.xp * (isElite ? 4 : 1),
@@ -1009,21 +1097,62 @@ window.ARK.Engine = (function () {
       }
     }
 
-    // Timeline events
+    // White Flower passive regen
+    if (hasRelic('white_flower')) {
+      state.regenTimer += dt;
+      if (state.regenTimer >= 2.0) {
+        state.regenTimer = 0;
+        healPlayer(3);
+      }
+    }
+
+    // Lightning Rod periodic bolts
+    if (hasRelic('lightning_rod')) {
+      state.lightningTimer -= dt;
+      if (state.lightningTimer <= 0) {
+        state.lightningTimer = 4.0;
+        const pool = state.boss && state.boss.hp > 0 ? state.enemies.concat([state.boss]) : state.enemies;
+        if (pool.length > 0) {
+          pool.slice().sort(() => Math.random() - 0.5).slice(0, 3).forEach((t) => {
+            state.beams.push({ x1: t.x, y1: t.y - 260, x2: t.x, y2: t.y, color: '#60a5fa', life: 0.25, maxLife: 0.25 });
+            dealDamage(t, 78, 'arts', { stun: 0.45 });
+          });
+        }
+      }
+    }
+
+    // Timeline events (8-minute arc)
     if (!state.endless) {
       if (!state.timelineDone.enc1 && state.time >= TIMELINE.enc1) {
         state.timelineDone.enc1 = true;
         triggerEncounter(false);
         return;
       }
-      if (!state.timelineDone.shop && state.time >= TIMELINE.shop) {
-        state.timelineDone.shop = true;
+      if (!state.timelineDone.shop1 && state.time >= TIMELINE.shop1) {
+        state.timelineDone.shop1 = true;
         triggerShop();
         return;
+      }
+      if (!state.timelineDone.midBoss && state.time >= TIMELINE.midBoss) {
+        state.timelineDone.midBoss = true;
+        const pool = state.map.enemies;
+        spawnEnemy(pool[pool.length - 1], true, 12);
+        addToast('警告：中期精英强敌降临！击破必掉精英宝箱！', '#f59e0b');
+        window.ARK.Audio.bossWarn();
       }
       if (!state.timelineDone.enc2 && state.time >= TIMELINE.enc2) {
         state.timelineDone.enc2 = true;
         triggerEncounter(state.mapId === 'chernobog');
+        return;
+      }
+      if (!state.timelineDone.shop2 && state.time >= TIMELINE.shop2) {
+        state.timelineDone.shop2 = true;
+        triggerShop();
+        return;
+      }
+      if (!state.timelineDone.enc3 && state.time >= TIMELINE.enc3) {
+        state.timelineDone.enc3 = true;
+        triggerEncounter(false);
         return;
       }
       if (!state.timelineDone.bossWarn && state.time >= TIMELINE.boss - 3) {
@@ -1084,6 +1213,7 @@ window.ARK.Engine = (function () {
       }
 
       const len = Math.hypot(mx, my);
+      state.playerMoving = len > 0;
       if (len > 0) {
         mx /= len;
         my /= len;
@@ -1124,25 +1254,26 @@ window.ARK.Engine = (function () {
     updateTurrets(dt);
     updateSupports(dt);
 
-    // Spawn waves
+    // Spawn waves (8-minute escalating curve)
     if (!state.boss) {
       state.spawnTimer -= dt;
-      const spawnInterval = Math.max(0.24, 1.02 - state.time / 220) * (state.endless ? 0.78 : 1);
-      if (state.spawnTimer <= 0 && state.enemies.length < 105) {
+      const spawnInterval = Math.max(0.24, 1.15 - state.time / 480) * (state.endless ? 0.78 : 1);
+      if (state.spawnTimer <= 0 && state.enemies.length < 110) {
         state.spawnTimer = spawnInterval;
         const pool = state.map.enemies;
-        const batch = state.endless ? 4 : state.time > 90 ? 3 : state.time > 35 ? 2 : 1;
+        const batch = state.endless ? 4 : state.time > 360 ? 4 : state.time > 210 ? 3 : state.time > 80 ? 2 : 1;
+        const tier = state.time > 240 ? pool.length : state.time > 100 ? Math.min(3, pool.length) : Math.min(2, pool.length);
         for (let i = 0; i < batch; i++) {
-          const idx = Math.min(pool.length - 1, Math.floor(Math.random() * (state.time > 60 ? pool.length : Math.min(3, pool.length))));
+          const idx = Math.floor(Math.random() * tier);
           spawnEnemy(pool[idx], false);
         }
       }
       state.eliteTimer -= dt;
       if (state.eliteTimer <= 0) {
-        state.eliteTimer = state.endless ? 22 : 30;
+        state.eliteTimer = state.endless ? 24 : 42;
         const pool = state.map.enemies;
         spawnEnemy(pool[pool.length - 1], true);
-        addToast('精英敌方单位已出现，击破掉落大量源石锭！', '#facc15');
+        addToast('精英敌方单位已出现，击破掉落精英宝箱！', '#facc15');
       }
     } else {
       state.spawnTimer -= dt;
@@ -1473,12 +1604,13 @@ window.ARK.Engine = (function () {
 
     if (state.supports.exusiai) {
       const sup = state.supports.exusiai;
+      const lv = sup.level;
       sup.timer -= dt * atkMult;
       if (sup.timer <= 0) {
         const t = findNearestEnemy(p.x, p.y, 620);
         if (t) {
-          sup.timer = (sup.evolved ? 0.45 : sup.level === 1 ? 0.85 : sup.level === 2 ? 0.72 : 0.62) * cdMult;
-          const count = sup.evolved ? 8 : sup.level === 1 ? 2 : sup.level === 2 ? 3 : 5;
+          sup.timer = (sup.evolved ? 0.44 : [0.88, 0.80, 0.74, 0.68, 0.60][Math.min(4, lv - 1)]) * cdMult;
+          const count = sup.evolved ? 8 : [2, 2, 3, 4, 5][Math.min(4, lv - 1)];
           const ox = sup.x != null ? sup.x : p.x;
           const oy = sup.y != null ? sup.y : p.y;
           const ang = Math.atan2(t.y - oy, t.x - ox);
@@ -1487,8 +1619,8 @@ window.ARK.Engine = (function () {
             state.playerProjs.push({
               x: ox, y: oy,
               vx: Math.cos(ang + spread) * 620, vy: Math.sin(ang + spread) * 620,
-              r: sup.evolved ? 6 : 5, dmg: sup.evolved ? 32 : sup.level === 1 ? 14 : sup.level === 2 ? 18 : 22,
-              type: 'phys', color: sup.evolved ? '#facc15' : '#f87171', life: 1.05, pierce: sup.evolved ? 4 : sup.level >= 3 ? 2 : 0
+              r: sup.evolved ? 6 : 5, dmg: sup.evolved ? 34 : [12, 15, 17, 20, 24][Math.min(4, lv - 1)],
+              type: 'phys', color: sup.evolved ? '#facc15' : '#f87171', life: 1.05, pierce: sup.evolved ? 4 : lv >= 5 ? 2 : lv >= 4 ? 1 : 0
             });
           }
         }
@@ -1497,6 +1629,7 @@ window.ARK.Engine = (function () {
 
     if (state.supports.eyja) {
       const sup = state.supports.eyja;
+      const lv = sup.level;
       sup.timer -= dt;
       if (sup.timer <= 0) {
         if (sup.evolved) {
@@ -1508,20 +1641,20 @@ window.ARK.Engine = (function () {
             state.zones.push({ type: 'blast', x: tx, y: ty, r: 122, life: 0.5, maxLife: 0.5, color: '#ea580c' });
             damageEnemiesInRadius(tx, ty, 122, 85, 'arts', { burn: true, big: true });
           }
-        } else if (sup.level >= 3) {
-          sup.timer = 0.55 * cdMult;
+        } else if (lv >= 5) {
+          sup.timer = 0.56 * cdMult;
           const t = findNearestEnemy(p.x, p.y, 560);
           const tx = t ? t.x + (Math.random() - 0.5) * 90 : p.x + (Math.random() - 0.5) * 320;
           const ty = t ? t.y + (Math.random() - 0.5) * 90 : p.y + (Math.random() - 0.5) * 320;
-          state.zones.push({ type: 'blast', x: tx, y: ty, r: 95, life: 0.45, maxLife: 0.45, color: '#f97316' });
-          damageEnemiesInRadius(tx, ty, 95, 58, 'arts', { burn: true });
+          state.zones.push({ type: 'blast', x: tx, y: ty, r: 98, life: 0.45, maxLife: 0.45, color: '#f97316' });
+          damageEnemiesInRadius(tx, ty, 98, 60, 'arts', { burn: true });
         } else {
           const t = findNearestEnemy(p.x, p.y, 560);
           if (t) {
-            sup.timer = (sup.level === 1 ? 2.4 : 1.9) * cdMult;
-            const r = sup.level === 1 ? 82 : 105;
+            sup.timer = [2.6, 2.3, 2.0, 1.75][Math.min(3, lv - 1)] * cdMult;
+            const r = [80, 92, 102, 114][Math.min(3, lv - 1)];
             state.zones.push({ type: 'blast', x: t.x, y: t.y, r, life: 0.45, maxLife: 0.45, color: '#fb923c' });
-            damageEnemiesInRadius(t.x, t.y, r, sup.level === 1 ? 36 : 52, 'arts', { burn: true });
+            damageEnemiesInRadius(t.x, t.y, r, [32, 40, 48, 56][Math.min(3, lv - 1)], 'arts', { burn: lv >= 3 });
           }
         }
       }
@@ -1530,10 +1663,10 @@ window.ARK.Engine = (function () {
     if (state.supports.hoshiguma) {
       const sup = state.supports.hoshiguma;
       const lv = sup.level;
-      const shieldCount = sup.evolved ? 6 : lv === 1 ? 2 : lv === 2 ? 3 : 4;
-      const orbitR = sup.evolved ? 102 : lv >= 3 ? 86 : 74;
-      const speed = sup.evolved ? 6.8 : lv === 1 ? 2.8 : lv === 2 ? 3.8 : 5.4;
-      const dmg = sup.evolved ? 54 : lv === 1 ? 14 : lv === 2 ? 22 : 34;
+      const shieldCount = sup.evolved ? 6 : [2, 2, 3, 3, 4][Math.min(4, lv - 1)];
+      const orbitR = sup.evolved ? 104 : [72, 74, 78, 86, 90][Math.min(4, lv - 1)];
+      const speed = sup.evolved ? 6.8 : [2.6, 3.2, 3.8, 4.5, 5.4][Math.min(4, lv - 1)];
+      const dmg = sup.evolved ? 56 : [14, 18, 23, 28, 36][Math.min(4, lv - 1)];
 
       for (let i = 0; i < shieldCount; i++) {
         const a = state.time * speed + (i * Math.PI * 2) / shieldCount;
@@ -1555,7 +1688,7 @@ window.ARK.Engine = (function () {
             e.x += Math.cos(ka) * 14;
             e.y += Math.sin(ka) * 14;
             if (!e.shieldHitCd || e.shieldHitCd <= 0) {
-              e.shieldHitCd = sup.evolved ? 0.2 : lv >= 3 ? 0.28 : 0.5;
+              e.shieldHitCd = sup.evolved ? 0.2 : lv >= 5 ? 0.28 : 0.45;
               dealDamage(e, dmg, 'phys');
             }
           }
@@ -1565,22 +1698,23 @@ window.ARK.Engine = (function () {
 
     if (state.supports.saria) {
       const sup = state.supports.saria;
+      const lv = sup.level;
       sup.timer -= dt;
       if (sup.timer <= 0) {
-        sup.timer = (sup.level === 1 ? 6.5 : sup.level === 2 ? 5.6 : 5.0) * cdMult;
-        const healAmt = sup.level === 1 ? 12 : sup.level === 2 ? 18 : 24;
-        const r = sup.level === 1 ? 140 : sup.level === 2 ? 180 : 240;
+        sup.timer = [7.0, 6.4, 5.8, 5.4, 5.0][Math.min(4, lv - 1)] * cdMult;
+        const healAmt = [10, 14, 18, 21, 26][Math.min(4, lv - 1)];
+        const r = [135, 155, 180, 210, 245][Math.min(4, lv - 1)];
         healPlayer(healAmt);
         state.zones.push({
           type: 'saria_aura', x: p.x, y: p.y, r,
-          life: sup.level >= 3 ? 2.6 : 0.7, maxLife: sup.level >= 3 ? 2.6 : 0.7,
-          color: '#eab308', calcify: sup.level >= 3
+          life: lv >= 5 ? 2.8 : 0.75, maxLife: lv >= 5 ? 2.8 : 0.75,
+          color: '#eab308', calcify: lv >= 5
         });
         const all = state.boss ? state.enemies.concat([state.boss]) : state.enemies;
         all.forEach((e) => {
           if (dist(p.x, p.y, e.x, e.y) < r) {
-            e.slowTimer = Math.max(e.slowTimer || 0, 2.5);
-            if (sup.level >= 3) e.calcified = true;
+            e.slowTimer = Math.max(e.slowTimer || 0, lv >= 4 ? 3.5 : 2.4);
+            if (lv >= 5) e.calcified = true;
           }
         });
       }
@@ -1588,13 +1722,14 @@ window.ARK.Engine = (function () {
 
     if (state.supports.texas) {
       const sup = state.supports.texas;
+      const lv = sup.level;
       sup.timer -= dt;
       if (sup.timer <= 0) {
-        sup.timer = (sup.evolved ? 3.8 : sup.level === 1 ? 6.2 : sup.level === 2 ? 5.0 : 4.2) * cdMult;
-        const r = sup.evolved ? 520 : sup.level >= 3 ? 330 : 210;
-        const dmg = sup.evolved ? 145 : sup.level === 1 ? 42 : sup.level === 2 ? 64 : 88;
+        sup.timer = (sup.evolved ? 3.8 : [6.5, 5.9, 5.3, 4.8, 4.2][Math.min(4, lv - 1)]) * cdMult;
+        const r = sup.evolved ? 520 : lv >= 5 ? 340 : 190 + lv * 22;
+        const dmg = sup.evolved ? 150 : [36, 48, 60, 74, 92][Math.min(4, lv - 1)];
         state.zones.push({ type: 'sword_rain', x: p.x, y: p.y, r, life: 0.72, maxLife: 0.72, color: sup.evolved ? '#facc15' : '#818cf8' });
-        for (let k = 0; k < (sup.evolved ? 26 : sup.level >= 3 ? 16 : 10); k++) {
+        for (let k = 0; k < (sup.evolved ? 26 : lv >= 5 ? 18 : 8 + lv * 2); k++) {
           const sa = Math.random() * Math.PI * 2;
           const sd = Math.random() * r * 0.9;
           state.fallingSwords.push({
@@ -1604,11 +1739,11 @@ window.ARK.Engine = (function () {
             maxLife: 0.6
           });
         }
-        damageEnemiesInRadius(p.x, p.y, r, dmg, 'arts', { stun: sup.evolved ? 2.0 : sup.level >= 3 ? 1.5 : 1.0, big: true });
+        damageEnemiesInRadius(p.x, p.y, r, dmg, 'arts', { stun: sup.evolved ? 2.0 : lv >= 5 ? 1.5 : lv >= 3 ? 1.2 : 0.8, big: true });
         if (sup.evolved) {
           state.ingots += 8;
           spawnDmgNum(p.x, p.y - 34, '+8 黄金源石锭', '#facc15', true);
-        } else if (sup.level >= 3) {
+        } else if (lv >= 5) {
           state.ingots += 3;
           spawnDmgNum(p.x, p.y - 34, '+3 源石锭', '#facc15', false);
         }
@@ -1616,77 +1751,290 @@ window.ARK.Engine = (function () {
       }
     }
 
-    // Goldenglow homing laser drones
     if (state.supports.goldenglow) {
       const sup = state.supports.goldenglow;
+      const lv = sup.level;
       sup.timer -= dt;
       if (sup.timer <= 0) {
-        const count = sup.evolved ? 6 : sup.level === 1 ? 2 : 3;
-        sup.timer = (sup.evolved ? 0.9 : sup.level === 1 ? 1.65 : sup.level === 2 ? 1.35 : 1.15) * cdMult;
+        const count = sup.evolved ? 6 : lv >= 3 ? 3 : 2;
+        sup.timer = (sup.evolved ? 0.9 : [1.75, 1.55, 1.4, 1.25, 1.12][Math.min(4, lv - 1)]) * cdMult;
         const ox = sup.x != null ? sup.x : p.x;
         const oy = sup.y != null ? sup.y : p.y;
         const targets = state.boss && state.boss.hp > 0 ? state.enemies.concat([state.boss]) : state.enemies;
         if (targets.length > 0) {
-          const sorted = targets.slice().sort(() => Math.random() - 0.5).slice(0, count);
-          sorted.forEach((t) => {
+          targets.slice().sort(() => Math.random() - 0.5).slice(0, count).forEach((t) => {
             state.beams.push({ x1: ox, y1: oy, x2: t.x, y2: t.y, color: sup.evolved ? '#facc15' : '#f472b6', life: 0.25, maxLife: 0.25 });
-            dealDamage(t, sup.evolved ? 72 : sup.level === 1 ? 26 : sup.level === 2 ? 36 : 46, 'arts');
-            if (sup.evolved || sup.level >= 3) {
-              const br = sup.evolved ? 95 : 68;
+            dealDamage(t, sup.evolved ? 74 : [22, 28, 34, 42, 48][Math.min(4, lv - 1)], 'arts');
+            if (sup.evolved || lv >= 5) {
+              const br = sup.evolved ? 95 : 70;
               state.zones.push({ type: 'blast', x: t.x, y: t.y, r: br, life: 0.32, maxLife: 0.32, color: sup.evolved ? '#facc15' : '#f472b6' });
-              damageEnemiesInRadius(t.x, t.y, br, sup.evolved ? 48 : 28, 'arts');
+              damageEnemiesInRadius(t.x, t.y, br, sup.evolved ? 48 : 30, 'arts');
             }
           });
         }
       }
     }
 
-    // Skalter periodic HP regen & E2 Tide True DPS aura
     if (state.supports.skalter) {
       const sup = state.supports.skalter;
+      const lv = sup.level;
       sup.timer -= dt;
       if (sup.timer <= 0) {
-        sup.timer = sup.level === 1 ? 5.0 : sup.level === 2 ? 4.0 : 2.2;
-        if (sup.level < 3) {
-          healPlayer(sup.level === 1 ? 5 : 7);
+        sup.timer = [5.5, 5.0, 4.5, 4.0, 2.2][Math.min(4, lv - 1)];
+        if (lv < 5) {
+          healPlayer(3 + lv);
         } else {
-          healPlayer(6);
-          state.zones.push({ type: 'ring', x: p.x, y: p.y, r: 195, life: 0.6, maxLife: 0.6, color: '#fb7185' });
-          damageEnemiesInRadius(p.x, p.y, 195, 42, 'true');
+          healPlayer(7);
+          state.zones.push({ type: 'ring', x: p.x, y: p.y, r: 205, life: 0.6, maxLife: 0.6, color: '#fb7185' });
+          damageEnemiesInRadius(p.x, p.y, 205, 46, 'true');
         }
       }
     }
 
-    // Lappland crossing wolf-spirit sword waves with Silence
     if (state.supports.lappland) {
       const sup = state.supports.lappland;
+      const lv = sup.level;
       sup.timer -= dt * atkMult;
       if (sup.timer <= 0) {
         const ox = sup.x != null ? sup.x : p.x;
         const oy = sup.y != null ? sup.y : p.y;
         const t = findNearestEnemy(ox, oy, 560);
         if (t) {
-          sup.timer = (sup.evolved ? 1.15 : sup.level >= 3 ? 1.5 : 1.95) * cdMult;
+          sup.timer = (sup.evolved ? 1.15 : [2.1, 1.95, 1.8, 1.65, 1.48][Math.min(4, lv - 1)]) * cdMult;
           const base = Math.atan2(t.y - oy, t.x - ox);
           const dirs = sup.evolved
             ? [0, Math.PI / 4, Math.PI / 2, (3 * Math.PI) / 4, Math.PI, -Math.PI / 4, -Math.PI / 2, (-3 * Math.PI) / 4]
-            : sup.level >= 3 ? [0, Math.PI / 2, Math.PI, -Math.PI / 2] : [-0.22, 0.22];
+            : lv >= 5 ? [0, Math.PI / 2, Math.PI, -Math.PI / 2] : lv >= 4 ? [-0.35, 0, 0.35] : [-0.22, 0.22];
           dirs.forEach((off) => {
             const a = base + off;
             state.playerProjs.push({
               x: ox, y: oy,
               vx: Math.cos(a) * 510, vy: Math.sin(a) * 510,
               r: sup.evolved ? 15 : 12,
-              dmg: sup.evolved ? 64 : sup.level === 1 ? 22 : sup.level === 2 ? 32 : 42,
-              type: (sup.evolved || sup.level >= 3) ? 'arts' : 'phys',
-              color: sup.evolved ? '#38bdf8' : sup.level >= 3 ? '#e2e8f0' : '#94a3b8',
+              dmg: sup.evolved ? 64 : [20, 26, 32, 38, 44][Math.min(4, lv - 1)],
+              type: (sup.evolved || lv >= 5) ? 'arts' : 'phys',
+              color: sup.evolved ? '#38bdf8' : lv >= 5 ? '#e2e8f0' : '#94a3b8',
               life: sup.evolved ? 1.25 : 1.0,
-              pierce: sup.evolved ? 4 : sup.level >= 2 ? 2 : 0,
-              silence: sup.evolved ? 4.5 : 3.0,
+              pierce: sup.evolved ? 4 : lv >= 3 ? 2 : 0,
+              silence: sup.evolved ? 4.5 : lv >= 2 ? 3.0 : 2.5,
               shape: 'crescent',
               ang: a
             });
           });
+        }
+      }
+    }
+
+    // 9 NEW SUPPORT OPERATORS
+    if (state.supports.mudrock) {
+      const sup = state.supports.mudrock;
+      const lv = sup.level;
+      sup.timer -= dt;
+      if (sup.timer <= 0) {
+        sup.timer = [8.0, 7.3, 6.5, 6.0, 5.4][Math.min(4, lv - 1)] * cdMult;
+        const sh = [10, 14, 17, 20, 28][Math.min(4, lv - 1)];
+        p.shield = Math.min(80, p.shield + sh);
+        spawnDmgNum(p.x, p.y - 26, `+${sh} 岩盾`, '#a8a29e', false);
+        const r = 120 + lv * 18;
+        state.zones.push({ type: 'ring', x: p.x, y: p.y, r, life: 0.4, maxLife: 0.4, color: '#a8a29e' });
+        damageEnemiesInRadius(p.x, p.y, r, 24 + lv * 10, 'phys', { stun: lv >= 4 ? (lv >= 5 ? 1.6 : 0.8) : 0 });
+      }
+    }
+
+    if (state.supports.suzuran) {
+      const sup = state.supports.suzuran;
+      const lv = sup.level;
+      sup.timer -= dt;
+      if (sup.timer <= 0) {
+        sup.timer = (sup.evolved ? 4.0 : [7.2, 6.6, 6.0, 5.4, 4.8][Math.min(4, lv - 1)]) * cdMult;
+        const r = sup.evolved ? 330 : 155 + lv * 22;
+        const fragile = sup.evolved ? 0.5 : [0.15, 0.18, 0.22, 0.28, 0.35][Math.min(4, lv - 1)];
+        if (lv >= 2 || sup.evolved) healPlayer(sup.evolved ? 14 : 6);
+        state.zones.push({ type: 'saria_aura', x: p.x, y: p.y, r, life: sup.evolved ? 3.8 : 2.6, maxLife: sup.evolved ? 3.8 : 2.6, color: '#fde047' });
+        const all = state.boss ? state.enemies.concat([state.boss]) : state.enemies;
+        all.forEach((e) => {
+          if (dist(p.x, p.y, e.x, e.y) < r) {
+            e.slowTimer = Math.max(e.slowTimer || 0, sup.evolved ? 4.5 : 3.2);
+            e.fragilePct = Math.max(e.fragilePct || 0, fragile);
+          }
+        });
+      }
+    }
+
+    if (state.supports.ifrit) {
+      const sup = state.supports.ifrit;
+      const lv = sup.level;
+      sup.timer -= dt;
+      if (sup.timer <= 0) {
+        const ox = sup.x != null ? sup.x : p.x;
+        const oy = sup.y != null ? sup.y : p.y;
+        const t = findNearestEnemy(ox, oy, 640);
+        if (t) {
+          sup.timer = (sup.evolved ? 1.85 : [2.8, 2.5, 2.25, 2.0, 1.8][Math.min(4, lv - 1)]) * cdMult;
+          const base = Math.atan2(t.y - oy, t.x - ox);
+          const lanes = sup.evolved ? [-0.26, 0, 0.26] : [0];
+          const len = sup.evolved ? 520 : 320 + lv * 32;
+          const width = sup.evolved ? 48 : 28 + lv * 4;
+          const dmg = sup.evolved ? 96 : 30 + lv * 12;
+          lanes.forEach((off) => {
+            const a = base + off;
+            const ex = ox + Math.cos(a) * len;
+            const ey = oy + Math.sin(a) * len;
+            state.beams.push({ x1: ox, y1: oy, x2: ex, y2: ey, color: '#f97316', life: 0.34, maxLife: 0.34 });
+            const all = state.boss ? state.enemies.concat([state.boss]) : state.enemies;
+            all.forEach((e) => {
+              const px2 = e.x - ox;
+              const py2 = e.y - oy;
+              const proj = px2 * Math.cos(a) + py2 * Math.sin(a);
+              const perp = Math.abs(-px2 * Math.sin(a) + py2 * Math.cos(a));
+              if (proj >= 0 && proj <= len && perp <= width + e.radius) {
+                dealDamage(e, dmg, 'arts', { burn: true, resShred: lv >= 5 ? 25 : lv >= 3 ? 15 : 0 });
+              }
+            });
+          });
+        }
+      }
+    }
+
+    if (state.supports.kaltsit) {
+      const sup = state.supports.kaltsit;
+      const lv = sup.level;
+      if (!state.mon3tr) {
+        state.mon3tr = { x: p.x + 56, y: p.y, timer: 0.3, healTimer: 5 };
+      }
+      const m3 = state.mon3tr;
+      const target = findNearestEnemy(m3.x, m3.y, 680);
+      const gx = target ? target.x : p.x + 56;
+      const gy = target ? target.y : p.y;
+      const md = Math.hypot(gx - m3.x, gy - m3.y) || 1;
+      if (md > 34) {
+        const mSpd = sup.evolved ? 320 : 250;
+        m3.x += ((gx - m3.x) / md) * mSpd * dt;
+        m3.y += ((gy - m3.y) / md) * mSpd * dt;
+      }
+      m3.timer -= dt;
+      if (target && md < 88 && m3.timer <= 0) {
+        m3.timer = (sup.evolved ? 0.55 : [1.25, 1.1, 0.95, 0.85, 0.72][Math.min(4, lv - 1)]) * cdMult;
+        const dmg = sup.evolved ? 112 : 26 + lv * 12;
+        if (sup.evolved || lv >= 4) {
+          const r = sup.evolved ? 135 : 85;
+          state.zones.push({ type: 'ring', x: m3.x, y: m3.y, r, life: 0.3, maxLife: 0.3, color: '#10b981' });
+          damageEnemiesInRadius(m3.x, m3.y, r, dmg, 'true');
+        } else {
+          dealDamage(target, dmg, 'true');
+          healPlayer(4);
+        }
+      }
+      m3.healTimer -= dt;
+      if (lv >= 3 && m3.healTimer <= 0) {
+        m3.healTimer = 5.0;
+        healPlayer(10);
+      }
+    }
+
+    if (state.supports.angelina) {
+      const sup = state.supports.angelina;
+      const lv = sup.level;
+      sup.timer -= dt * atkMult;
+      if (sup.timer <= 0) {
+        const ox = sup.x != null ? sup.x : p.x;
+        const oy = sup.y != null ? sup.y : p.y;
+        const t = findNearestEnemy(ox, oy, 620);
+        if (t) {
+          sup.timer = [1.8, 1.65, 1.5, 1.38, 1.2][Math.min(4, lv - 1)] * cdMult;
+          const cnt = lv >= 5 ? 4 : lv >= 4 ? 3 : lv >= 2 ? 2 : 1;
+          const base = Math.atan2(t.y - oy, t.x - ox);
+          for (let i = 0; i < cnt; i++) {
+            const a = base + (i - (cnt - 1) / 2) * 0.25;
+            state.playerProjs.push({
+              x: ox, y: oy, vx: Math.cos(a) * 340, vy: Math.sin(a) * 340,
+              r: 8, dmg: 18 + lv * 7, type: 'arts', color: '#fb923c', life: 2.0, homing: true, slow: 2.2, pierce: 0
+            });
+          }
+        }
+      }
+    }
+
+    if (state.supports.mountain) {
+      const sup = state.supports.mountain;
+      const lv = sup.level;
+      sup.timer -= dt * atkMult;
+      if (sup.timer <= 0) {
+        sup.timer = [1.45, 1.3, 1.15, 1.0, 0.85][Math.min(4, lv - 1)] * cdMult;
+        const r = 92 + lv * 14;
+        state.zones.push({ type: 'ring', x: p.x, y: p.y, r, life: 0.26, maxLife: 0.26, color: '#f59e0b' });
+        damageEnemiesInRadius(p.x, p.y, r, 22 + lv * 10, 'phys');
+        for (let j = 0; j < state.enemies.length; j++) {
+          const e = state.enemies[j];
+          const ed = dist(p.x, p.y, e.x, e.y);
+          if (ed > 0 && ed < r) {
+            e.x += ((e.x - p.x) / ed) * (lv >= 4 ? 32 : 20);
+            e.y += ((e.y - p.y) / ed) * (lv >= 4 ? 32 : 20);
+          }
+        }
+        if (lv >= 3) healPlayer(lv >= 5 ? 3 : 2);
+      }
+    }
+
+    if (state.supports.blaze) {
+      const sup = state.supports.blaze;
+      const lv = sup.level;
+      sup.timer -= dt * atkMult;
+      if (sup.timer <= 0) {
+        const t = findNearestEnemy(p.x, p.y, 260);
+        if (t) {
+          sup.timer = [1.35, 1.2, 1.05, 0.92, 0.8][Math.min(4, lv - 1)] * cdMult;
+          const ang = Math.atan2(t.y - p.y, t.x - p.x);
+          const range = 140 + lv * 22;
+          const cone = lv >= 5 ? 1.35 : 0.9;
+          state.slashArcs.push({ x: p.x, y: p.y, ang, range, halfCone: cone, life: 0.22, maxLife: 0.22, color: '#fb923c', stroke: '#ef4444' });
+          damageEnemiesInCone(p.x, p.y, ang, range, cone, 28 + lv * 11, 'phys', { burn: lv >= 3 });
+        }
+      }
+    }
+
+    if (state.supports.thorns) {
+      const sup = state.supports.thorns;
+      const lv = sup.level;
+      sup.timer -= dt * atkMult;
+      if (sup.timer <= 0) {
+        const ox = sup.x != null ? sup.x : p.x;
+        const oy = sup.y != null ? sup.y : p.y;
+        const t = findNearestEnemy(ox, oy, 640);
+        if (t) {
+          sup.timer = (sup.evolved ? 0.58 : [1.05, 0.95, 0.82, 0.72, 0.62][Math.min(4, lv - 1)]) * cdMult;
+          const cnt = sup.evolved ? 4 : lv >= 5 ? 3 : lv >= 4 ? 2 : 1;
+          const base = Math.atan2(t.y - oy, t.x - ox);
+          for (let i = 0; i < cnt; i++) {
+            const a = base + (i - (cnt - 1) / 2) * 0.1;
+            state.playerProjs.push({
+              x: ox, y: oy, vx: Math.cos(a) * 580, vy: Math.sin(a) * 580,
+              r: sup.evolved ? 7 : 5, dmg: sup.evolved ? 42 : 16 + lv * 6,
+              type: 'phys', color: sup.evolved ? '#22d3ee' : '#38bdf8', life: 1.1,
+              pierce: sup.evolved ? 4 : lv >= 5 ? 2 : 0, poison: sup.evolved ? 28 : 8 + lv * 4
+            });
+          }
+        }
+      }
+    }
+
+    if (state.supports.phantom) {
+      const sup = state.supports.phantom;
+      const lv = sup.level;
+      sup.timer -= dt;
+      if (sup.timer <= 0) {
+        sup.timer = [4.2, 3.7, 3.3, 2.9, 2.5][Math.min(4, lv - 1)] * cdMult;
+        const targets = state.boss && state.boss.hp > 0 ? state.enemies.concat([state.boss]) : state.enemies;
+        if (targets.length > 0) {
+          const sorted = targets.slice().sort((a, b) => (b.hp || 0) - (a.hp || 0));
+          const hits = lv >= 5 ? 2 : 1;
+          for (let h = 0; h < Math.min(hits, sorted.length); h++) {
+            const tg = sorted[h];
+            state.slashArcs.push({ x: tg.x, y: tg.y, ang: Math.random() * Math.PI * 2, range: 58, halfCone: Math.PI, life: 0.22, maxLife: 0.22, color: '#cbd5e1', stroke: '#94a3b8' });
+            const dmg = 55 + lv * 22;
+            dealDamage(tg, dmg, 'phys', { stun: lv >= 4 ? 1.2 : 0, big: true });
+            if (lv >= 3) damageEnemiesInRadius(tg.x, tg.y, 75, Math.round(dmg * 0.45), 'phys');
+          }
         }
       }
     }
@@ -1744,7 +2092,7 @@ window.ARK.Engine = (function () {
             hit = true;
             break;
           }
-          dealDamage(e, pr.dmg, pr.type, { slow: pr.slow, isSkill: pr.isSkill, silence: pr.silence, burn: pr.burn });
+          dealDamage(e, pr.dmg, pr.type, { slow: pr.slow, isSkill: pr.isSkill, silence: pr.silence, burn: pr.burn, poison: pr.poison });
           if (pr.pierce > 0) {
             pr.pierce--;
             if (!pr.hitIds) pr.hitIds = [];
@@ -1837,6 +2185,21 @@ window.ARK.Engine = (function () {
           state.enemies.splice(i, 1);
           continue;
         }
+      }
+      if (e.poisonTimer > 0) {
+        e.poisonTimer -= dt;
+        e.hp -= e.poisonDps * dt;
+        if (e.hp <= 0) {
+          onEnemyKilled(e);
+          state.enemies.splice(i, 1);
+          continue;
+        }
+      }
+      // Chariot Wheel contact knockback while moving
+      if (hasRelic('chariot_wheel') && state.playerMoving && !e.isElite && dist(p.x, p.y, e.x, e.y) < p.radius + e.radius + 24) {
+        const ka = Math.atan2(e.y - p.y, e.x - p.x);
+        e.x += Math.cos(ka) * 85 * dt;
+        e.y += Math.sin(ka) * 85 * dt;
       }
 
       if (e.stunTimer > 0) {
@@ -2020,17 +2383,19 @@ window.ARK.Engine = (function () {
       if (d < p.radius + 16) {
         if (pk.type === 'xp') {
           window.ARK.Audio.pickup();
-          state.xp += Math.round(pk.val * (hasRelic('rhodes_medallion') ? 1.3 : 1));
+          const xpMult = (hasRelic('rhodes_medallion') ? 1.3 : 1) * (hasRelic('cursed_coin') ? 0.9 : 1);
+          state.xp += Math.round(pk.val * xpMult);
           if (state.xp >= state.xpNeed) {
             state.xp -= state.xpNeed;
             state.level++;
-            state.xpNeed = Math.round(state.xpNeed * 1.32 + 18);
+            state.xpNeed = Math.round(state.xpNeed * 1.28 + 38);
             triggerLevelUp();
           }
         } else if (pk.type === 'ingot') {
           window.ARK.Audio.ingot();
-          state.ingots += pk.val;
-          spawnDmgNum(p.x, p.y - 24, `+${pk.val}锭`, '#facc15', false);
+          const bonus = hasRelic('cursed_coin') ? 1 : 0;
+          state.ingots += pk.val + bonus;
+          spawnDmgNum(p.x, p.y - 24, `+${pk.val + bonus}锭`, '#facc15', false);
         } else if (pk.type === 'med') {
           healPlayer(pk.val);
         } else if (pk.type === 'magnet') {
@@ -2155,9 +2520,7 @@ window.ARK.Engine = (function () {
   }
 
   // Modal Triggers
-  function triggerLevelUp() {
-    window.ARK.Audio.levelUp();
-    state.paused = true;
+  function buildLevelChoices() {
     const D = window.ARK.DATA;
     const choices = [];
     const supportIds = Object.keys(D.SUPPORTS);
@@ -2165,8 +2528,8 @@ window.ARK.Engine = (function () {
 
     const supPool = supportIds.filter((id) => {
       const cur = state.supports[id];
-      if (!cur) return ownedCount < 5;
-      return cur.level < 3;
+      if (!cur) return ownedCount < 6;
+      return cur.level < 5;
     });
 
     supPool.sort(() => Math.random() - 0.5);
@@ -2175,7 +2538,7 @@ window.ARK.Engine = (function () {
       const nextLv = (state.supports[id] ? state.supports[id].level : 0) + 1;
       choices.push({
         kind: 'support', id, nextLv,
-        title: nextLv === 3 ? `${def.name} · 精二质变` : `${def.name} Lv.${nextLv}`,
+        title: nextLv === 5 ? `${def.name} · 精二质变` : `${def.name} Lv.${nextLv}`,
         subtitle: nextLv === 1 ? `招募支援干员 · ${def.role}` : `升级支援干员 · ${def.role}`,
         desc: def.levels[nextLv - 1],
         color: def.color
@@ -2196,17 +2559,35 @@ window.ARK.Engine = (function () {
         desc: '立即回复 45% 最大生命值，并获得 12 源石锭。', color: '#4ade80'
       });
     }
+    return choices;
+  }
 
-    if (uiCallbacks.onLevelUp) uiCallbacks.onLevelUp(choices, state.level);
+  function triggerLevelUp() {
+    window.ARK.Audio.levelUp();
+    state.paused = true;
+    const choices = buildLevelChoices();
+    state.lastLevelChoices = choices;
+    if (uiCallbacks.onLevelUp) uiCallbacks.onLevelUp(choices, state.level, hasRelic('lucky_dice') ? 0 : 6, state.ingots);
+  }
+
+  function rerollLevelUp() {
+    if (!state) return null;
+    const cost = hasRelic('lucky_dice') ? 0 : 6;
+    if (state.ingots < cost) return null;
+    state.ingots -= cost;
+    const choices = buildLevelChoices();
+    state.lastLevelChoices = choices;
+    if (uiCallbacks.onHudUpdate) uiCallbacks.onHudUpdate(getHudSnapshot());
+    return { choices, cost, ingots: state.ingots };
   }
 
   function applyLevelChoice(choice) {
     if (!state) return;
     if (choice.kind === 'support') {
       const cur = state.supports[choice.id];
-      if (!cur) state.supports[choice.id] = { level: 1, timer: 0.4, x: state.player.x, y: state.player.y };
-      else cur.level = Math.min(3, cur.level + 1);
-      if (choice.nextLv === 3) addToast(`【${window.ARK.DATA.SUPPORTS[choice.id].name}】晋升精英二阶！`, '#facc15');
+      if (!cur) state.supports[choice.id] = { level: 1, timer: 0.4, x: state.player.x, y: state.player.y, evolved: false };
+      else cur.level = Math.min(5, cur.level + 1);
+      if (choice.nextLv === 5) addToast(`【${window.ARK.DATA.SUPPORTS[choice.id].name}】晋升精英二阶！`, '#facc15');
     } else if (choice.kind === 'relic') {
       addRelic(choice.id);
     } else {
@@ -2251,8 +2632,29 @@ window.ARK.Engine = (function () {
     const D = window.ARK.DATA;
     const avail = Object.keys(D.RELICS).filter((id) => id !== 'patriot_emblem' && !hasRelic(id));
     avail.sort(() => Math.random() - 0.5);
-    const items = avail.slice(0, 3).map((id) => D.RELICS[id]);
+    const items = avail.slice(0, 4).map((id) => D.RELICS[id]);
     if (uiCallbacks.onShop) uiCallbacks.onShop(items, state.ingots);
+  }
+
+  function buyShopRecruit() {
+    if (!state || state.ingots < 16) return null;
+    const D = window.ARK.DATA;
+    const ownedCount = Object.keys(state.supports).length;
+    const pool = Object.keys(D.SUPPORTS).filter((id) => {
+      const cur = state.supports[id];
+      if (!cur) return ownedCount < 6;
+      return cur.level < 5;
+    });
+    if (pool.length === 0) return null;
+    state.ingots -= 16;
+    const sid = pool[Math.floor(Math.random() * pool.length)];
+    const cur = state.supports[sid];
+    if (!cur) state.supports[sid] = { level: 1, timer: 0.4, x: state.player.x, y: state.player.y, evolved: false };
+    else cur.level = Math.min(5, cur.level + 1);
+    const lv = state.supports[sid].level;
+    addToast(`招募成功：【${D.SUPPORTS[sid].name}】Lv.${lv}`, D.SUPPORTS[sid].color);
+    if (uiCallbacks.onHudUpdate) uiCallbacks.onHudUpdate(getHudSnapshot());
+    return { id: sid, name: D.SUPPORTS[sid].name, level: lv };
   }
 
   function buyShopRelic(id) {
@@ -2294,7 +2696,7 @@ window.ARK.Engine = (function () {
     const evos = Object.values(D.EVOLUTIONS || {});
     const readyEvo = evos.find((ev) => {
       const sup = state.supports[ev.supportId];
-      return sup && sup.level >= 3 && !sup.evolved && hasRelic(ev.relicId);
+      return sup && sup.level >= 5 && !sup.evolved && hasRelic(ev.relicId);
     });
 
     if (readyEvo) {
@@ -2310,10 +2712,11 @@ window.ARK.Engine = (function () {
       });
     } else {
       const roll = Math.random();
-      const count = roll < 0.1 ? 5 : roll < 0.35 ? 3 : 1;
+      const lucky = hasRelic('lucky_dice');
+      const count = roll < (lucky ? 0.22 : 0.1) ? 5 : roll < (lucky ? 0.62 : 0.35) ? 3 : 1;
       tierLabel = count === 5 ? '★ 黄金五连超级宝箱 ★' : count === 3 ? '三连战术宝箱' : '罗德岛精英补给箱';
       for (let i = 0; i < count; i++) {
-        const supPool = Object.keys(state.supports).filter((id) => state.supports[id].level < 3);
+        const supPool = Object.keys(state.supports).filter((id) => state.supports[id].level < 5);
         const relicPool = Object.keys(D.RELICS).filter((id) => id !== 'patriot_emblem' && !hasRelic(id));
         if (supPool.length > 0 && Math.random() < 0.55) {
           const sid = supPool[Math.floor(Math.random() * supPool.length)];
@@ -2677,11 +3080,20 @@ window.ARK.Engine = (function () {
       if (!def || sup.x == null) return;
       const key = window.ARK.Assets.getImage(`op_${id}_sprite`) ? `op_${id}_sprite` : `op_${id}_avatar`;
       window.ARK.Assets.drawEntitySprite(ctx, key, sup.x, sup.y, 12, {
-        borderColor: sup.level >= 3 ? '#facc15' : def.color,
+        borderColor: sup.evolved ? '#00d8ff' : sup.level >= 5 ? '#facc15' : def.color,
         fillColor: '#0f172a',
         icon: def.icon
       });
     });
+
+    // Kal'tsit Mon3tr entity
+    if (state.mon3tr) {
+      window.ARK.Assets.drawEntitySprite(ctx, 'enemy_mon3tr', state.mon3tr.x, state.mon3tr.y, 17, {
+        borderColor: '#10b981',
+        fillColor: '#064e3b',
+        icon: 'M3'
+      });
+    }
 
     // Wis'adel Revenant Shadow turrets
     state.turrets.forEach((tr) => {
@@ -3101,8 +3513,10 @@ window.ARK.Engine = (function () {
     tryDash,
     tryCastSkill,
     applyLevelChoice,
+    rerollLevelUp,
     applyEncounterChoice,
     buyShopRelic,
+    buyShopRecruit,
     buyShopHeal,
     robKannott,
     closeShop,

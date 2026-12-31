@@ -21,12 +21,45 @@ window.ARK = window.ARK || {};
 
   const el = (id) => document.getElementById(id);
 
+  const TOUCH_CTRL_KEY = 'ark_touch_ctrl_v1';
+  const TOUCH_CTRL_ORDER = ['dpad', 'follow', 'joy'];
+  const TOUCH_CTRL_LABELS = { dpad: '🎮十字', follow: '🎮指向', joy: '🎮摇杆' };
+  const TOUCH_CTRL_TIPS = {
+    dpad: '操控模式：八向十字键（按住 ◀/▶ 即可纯左右移动，不触发浏览器翻页）',
+    follow: '操控模式：按住屏幕指向跟随（按住任意位置，干员自动朝手指移动）',
+    joy: '操控模式：经典浮动摇杆'
+  };
+  let touchCtrlMode = (() => {
+    try {
+      const saved = localStorage.getItem(TOUCH_CTRL_KEY);
+      return TOUCH_CTRL_ORDER.indexOf(saved) !== -1 ? saved : 'dpad';
+    } catch (e) {
+      return 'dpad';
+    }
+  })();
+
+  function applyTouchCtrlMode(mode, notify) {
+    if (TOUCH_CTRL_ORDER.indexOf(mode) === -1) mode = 'dpad';
+    touchCtrlMode = mode;
+    try { localStorage.setItem(TOUCH_CTRL_KEY, mode); } catch (e) {}
+    if (Engine.setTouchCtrlMode) Engine.setTouchCtrlMode(mode);
+    const hud = el('hud');
+    if (hud) {
+      hud.classList.remove('ctrl-dpad', 'ctrl-follow', 'ctrl-joy');
+      hud.classList.add(`ctrl-${mode}`);
+    }
+    const btn = el('btn-touch-ctrl');
+    if (btn) btn.textContent = TOUCH_CTRL_LABELS[mode];
+    if (notify) showToast(TOUCH_CTRL_TIPS[mode], '#c89b3c');
+  }
+
   function setTouchMode(enabled) {
     isTouchUI = !!enabled;
     const hud = el('hud');
     const tc = el('touch-controls');
     if (hud) hud.classList.toggle('touch-mode', isTouchUI);
     if (tc) tc.classList.toggle('hidden', !isTouchUI);
+    applyTouchCtrlMode(touchCtrlMode, false);
     checkOrientationGuard();
   }
 
@@ -884,6 +917,12 @@ window.ARK = window.ARK || {};
     renderAssetWorkshop();
     renderPrep();
     showToast('已清空自定义上传素材', '#facc15');
+  };
+  el('btn-touch-ctrl').onclick = () => {
+    Audio.click();
+    const idx = TOUCH_CTRL_ORDER.indexOf(touchCtrlMode);
+    const next = TOUCH_CTRL_ORDER[(idx + 1) % TOUCH_CTRL_ORDER.length];
+    applyTouchCtrlMode(next, true);
   };
   el('btn-mouse-toggle').onclick = () => Engine.toggleMouseFollow();
   el('btn-mute').onclick = () => {

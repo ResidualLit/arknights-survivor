@@ -22,6 +22,7 @@ window.ARK.Engine = (function () {
   let mouseFollow = false;
   let mouseScreenX = 0;
   let mouseScreenY = 0;
+  let touchCtrlMode = 'dpad'; // 'dpad' | 'follow' | 'joy'
   const touchJoy = {
     active: false,
     mode: null,
@@ -31,9 +32,57 @@ window.ARK.Engine = (function () {
     dx: 0,
     dy: 0
   };
+  const touchFollow = {
+    active: false,
+    mode: null,
+    id: null,
+    screenX: 0,
+    screenY: 0
+  };
   let joyZone = null;
   let joyBase = null;
   let joyKnob = null;
+  let dpadEl = null;
+  let dpadDirs = {};
+
+  function setTouchCtrlMode(mode) {
+    if (mode !== 'dpad' && mode !== 'follow' && mode !== 'joy') return;
+    touchCtrlMode = mode;
+    resetTouchJoy();
+  }
+
+  function getTouchCtrlMode() {
+    return touchCtrlMode;
+  }
+
+  function updateDpadHighlight(ux, uy) {
+    if (dpadDirs.up) dpadDirs.up.classList.toggle('active', uy < -0.35);
+    if (dpadDirs.down) dpadDirs.down.classList.toggle('active', uy > 0.35);
+    if (dpadDirs.left) dpadDirs.left.classList.toggle('active', ux < -0.35);
+    if (dpadDirs.right) dpadDirs.right.classList.toggle('active', ux > 0.35);
+  }
+
+  function updateDpadFromPoint(clientX, clientY) {
+    if (!dpadEl) return;
+    const rect = dpadEl.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const rawDx = clientX - cx;
+    const rawDy = clientY - cy;
+    const d = Math.hypot(rawDx, rawDy);
+    if (d < 10) {
+      touchJoy.dx = 0;
+      touchJoy.dy = 0;
+      updateDpadHighlight(0, 0);
+      return;
+    }
+    const snap = Math.round(Math.atan2(rawDy, rawDx) / (Math.PI / 4)) * (Math.PI / 4);
+    const ux = Math.cos(snap);
+    const uy = Math.sin(snap);
+    touchJoy.dx = Math.abs(ux) < 0.05 ? 0 : ux;
+    touchJoy.dy = Math.abs(uy) < 0.05 ? 0 : uy;
+    updateDpadHighlight(touchJoy.dx, touchJoy.dy);
+  }
 
   function updateJoyVisual(ox, oy, kx, ky, isActive) {
     if (!joyBase || !joyKnob) return;
@@ -58,6 +107,10 @@ window.ARK.Engine = (function () {
     touchJoy.id = null;
     touchJoy.dx = 0;
     touchJoy.dy = 0;
+    touchFollow.active = false;
+    touchFollow.mode = null;
+    touchFollow.id = null;
+    updateDpadHighlight(0, 0);
     positionJoyIdle();
   }
 
@@ -71,6 +124,15 @@ window.ARK.Engine = (function () {
     joyZone = document.getElementById('touch-joy-zone');
     joyBase = document.getElementById('touch-joy-base');
     joyKnob = document.getElementById('touch-joy-knob');
+    dpadEl = document.getElementById('touch-dpad');
+    if (dpadEl) {
+      dpadDirs = {
+        up: dpadEl.querySelector('.dpad-up'),
+        down: dpadEl.querySelector('.dpad-down'),
+        left: dpadEl.querySelector('.dpad-left'),
+        right: dpadEl.querySelector('.dpad-right')
+      };
+    }
     resize();
     positionJoyIdle();
     window.addEventListener('resize', resize);
@@ -149,9 +211,57 @@ window.ARK.Engine = (function () {
       }
     }
 
+    if (dpadEl) {
+      dpadEl.addEventListener('touchstart', (e) => {
+        if (touchCtrlMode !== 'dpad') return;
+        if (!state || !state.running || state.paused || state.ended) return;
+        e.preventDefault();
+        if (uiCallbacks.onTouchDetected) uiCallbacks.onTouchDetected();
+        const t = e.changedTouches && e.changedTouches[0];
+        if (!t) return;
+        touchJoy.active = true;
+        touchJoy.mode = 'dpad-touch';
+        touchJoy.id = t.identifier;
+        updateDpadFromPoint(t.clientX, t.clientY);
+      }, { passive: false });
+
+      dpadEl.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'touch' || touchCtrlMode !== 'dpad') return;
+        if (!state || !state.running || state.paused || state.ended) return;
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        e.preventDefault();
+        try { dpadEl.setPointerCapture(e.pointerId); } catch (err) {}
+        touchJoy.active = true;
+        touchJoy.mode = 'dpad-pointer';
+        touchJoy.id = e.pointerId;
+        updateDpadFromPoint(e.clientX, e.clientY);
+      });
+
+      dpadEl.addEventListener('pointermove', (e) => {
+        if (e.pointerType === 'touch' || !touchJoy.active || touchJoy.mode !== 'dpad-pointer' || e.pointerId !== touchJoy.id) return;
+        if (!state || !state.running || state.paused || state.ended) {
+          resetTouchJoy();
+          return;
+        }
+        e.preventDefault();
+        updateDpadFromPoint(e.clientX, e.clientY);
+      });
+
+      const endPointerDpad = (e) => {
+        if (e && e.pointerType === 'touch') return;
+        if (touchJoy.active && touchJoy.mode === 'dpad-pointer' && (!e || e.pointerId === touchJoy.id)) {
+          resetTouchJoy();
+        }
+      };
+      dpadEl.addEventListener('pointerup', endPointerDpad);
+      dpadEl.addEventListener('pointercancel', endPointerDpad);
+      dpadEl.addEventListener('lostpointercapture', endPointerDpad);
+    }
+
     if (joyZone) {
       // Touch path (primary on phones & tablets)
       joyZone.addEventListener('touchstart', (e) => {
+        if (touchCtrlMode !== 'joy') return;
         if (!state || !state.running || state.paused || state.ended) return;
         e.preventDefault();
         if (uiCallbacks.onTouchDetected) uiCallbacks.onTouchDetected();
@@ -174,7 +284,7 @@ window.ARK.Engine = (function () {
 
       // Mouse/Pen fallback path (ignores touch so it never collides with TouchEvent)
       joyZone.addEventListener('pointerdown', (e) => {
-        if (e.pointerType === 'touch') return;
+        if (e.pointerType === 'touch' || touchCtrlMode !== 'joy') return;
         if (!state || !state.running || state.paused || state.ended) return;
         if (e.pointerType === 'mouse' && e.button !== 0) return;
         if (touchJoy.active) return;
@@ -221,39 +331,107 @@ window.ARK.Engine = (function () {
     // Window-level touchmove suppresses browser horizontal swipe-back/scroll during battle
     window.addEventListener('touchmove', (e) => {
       if (!state || !state.running || state.paused || state.ended) {
-        if (touchJoy.active && touchJoy.mode === 'touch') resetTouchJoy();
+        if (touchJoy.active || touchFollow.active) resetTouchJoy();
         return;
       }
       e.preventDefault();
-      if (!touchJoy.active || touchJoy.mode !== 'touch') return;
       const list = e.touches;
-      for (let i = 0; i < list.length; i++) {
-        if (list[i].identifier === touchJoy.id) {
-          updateJoyFromPoint(list[i].clientX, list[i].clientY);
-          break;
+      if (touchJoy.active && (touchJoy.mode === 'touch' || touchJoy.mode === 'dpad-touch')) {
+        for (let i = 0; i < list.length; i++) {
+          if (list[i].identifier === touchJoy.id) {
+            if (touchJoy.mode === 'dpad-touch') updateDpadFromPoint(list[i].clientX, list[i].clientY);
+            else updateJoyFromPoint(list[i].clientX, list[i].clientY);
+            break;
+          }
+        }
+      }
+      if (touchFollow.active && touchFollow.mode === 'touch') {
+        for (let i = 0; i < list.length; i++) {
+          if (list[i].identifier === touchFollow.id) {
+            touchFollow.screenX = list[i].clientX;
+            touchFollow.screenY = list[i].clientY;
+            break;
+          }
         }
       }
     }, { passive: false });
 
     function endTouchJoy(e) {
-      if (!touchJoy.active || touchJoy.mode !== 'touch') return;
       const activeList = (e && e.touches) || [];
-      let stillDown = false;
-      for (let i = 0; i < activeList.length; i++) {
-        if (activeList[i].identifier === touchJoy.id) {
-          stillDown = true;
-          break;
+      if (touchJoy.active && (touchJoy.mode === 'touch' || touchJoy.mode === 'dpad-touch')) {
+        let stillDown = false;
+        for (let i = 0; i < activeList.length; i++) {
+          if (activeList[i].identifier === touchJoy.id) { stillDown = true; break; }
+        }
+        if (!stillDown) {
+          touchJoy.active = false;
+          touchJoy.mode = null;
+          touchJoy.id = null;
+          touchJoy.dx = 0;
+          touchJoy.dy = 0;
+          updateDpadHighlight(0, 0);
+          positionJoyIdle();
         }
       }
-      if (!stillDown) resetTouchJoy();
+      if (touchFollow.active && touchFollow.mode === 'touch') {
+        let stillDown = false;
+        for (let i = 0; i < activeList.length; i++) {
+          if (activeList[i].identifier === touchFollow.id) { stillDown = true; break; }
+        }
+        if (!stillDown) {
+          touchFollow.active = false;
+          touchFollow.mode = null;
+          touchFollow.id = null;
+        }
+      }
     }
     window.addEventListener('touchend', endTouchJoy, { passive: true });
     window.addEventListener('touchcancel', endTouchJoy, { passive: true });
 
-    // Auto-switch hybrid/tablet devices into touch mode on first screen tap
-    canvas.addEventListener('touchstart', () => {
+    // Hold-anywhere pointer follow + auto-switch hybrid/tablet devices into touch mode
+    canvas.addEventListener('touchstart', (e) => {
       if (uiCallbacks.onTouchDetected) uiCallbacks.onTouchDetected();
+      if (touchCtrlMode !== 'follow') return;
+      if (!state || !state.running || state.paused || state.ended) return;
+      e.preventDefault();
+      const t = e.changedTouches && e.changedTouches[0];
+      if (!t) return;
+      touchFollow.active = true;
+      touchFollow.mode = 'touch';
+      touchFollow.id = t.identifier;
+      touchFollow.screenX = t.clientX;
+      touchFollow.screenY = t.clientY;
     }, { passive: false });
+
+    canvas.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'touch' || touchCtrlMode !== 'follow') return;
+      if (!state || !state.running || state.paused || state.ended) return;
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+      touchFollow.active = true;
+      touchFollow.mode = 'pointer';
+      touchFollow.id = e.pointerId;
+      touchFollow.screenX = e.clientX;
+      touchFollow.screenY = e.clientY;
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'touch' || !touchFollow.active || touchFollow.mode !== 'pointer' || e.pointerId !== touchFollow.id) return;
+      touchFollow.screenX = e.clientX;
+      touchFollow.screenY = e.clientY;
+    });
+
+    const endPointerFollow = (e) => {
+      if (e && e.pointerType === 'touch') return;
+      if (touchFollow.active && touchFollow.mode === 'pointer' && (!e || e.pointerId === touchFollow.id)) {
+        touchFollow.active = false;
+        touchFollow.mode = null;
+        touchFollow.id = null;
+      }
+    };
+    canvas.addEventListener('pointerup', endPointerFollow);
+    canvas.addEventListener('pointercancel', endPointerFollow);
+    canvas.addEventListener('lostpointercapture', endPointerFollow);
 
     window.addEventListener('blur', resetTouchJoy);
     document.addEventListener('visibilitychange', () => {
@@ -1385,6 +1563,16 @@ window.ARK.Engine = (function () {
       if (mx === 0 && my === 0 && touchJoy.active && (Math.abs(touchJoy.dx) > 0.01 || Math.abs(touchJoy.dy) > 0.01)) {
         mx = touchJoy.dx;
         my = touchJoy.dy;
+      } else if (mx === 0 && my === 0 && touchCtrlMode === 'follow' && touchFollow.active) {
+        const worldTx = state.cam.x - window.innerWidth / 2 + touchFollow.screenX;
+        const worldTy = state.cam.y - window.innerHeight / 2 + touchFollow.screenY;
+        const dx = worldTx - p.x;
+        const dy = worldTy - p.y;
+        const d = Math.hypot(dx, dy);
+        if (d > 16) {
+          mx = dx / d;
+          my = dy / d;
+        }
       } else if (mx === 0 && my === 0 && mouseFollow) {
         const worldMx = state.cam.x - window.innerWidth / 2 + mouseScreenX;
         const worldMy = state.cam.y - window.innerHeight / 2 + mouseScreenY;
@@ -3689,6 +3877,30 @@ window.ARK.Engine = (function () {
 
     // PRTS Tactical Minimap (player-centered)
     renderMinimap(w);
+
+    // PRTS target reticle when using hold-to-follow mobile control
+    if (touchCtrlMode === 'follow' && touchFollow.active) {
+      ctx.save();
+      ctx.translate(touchFollow.screenX, touchFollow.screenY);
+      ctx.strokeStyle = 'rgba(232, 234, 237, 0.78)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(0, 0, 14, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = '#c89b3c';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-20, 0); ctx.lineTo(-9, 0);
+      ctx.moveTo(9, 0); ctx.lineTo(20, 0);
+      ctx.moveTo(0, -20); ctx.lineTo(0, -9);
+      ctx.moveTo(0, 9); ctx.lineTo(0, 20);
+      ctx.stroke();
+      ctx.fillStyle = '#e8eaed';
+      ctx.beginPath();
+      ctx.arc(0, 0, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
   }
 
   function renderEdgeArrows(viewW, viewH) {
@@ -4263,6 +4475,8 @@ window.ARK.Engine = (function () {
     stopRun,
     setPaused,
     toggleMouseFollow,
+    setTouchCtrlMode,
+    getTouchCtrlMode,
     tryDash,
     tryCastSkill,
     applyLevelChoice,

@@ -266,6 +266,7 @@
 
     <!-- Top-Right: Ultra-Compact Controls -->
     <div class="hud-top-right">
+      <button id="btn-touch-ctrl" class="icon-btn touch-only-btn" title="切换操控模式">🎮十字</button>
       <button id="btn-fullscreen-hud" class="icon-btn icon-sq" title="全屏横屏">⛶</button>
       <button id="btn-mouse-toggle" class="icon-btn icon-sq desk-only-btn" title="切换鼠标跟随 (M)">🖱关</button>
       <button id="btn-mute" class="icon-btn icon-sq" title="静音切换">🔊</button>
@@ -286,6 +287,17 @@
 
     <!-- Bottom-Center: Slim Support Squad Dock (clear of left joystick & right action buttons) -->
     <div id="hud-supports" class="hud-bottom-center"></div>
+
+    <!-- Mobile 8-Way Tactical D-Pad (Press & Hold, Zero Swipe Conflict) -->
+    <div id="touch-dpad" class="touch-dpad" aria-label="方向键">
+      <div class="dpad-plate">
+        <span class="dpad-dir dpad-up">▲</span>
+        <span class="dpad-dir dpad-down">▼</span>
+        <span class="dpad-dir dpad-left">◀</span>
+        <span class="dpad-dir dpad-right">▶</span>
+        <span class="dpad-center"></span>
+      </div>
+    </div>
 
     <!-- Mobile Virtual Joystick Zone (Bottom-Left, visible in touch-mode) -->
     <div id="touch-joy-zone" class="touch-joy-zone" aria-label="移动摇杆">

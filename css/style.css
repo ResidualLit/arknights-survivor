@@ -1091,6 +1091,75 @@ kbd {
   flex-wrap: wrap;
 }
 
+.touch-only-btn { display: none; }
+.hud.touch-mode .touch-only-btn { display: inline-flex; align-items: center; height: 28px; padding: 0 8px; }
+
+/* Mobile 8-Way Tactical D-Pad (Press & Hold, Zero Horizontal Swipe Conflict) */
+.touch-dpad {
+  position: fixed;
+  left: 26px;
+  bottom: 22px;
+  width: 148px;
+  height: 148px;
+  z-index: 14;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.hud.touch-mode.ctrl-dpad .touch-dpad {
+  display: flex;
+}
+.dpad-plate {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: rgba(18, 20, 22, 0.56);
+  border: 1.5px solid rgba(232, 234, 237, 0.28);
+  pointer-events: none;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+.dpad-dir {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(36, 40, 45, 0.78);
+  border: 1px solid rgba(232, 234, 237, 0.24);
+  color: rgba(232, 234, 237, 0.78);
+  font-size: 16px;
+  font-weight: 900;
+  pointer-events: none;
+  transition: background 0.08s ease, color 0.08s ease, border-color 0.08s ease;
+}
+.dpad-dir.active {
+  background: #e8eaed;
+  border-color: #c89b3c;
+  color: #141618;
+}
+.dpad-up { top: 8px; left: 50%; transform: translateX(-50%); }
+.dpad-down { bottom: 8px; left: 50%; transform: translateX(-50%); }
+.dpad-left { left: 8px; top: 50%; transform: translateY(-50%); }
+.dpad-right { right: 8px; top: 50%; transform: translateY(-50%); }
+.dpad-center {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 24px;
+  height: 24px;
+  transform: translate(-50%, -50%);
+  background: rgba(18, 20, 22, 0.9);
+  border: 1px solid rgba(200, 155, 60, 0.45);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
 /* Mobile Virtual Joystick (Dedicated DOM + PointerCapture Zone) */
 .touch-joy-zone {
   position: fixed;
@@ -1105,7 +1174,7 @@ kbd {
   -webkit-user-select: none;
   user-select: none;
 }
-.hud.touch-mode .touch-joy-zone {
+.hud.touch-mode.ctrl-joy .touch-joy-zone {
   display: block;
 }
 .touch-joy-base {
@@ -2192,6 +2261,12 @@ kbd {
   .start-arrow-box { width: 36px; }
   .start-label { padding: 9px 26px; }
   .ak-spec-line { font-size: 10px; padding: 3px 10px; margin-top: 2px; }
+  .touch-dpad { left: 16px; bottom: 12px; width: 128px; height: 128px; }
+  .dpad-dir { width: 38px; height: 38px; font-size: 14px; }
+  .dpad-up { top: 6px; }
+  .dpad-down { bottom: 6px; }
+  .dpad-left { left: 6px; }
+  .dpad-right { right: 6px; }
   .touch-controls { right: 12px; bottom: 10px; gap: 8px; }
   .touch-dash-btn { width: 52px; height: 52px; }
   .touch-skill-btn { width: 68px; height: 68px; }

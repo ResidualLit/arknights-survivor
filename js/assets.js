@@ -59,6 +59,7 @@ window.ARK.Assets = (function () {
     Object.keys(D.BOSSES).forEach((id) => {
       registerSlot(`boss_${id}`, `assets/enemies/${id}.png`);
     });
+    registerSlot('enemy_mon3tr', 'assets/enemies/mon3tr.png');
     Object.keys(D.MAPS).forEach((id) => {
       registerSlot(`map_${id}`, `assets/maps/${id}.png`);
     });
@@ -134,7 +135,7 @@ window.ARK.Assets = (function () {
   function drawEntitySprite(ctx, key, x, y, radius, opts) {
     const img = getImage(key);
     const pxSprite = (!img && window.ARK.PixelArt) ? window.ARK.PixelArt.getSprite(key) : null;
-    const spriteToDraw = (img && key.startsWith('op_')) ? img : pxSprite;
+    const spriteToDraw = (img && (key.startsWith('op_') || key === 'enemy_mon3tr')) ? img : pxSprite;
     const borderColor = (opts && opts.borderColor) || '#00d8ff';
     const fillColor = (opts && opts.fillColor) || '#1e293b';
     const iconText = (opts && opts.icon) || '?';
@@ -163,10 +164,10 @@ window.ARK.Assets = (function () {
 
       // Full-silhouette rendering for HD transparent operator PNGs & pixel art sprites
       const isHiImg = spriteToDraw === img;
-      ctx.imageSmoothingEnabled = isHiImg;
+      ctx.imageSmoothingEnabled = isHiImg && img.naturalWidth > 128;
       const isHiRes = isHiImg || key.startsWith('op_') || key === 'enemy_mon3tr' || isBoss;
-      const drawSize = radius * (isHiImg ? 3.2 : isHiRes ? 2.75 : 2.25);
-      ctx.drawImage(spriteToDraw, -drawSize / 2, -drawSize / 2 + bob - radius * (isHiImg ? 0.45 : 0.22), drawSize, drawSize);
+      const drawSize = radius * (isHiImg ? (img.naturalWidth <= 128 ? 3.05 : 3.2) : isHiRes ? 2.75 : 2.25);
+      ctx.drawImage(spriteToDraw, -drawSize / 2, -drawSize / 2 + bob - radius * (isHiImg ? 0.42 : 0.22), drawSize, drawSize);
 
       if (flash > 0) {
         ctx.fillStyle = `rgba(255,255,255,${Math.min(0.45, flash * 0.6)})`;

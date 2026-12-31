@@ -154,10 +154,11 @@ window.ARK.Assets = (function () {
       ctx.stroke();
       ctx.globalAlpha = 1;
 
-      // Crisp pixel art sprite
+      // Crisp pixel art sprite (larger scale for 32x32 SD operators & 36x36 bosses)
       ctx.imageSmoothingEnabled = false;
-      const drawSize = radius * (isBoss ? 2.35 : 2.25);
-      ctx.drawImage(pxSprite, -drawSize / 2, -drawSize / 2 + bob - radius * 0.14, drawSize, drawSize);
+      const isHiRes = key.startsWith('op_') || key === 'enemy_mon3tr' || isBoss;
+      const drawSize = radius * (isHiRes ? 2.55 : 2.25);
+      ctx.drawImage(pxSprite, -drawSize / 2, -drawSize / 2 + bob - radius * 0.22, drawSize, drawSize);
 
       if (flash > 0) {
         ctx.fillStyle = `rgba(255,255,255,${Math.min(0.45, flash * 0.6)})`;

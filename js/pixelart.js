@@ -7,7 +7,6 @@ window.ARK.PixelArt = (function () {
   const wallTiles = {}; // mapId -> canvas (64x64)
   let initialized = false;
 
-  // Deterministic pseudo-random for chunk decorations
   function hash2(x, y, seed) {
     let h = (x * 374761393 + y * 668265263 + (seed || 0) * 1442695041) | 0;
     h = (h ^ (h >> 13)) * 1274126177;
@@ -34,7 +33,7 @@ window.ARK.PixelArt = (function () {
     const src = ctx.getImageData(0, 0, w, h);
     const out = mkCanvas(w, h);
     const octx = out.getContext('2d');
-    octx.fillStyle = outlineColor || '#090c12';
+    octx.fillStyle = outlineColor || '#090c14';
 
     const alphaAt = (x, y) => {
       if (x < 0 || y < 0 || x >= w || y >= h) return 0;
@@ -63,152 +62,489 @@ window.ARK.PixelArt = (function () {
   }
 
   function registerSprite(key, rawCanvas, outlineColor) {
-    const outlined = outlineColor === false ? rawCanvas : addOutline(rawCanvas, outlineColor || '#0a0e16');
-    sprites[key] = outlined;
+    sprites[key] = outlineColor === false ? rawCanvas : addOutline(rawCanvas, outlineColor || '#0a0e16');
   }
 
-  // Operator specs (16x16 logical grid)
+  // =========================================================================
+  // Rich 32x32 Arknights Dorm-SD Chibi Operator Specs
+  // =========================================================================
   const OP_SPECS = {
-    // 6 Leads
-    silverash: { hair: '#e2e8f0', hair2: '#94a3b8', eyes: '#38bdf8', skin: '#f8dfd0', coat: '#1e293b', trim: '#cbd5e1', pants: '#0f172a', accent: '#38bdf8', ears: 'cat', earCol: '#cbd5e1', weapon: 'sword', wpCol: '#e0f2fe', cloak: true },
-    amiya:     { hair: '#6b4226', hair2: '#4a2c18', eyes: '#22d3ee', skin: '#fae4d7', coat: '#0f172a', trim: '#22d3ee', pants: '#1e293b', accent: '#22d3ee', ears: 'bunny', earCol: '#6b4226', weapon: 'orb', wpCol: '#22d3ee', scarf: '#14b8a6' },
-    chen:      { hair: '#1e3a8a', hair2: '#172554', eyes: '#ef4444', skin: '#fae4d7', coat: '#f97316', trim: '#f8fafc', pants: '#0f172a', accent: '#38bdf8', ears: 'horns', earCol: '#f59e0b', weapon: 'watergun', wpCol: '#38bdf8' },
-    surtr:     { hair: '#dc2626', hair2: '#7f1d1d', eyes: '#facc15', skin: '#fae4d7', coat: '#1c1917', trim: '#ef4444', pants: '#09090b', accent: '#fb923c', ears: 'horns', earCol: '#450a0a', weapon: 'greatsword', wpCol: '#f97316', longHair: true },
-    wisadel:   { hair: '#f1f5f9', hair2: '#cbd5e1', eyes: '#e11d48', skin: '#fae4d7', coat: '#1f2937', trim: '#e11d48', pants: '#0f172a', accent: '#facc15', ears: 'horns', earCol: '#b91c1c', weapon: 'launcher', wpCol: '#e11d48', longHair: true },
-    mlynar:    { hair: '#eab308', hair2: '#a16207', eyes: '#fef08a', skin: '#f5d9c6', coat: '#334155', trim: '#facc15', pants: '#0f172a', accent: '#fef08a', ears: 'horse', earCol: '#ca8a04', weapon: 'sword', wpCol: '#fde047', cloak: true },
+    // --- 6 Lead Operators ---
+    silverash: {
+      hair: '#dbeafe', hairHi: '#f8fafc', hairSh: '#94a3b8', eyes: '#38bdf8',
+      skin: '#f9e1d2', skinSh: '#e5baa2',
+      coat: '#1e293b', coatHi: '#334155', trim: '#e2e8f0', pants: '#0f172a', boots: '#090d14',
+      accent: '#38bdf8', furCollar: '#f1f5f9', cloak: true,
+      ears: 'leopard', earCol: '#cbd5e1', tail: 'leopard',
+      weapon: 'swordCane', wpCol: '#e0f2fe', extra: 'tenzin'
+    },
+    amiya: {
+      hair: '#78482c', hairHi: '#a46a47', hairSh: '#4a2b19', eyes: '#22d3ee',
+      skin: '#fbe6da', skinSh: '#e7c1ae',
+      coat: '#16202e', coatHi: '#27384e', trim: '#38bdf8', pants: '#0f172a', boots: '#1e293b',
+      accent: '#14b8a6', scarf: '#14b8a6', longHair: true,
+      ears: 'bunny', earCol: '#78482c', earInner: '#f4a2b8',
+      weapon: 'artsRings', wpCol: '#22d3ee'
+    },
+    chen: {
+      hair: '#1e3a8a', hairHi: '#3b82f6', hairSh: '#0f1f4d', eyes: '#ef4444',
+      skin: '#fbe6da', skinSh: '#e7c1ae',
+      coat: '#f97316', coatHi: '#fb923c', trim: '#f8fafc', pants: '#1e293b', boots: '#0f172a',
+      accent: '#38bdf8', twintails: true, visor: '#38bdf8',
+      ears: 'lung', earCol: '#b45309', tail: 'lung',
+      weapon: 'waterCannon', wpCol: '#38bdf8'
+    },
+    surtr: {
+      hair: '#dc2626', hairHi: '#f87171', hairSh: '#7f1d1d', eyes: '#a855f7',
+      skin: '#fce8dc', skinSh: '#e7c1ae',
+      coat: '#18181b', coatHi: '#27272a', trim: '#ef4444', pants: '#09090b', boots: '#18181b',
+      accent: '#fb923c', longHair: true, hairExtra: 'crimson',
+      ears: 'sarkaz', earCol: '#292524',
+      weapon: 'laevatain', wpCol: '#f97316'
+    },
+    wisadel: {
+      hair: '#e2e8f0', hairHi: '#ffffff', hairSh: '#94a3b8', eyes: '#e11d48',
+      skin: '#fce8dc', skinSh: '#e7c1ae',
+      coat: '#1c1917', coatHi: '#292524', trim: '#e11d48', pants: '#0f172a', boots: '#7f1d1d',
+      accent: '#facc15', longHair: true, scarf: '#dc2626',
+      ears: 'sarkaz', earCol: '#991b1b',
+      weapon: 'launcher', wpCol: '#e11d48'
+    },
+    mlynar: {
+      hair: '#eab308', hairHi: '#fef08a', hairSh: '#a16207', eyes: '#fde047',
+      skin: '#f6dccb', skinSh: '#dfb59c',
+      coat: '#2d3748', coatHi: '#4a5568', trim: '#facc15', pants: '#1a202c', boots: '#090d14',
+      accent: '#fef08a', cloak: true, scarf: '#78350f',
+      ears: 'horse', earCol: '#ca8a04', tail: 'gold',
+      weapon: 'broadsword', wpCol: '#fde047'
+    },
 
-    // 18 Supports
-    exusiai:    { hair: '#dc2626', hair2: '#991b1b', eyes: '#facc15', skin: '#fae4d7', coat: '#18181b', trim: '#ef4444', pants: '#27272a', accent: '#f87171', halo: '#fef08a', weapon: 'gun', wpCol: '#94a3b8' },
-    eyja:       { hair: '#f4a261', hair2: '#c2410c', eyes: '#ef4444', skin: '#fae4d7', coat: '#f8fafc', trim: '#f97316', pants: '#292524', accent: '#fb923c', ears: 'ram', earCol: '#78350f', weapon: 'staff', wpCol: '#fb923c', longHair: true },
-    hoshiguma:  { hair: '#15803d', hair2: '#14532d', eyes: '#facc15', skin: '#f5d9c6', coat: '#1e293b', trim: '#22c55e', pants: '#0f172a', accent: '#4ade80', ears: 'oni', earCol: '#16a34a', weapon: 'shield', wpCol: '#22c55e' },
-    saria:      { hair: '#e2e8f0', hair2: '#cbd5e1', eyes: '#eab308', skin: '#f5d9c6', coat: '#f8fafc', trim: '#eab308', pants: '#1e293b', accent: '#fde047', ears: 'horns', earCol: '#475569', weapon: 'shield', wpCol: '#facc15' },
-    texas:      { hair: '#1e293b', hair2: '#0f172a', eyes: '#f59e0b', skin: '#fae4d7', coat: '#312e81', trim: '#818cf8', pants: '#0f172a', accent: '#f59e0b', ears: 'wolf', earCol: '#334155', weapon: 'sword', wpCol: '#fb923c', longHair: true },
-    ptilopsis:  { hair: '#e2e8f0', hair2: '#94a3b8', eyes: '#2dd4bf', skin: '#fae4d7', coat: '#f8fafc', trim: '#2dd4bf', pants: '#334155', accent: '#2dd4bf', ears: 'owl', earCol: '#cbd5e1', weapon: 'staff', wpCol: '#5eead4' },
-    goldenglow: { hair: '#f9a8d4', hair2: '#ec4899', eyes: '#22d3ee', skin: '#fae4d7', coat: '#f8fafc', trim: '#f472b6', pants: '#334155', accent: '#f472b6', ears: 'cat', earCol: '#f472b6', weapon: 'orb', wpCol: '#f472b6', longHair: true },
-    skalter:    { hair: '#e2e8f0', hair2: '#cbd5e1', eyes: '#fb7185', skin: '#fae4d7', coat: '#881337', trim: '#fbbf24', pants: '#1f2937', accent: '#fb7185', weapon: 'staff', wpCol: '#fb7185', longHair: true, cloak: true },
-    lappland:   { hair: '#cbd5e1', hair2: '#64748b', eyes: '#38bdf8', skin: '#f5dfd2', coat: '#1e293b', trim: '#94a3b8', pants: '#0f172a', accent: '#e2e8f0', ears: 'wolf', earCol: '#94a3b8', weapon: 'sword', wpCol: '#e2e8f0' },
-    mudrock:    { hair: '#f1f5f9', hair2: '#cbd5e1', eyes: '#f59e0b', skin: '#fae4d7', coat: '#44403c', trim: '#a8a29e', pants: '#1c1917', accent: '#f59e0b', ears: 'horns', earCol: '#57534e', weapon: 'hammer', wpCol: '#a8a29e' },
-    suzuran:    { hair: '#fef08a', hair2: '#eab308', eyes: '#22c55e', skin: '#fae4d7', coat: '#f8fafc', trim: '#fde047', pants: '#334155', accent: '#fef08a', ears: 'fox', earCol: '#facc15', weapon: 'staff', wpCol: '#fde047', longHair: true },
-    ifrit:      { hair: '#f97316', hair2: '#c2410c', eyes: '#facc15', skin: '#f5d9c6', coat: '#1f2937', trim: '#f97316', pants: '#111827', accent: '#fb923c', ears: 'horns', earCol: '#7c2d12', weapon: 'launcher', wpCol: '#f97316' },
-    kaltsit:    { hair: '#d1d5db', hair2: '#9ca3af', eyes: '#10b981', skin: '#fae4d7', coat: '#1e293b', trim: '#10b981', pants: '#0f172a', accent: '#34d399', ears: 'cat', earCol: '#d1d5db', weapon: 'orb', wpCol: '#10b981', longHair: true },
-    angelina:   { hair: '#b45309', hair2: '#78350f', eyes: '#fb923c', skin: '#fae4d7', coat: '#1e293b', trim: '#fb923c', pants: '#0f172a', accent: '#f97316', ears: 'fox', earCol: '#b45309', weapon: 'staff', wpCol: '#fb923c', longHair: true },
-    mountain:   { hair: '#f8fafc', hair2: '#94a3b8', eyes: '#f59e0b', skin: '#e5cbb8', coat: '#1e293b', trim: '#f59e0b', pants: '#0f172a', accent: '#fbbf24', ears: 'cat', earCol: '#cbd5e1', weapon: 'fist', wpCol: '#f59e0b' },
-    blaze:      { hair: '#1e293b', hair2: '#0f172a', eyes: '#38bdf8', skin: '#fae4d7', coat: '#18181b', trim: '#ef4444', pants: '#09090b', accent: '#f97316', ears: 'cat', earCol: '#1e293b', weapon: 'greatsword', wpCol: '#ef4444', longHair: true },
-    thorns:     { hair: '#1e3a5f', hair2: '#0f172a', eyes: '#22d3ee', skin: '#c6997a', coat: '#0f172a', trim: '#06b6d4', pants: '#020617', accent: '#22d3ee', weapon: 'sword', wpCol: '#22d3ee', cloak: true },
-    phantom:    { hair: '#334155', hair2: '#0f172a', eyes: '#e2e8f0', skin: '#f5dfd2', coat: '#09090b', trim: '#cbd5e1', pants: '#09090b', accent: '#94a3b8', ears: 'cat', earCol: '#334155', weapon: 'sword', wpCol: '#cbd5e1', cloak: true, scarf: '#dc2626' }
+    // --- 18 Support Operators ---
+    exusiai: {
+      hair: '#dc2626', hairHi: '#f87171', hairSh: '#881337', eyes: '#facc15',
+      skin: '#fbe6da', skinSh: '#e7c1ae',
+      coat: '#18181b', coatHi: '#3f3f46', trim: '#ef4444', pants: '#18181b', boots: '#7f1d1d',
+      accent: '#f87171', spiky: true, halo: '#fef08a',
+      weapon: 'smg', wpCol: '#94a3b8'
+    },
+    eyja: {
+      hair: '#ea9e6c', hairHi: '#fdba74', hairSh: '#b45309', eyes: '#ef4444',
+      skin: '#fbe6da', skinSh: '#e7c1ae',
+      coat: '#f8fafc', coatHi: '#ffffff', trim: '#f97316', pants: '#292524', boots: '#7c2d12',
+      accent: '#fb923c', longHair: true, skirt: '#451a03',
+      ears: 'ram', earCol: '#78350f',
+      weapon: 'fireStaff', wpCol: '#fb923c'
+    },
+    hoshiguma: {
+      hair: '#15803d', hairHi: '#4ade80', hairSh: '#052e16', eyes: '#facc15',
+      skin: '#f6dccb', skinSh: '#dfb59c',
+      coat: '#1e293b', coatHi: '#334155', trim: '#22c55e', pants: '#0f172a', boots: '#090d14',
+      accent: '#4ade80', longHair: true,
+      ears: 'oni', earCol: '#16a34a',
+      weapon: 'hannyaShield', wpCol: '#22c55e'
+    },
+    saria: {
+      hair: '#e2e8f0', hairHi: '#ffffff', hairSh: '#94a3b8', eyes: '#eab308',
+      skin: '#f6dccb', skinSh: '#dfb59c',
+      coat: '#f1f5f9', coatHi: '#ffffff', trim: '#eab308', pants: '#1e293b', boots: '#334155',
+      accent: '#fde047', scarf: '#1e293b',
+      ears: 'sarkaz', earCol: '#475569',
+      weapon: 'towerShield', wpCol: '#facc15'
+    },
+    texas: {
+      hair: '#1e293b', hairHi: '#475569', hairSh: '#090d14', eyes: '#f59e0b',
+      skin: '#fbe6da', skinSh: '#e7c1ae',
+      coat: '#1e1b4b', coatHi: '#312e81', trim: '#818cf8', pants: '#0f172a', boots: '#18181b',
+      accent: '#f59e0b', longHair: true,
+      ears: 'wolf', earCol: '#334155', tail: 'darkWolf',
+      weapon: 'originiumSword', wpCol: '#fb923c'
+    },
+    ptilopsis: {
+      hair: '#e2e8f0', hairHi: '#ffffff', hairSh: '#94a3b8', eyes: '#2dd4bf',
+      skin: '#fbe6da', skinSh: '#e7c1ae',
+      coat: '#f8fafc', coatHi: '#ffffff', trim: '#2dd4bf', pants: '#334155', boots: '#0f172a',
+      accent: '#2dd4bf', bob: true, extra: 'headphones',
+      ears: 'owl', earCol: '#cbd5e1',
+      weapon: 'medStaff', wpCol: '#5eead4'
+    },
+    goldenglow: {
+      hair: '#f9a8d4', hairHi: '#fce7f3', hairSh: '#ec4899', eyes: '#22d3ee',
+      skin: '#fce8dc', skinSh: '#e7c1ae',
+      coat: '#f8fafc', coatHi: '#ffffff', trim: '#f472b6', pants: '#334155', boots: '#be185d',
+      accent: '#f472b6', longHair: true,
+      ears: 'cat', earCol: '#f472b6',
+      weapon: 'drone', wpCol: '#f472b6'
+    },
+    skalter: {
+      hair: '#f1f5f9', hairHi: '#ffffff', hairSh: '#cbd5e1', eyes: '#fb7185',
+      skin: '#fce8dc', skinSh: '#e7c1ae',
+      coat: '#881337', coatHi: '#be123c', trim: '#fbbf24', pants: '#1f2937', boots: '#4c0519',
+      accent: '#fb7185', longHair: true, cloak: true, skirt: '#4c0519', extra: 'hat',
+      weapon: 'crimsonStaff', wpCol: '#fb7185'
+    },
+    lappland: {
+      hair: '#cbd5e1', hairHi: '#f1f5f9', hairSh: '#64748b', eyes: '#38bdf8',
+      skin: '#f6e0d4', skinSh: '#dfb8a3',
+      coat: '#1e293b', coatHi: '#334155', trim: '#94a3b8', pants: '#0f172a', boots: '#090d14',
+      accent: '#e2e8f0', spiky: true, furCollar: '#94a3b8',
+      ears: 'wolf', earCol: '#94a3b8', tail: 'whiteWolf',
+      weapon: 'dualSwords', wpCol: '#e2e8f0'
+    },
+    mudrock: {
+      hair: '#f1f5f9', hairHi: '#ffffff', hairSh: '#94a3b8', eyes: '#f59e0b',
+      skin: '#fce8dc', skinSh: '#e7c1ae',
+      coat: '#44403c', coatHi: '#78716c', trim: '#f59e0b', pants: '#1c1917', boots: '#292524',
+      accent: '#f59e0b', longHair: true, armored: true,
+      ears: 'sarkaz', earCol: '#57534e',
+      weapon: 'warhammer', wpCol: '#a8a29e'
+    },
+    suzuran: {
+      hair: '#fef08a', hairHi: '#fef9c3', hairSh: '#eab308', eyes: '#22c55e',
+      skin: '#fce8dc', skinSh: '#e7c1ae',
+      coat: '#f8fafc', coatHi: '#ffffff', trim: '#eab308', pants: '#451a03', boots: '#78350f',
+      accent: '#fef08a', longHair: true, skirt: '#fef08a',
+      ears: 'fox', earCol: '#facc15', tail: 'fox',
+      weapon: 'foxfireStaff', wpCol: '#fde047'
+    },
+    ifrit: {
+      hair: '#f97316', hairHi: '#fdba74', hairSh: '#c2410c', eyes: '#facc15',
+      skin: '#f5d9c6', skinSh: '#dca98d',
+      coat: '#1f2937', coatHi: '#374151', trim: '#f97316', pants: '#111827', boots: '#7c2d12',
+      accent: '#fb923c', spiky: true,
+      ears: 'sarkaz', earCol: '#7c2d12', tail: 'demon',
+      weapon: 'flamethrower', wpCol: '#f97316'
+    },
+    kaltsit: {
+      hair: '#e5e7eb', hairHi: '#ffffff', hairSh: '#9ca3af', eyes: '#10b981',
+      skin: '#fce8dc', skinSh: '#e7c1ae',
+      coat: '#1e293b', coatHi: '#334155', trim: '#10b981', pants: '#0f172a', boots: '#090d14',
+      accent: '#34d399', longHair: true, scarf: '#10b981',
+      ears: 'cat', earCol: '#d1d5db',
+      weapon: 'artsRings', wpCol: '#10b981'
+    },
+    angelina: {
+      hair: '#b45309', hairHi: '#d97706', hairSh: '#78350f', eyes: '#fb923c',
+      skin: '#fbe6da', skinSh: '#e7c1ae',
+      coat: '#1e293b', coatHi: '#334155', trim: '#fb923c', pants: '#0f172a', boots: '#78350f',
+      accent: '#f97316', longHair: true, scarf: '#f97316',
+      ears: 'fox', earCol: '#b45309', tail: 'foxDark',
+      weapon: 'medStaff', wpCol: '#fb923c'
+    },
+    mountain: {
+      hair: '#f8fafc', hairHi: '#ffffff', hairSh: '#94a3b8', eyes: '#f59e0b',
+      skin: '#e7c7b2', skinSh: '#c9a188',
+      coat: '#1e293b', coatHi: '#334155', trim: '#f59e0b', pants: '#0f172a', boots: '#090d14',
+      accent: '#fbbf24', furCollar: '#f1f5f9', armored: true,
+      ears: 'cat', earCol: '#cbd5e1',
+      weapon: 'gauntlets', wpCol: '#f59e0b'
+    },
+    blaze: {
+      hair: '#1e293b', hairHi: '#334155', hairSh: '#090d14', eyes: '#38bdf8',
+      skin: '#fbe6da', skinSh: '#e7c1ae',
+      coat: '#18181b', coatHi: '#27272a', trim: '#ef4444', pants: '#09090b', boots: '#450a0a',
+      accent: '#f97316', longHair: true, scarf: '#dc2626',
+      ears: 'cat', earCol: '#1e293b', tail: 'darkWolf',
+      weapon: 'chainsaw', wpCol: '#ef4444'
+    },
+    thorns: {
+      hair: '#1e3a5f', hairHi: '#3b82f6', hairSh: '#0b192c', eyes: '#22d3ee',
+      skin: '#cfa282', skinSh: '#ad7f5f',
+      coat: '#0f172a', coatHi: '#1e293b', trim: '#06b6d4', pants: '#020617', boots: '#0f172a',
+      accent: '#22d3ee', spiky: true, cloak: true,
+      weapon: 'rapier', wpCol: '#22d3ee'
+    },
+    phantom: {
+      hair: '#334155', hairHi: '#64748b', hairSh: '#0f172a', eyes: '#e2e8f0',
+      skin: '#f6e0d4', skinSh: '#dfb8a3',
+      coat: '#09090b', coatHi: '#1f2937', trim: '#cbd5e1', pants: '#09090b', boots: '#18181b',
+      accent: '#94a3b8', cloak: true, scarf: '#dc2626',
+      ears: 'cat', earCol: '#334155', tail: 'darkWolf',
+      weapon: 'dagger', wpCol: '#e2e8f0'
+    }
   };
 
-  function drawOperator(spec) {
-    const c = mkCanvas(16, 16);
+  function drawOperator32(spec) {
+    const c = mkCanvas(32, 32);
     const ctx = c.getContext('2d');
 
-    // Back cloak / long hair
+    // --- 1. Back Tail / Cloak / Long Hair ---
+    if (spec.tail === 'fox') {
+      px(ctx, 2, 16, 7, 10, '#facc15');
+      px(ctx, 1, 18, 6, 7, '#fde047');
+      px(ctx, 2, 15, 4, 3, '#fef9c3');
+      px(ctx, 4, 22, 5, 4, '#eab308');
+    } else if (spec.tail === 'foxDark') {
+      px(ctx, 2, 17, 6, 9, '#b45309');
+      px(ctx, 1, 18, 4, 6, '#d97706');
+      px(ctx, 2, 16, 3, 2, '#fef3c7');
+    } else if (spec.tail === 'leopard' || spec.tail === 'whiteWolf') {
+      px(ctx, 3, 19, 6, 6, '#cbd5e1');
+      px(ctx, 2, 22, 5, 4, '#f1f5f9');
+      px(ctx, 4, 20, 2, 2, '#64748b');
+    } else if (spec.tail === 'darkWolf') {
+      px(ctx, 3, 19, 6, 6, '#334155');
+      px(ctx, 2, 22, 5, 4, '#1e293b');
+    } else if (spec.tail === 'lung') {
+      px(ctx, 2, 21, 7, 4, '#1e3a8a');
+      px(ctx, 1, 22, 3, 2, '#3b82f6');
+    } else if (spec.tail === 'gold') {
+      px(ctx, 3, 19, 5, 7, '#ca8a04');
+      px(ctx, 2, 22, 4, 4, '#facc15');
+    } else if (spec.tail === 'demon') {
+      px(ctx, 3, 22, 6, 2, '#7c2d12');
+      px(ctx, 2, 20, 2, 3, '#f97316');
+    }
+
     if (spec.cloak) {
-      px(ctx, 4, 8, 8, 6, spec.coat);
-      px(ctx, 3, 10, 10, 3, spec.hair2);
+      px(ctx, 7, 16, 16, 11, spec.coat);
+      px(ctx, 6, 19, 18, 8, spec.coatHi);
+      px(ctx, 5, 22, 20, 4, spec.coat);
     }
     if (spec.longHair) {
-      px(ctx, 4, 6, 8, 6, spec.hair2);
+      px(ctx, 8, 10, 14, 14, spec.hairSh);
+      px(ctx, 7, 12, 16, 10, spec.hair);
+      if (spec.hairExtra === 'crimson') px(ctx, 7, 18, 16, 6, '#7f1d1d');
+    }
+    if (spec.twintails) {
+      px(ctx, 5, 9, 4, 13, spec.hairSh);
+      px(ctx, 6, 9, 2, 11, spec.hairHi);
+      px(ctx, 21, 9, 4, 13, spec.hairSh);
+      px(ctx, 22, 9, 2, 11, spec.hairHi);
     }
 
-    // Species ears / horns / halo
+    // --- 2. Halo / Species Ears / Horns ---
     if (spec.halo) {
-      px(ctx, 5, 0, 6, 1, spec.halo);
-      px(ctx, 4, 1, 1, 1, spec.halo);
-      px(ctx, 11, 1, 1, 1, spec.halo);
+      px(ctx, 10, 1, 10, 1, spec.halo);
+      px(ctx, 8, 2, 2, 1, spec.halo);
+      px(ctx, 20, 2, 2, 1, spec.halo);
+      px(ctx, 10, 3, 10, 1, '#fff');
     }
     if (spec.ears === 'bunny') {
-      px(ctx, 5, 0, 2, 4, spec.earCol);
-      px(ctx, 9, 0, 2, 4, spec.earCol);
-      px(ctx, 5, 1, 1, 2, '#f9a8d4');
-      px(ctx, 10, 1, 1, 2, '#f9a8d4');
-    } else if (spec.ears === 'cat' || spec.ears === 'fox' || spec.ears === 'wolf' || spec.ears === 'owl') {
-      px(ctx, 4, 1, 2, 3, spec.earCol);
-      px(ctx, 10, 1, 2, 3, spec.earCol);
-      px(ctx, 4, 0, 1, 2, spec.earCol);
-      px(ctx, 11, 0, 1, 2, spec.earCol);
+      px(ctx, 10, 0, 3, 7, spec.earCol);
+      px(ctx, 17, 0, 3, 7, spec.earCol);
+      px(ctx, 11, 2, 1, 4, spec.earInner || '#f9a8d4');
+      px(ctx, 18, 2, 1, 4, spec.earInner || '#f9a8d4');
+    } else if (spec.ears === 'cat' || spec.ears === 'leopard' || spec.ears === 'fox' || spec.ears === 'wolf' || spec.ears === 'owl') {
+      px(ctx, 8, 3, 4, 5, spec.earCol);
+      px(ctx, 18, 3, 4, 5, spec.earCol);
+      px(ctx, 9, 2, 2, 2, spec.earCol);
+      px(ctx, 19, 2, 2, 2, spec.earCol);
+      px(ctx, 9, 4, 2, 2, '#f4a2b8');
+      px(ctx, 19, 4, 2, 2, '#f4a2b8');
     } else if (spec.ears === 'horse') {
-      px(ctx, 4, 0, 2, 3, spec.earCol);
-      px(ctx, 10, 0, 2, 3, spec.earCol);
-    } else if (spec.ears === 'horns' || spec.ears === 'ram' || spec.ears === 'oni') {
-      px(ctx, 3, 1, 2, 2, spec.earCol);
-      px(ctx, 11, 1, 2, 2, spec.earCol);
-      px(ctx, 3, 0, 1, 1, spec.earCol);
-      px(ctx, 12, 0, 1, 1, spec.earCol);
+      px(ctx, 9, 1, 3, 6, spec.earCol);
+      px(ctx, 18, 1, 3, 6, spec.earCol);
+      px(ctx, 10, 2, 1, 3, '#fef08a');
+      px(ctx, 19, 2, 1, 3, '#fef08a');
+    } else if (spec.ears === 'sarkaz' || spec.ears === 'lung') {
+      px(ctx, 6, 3, 4, 3, spec.earCol);
+      px(ctx, 20, 3, 4, 3, spec.earCol);
+      px(ctx, 5, 1, 2, 3, spec.earCol);
+      px(ctx, 23, 1, 2, 3, spec.earCol);
+    } else if (spec.ears === 'ram') {
+      px(ctx, 6, 5, 4, 4, spec.earCol);
+      px(ctx, 20, 5, 4, 4, spec.earCol);
+      px(ctx, 5, 6, 2, 4, '#451a03');
+      px(ctx, 23, 6, 2, 4, '#451a03');
+    } else if (spec.ears === 'oni') {
+      px(ctx, 10, 1, 2, 5, spec.earCol);
+      px(ctx, 18, 1, 2, 5, spec.earCol);
+      px(ctx, 10, 1, 2, 1, '#fef08a');
+      px(ctx, 18, 1, 2, 1, '#fef08a');
     }
 
-    // Hair top
-    px(ctx, 4, 3, 8, 3, spec.hair);
-    px(ctx, 5, 2, 6, 1, spec.hair);
-    px(ctx, 4, 6, 1, 2, spec.hair2);
-    px(ctx, 11, 6, 1, 2, spec.hair2);
+    // --- 3. Large Chibi Head & Multi-tone Hair ---
+    px(ctx, 9, 5, 12, 3, spec.hair);
+    px(ctx, 8, 6, 14, 5, spec.hair);
+    px(ctx, 10, 5, 8, 1, spec.hairHi);
+    px(ctx, 9, 6, 10, 1, spec.hairHi);
+    if (spec.spiky) {
+      px(ctx, 7, 5, 2, 3, spec.hair);
+      px(ctx, 21, 5, 2, 3, spec.hair);
+      px(ctx, 12, 4, 3, 2, spec.hairHi);
+    }
+    if (spec.bob) {
+      px(ctx, 7, 10, 3, 6, spec.hairSh);
+      px(ctx, 20, 10, 3, 6, spec.hairSh);
+    }
 
-    // Face
-    px(ctx, 5, 5, 6, 3, spec.skin);
-    px(ctx, 6, 6, 1, 1, spec.eyes);
-    px(ctx, 9, 6, 1, 1, spec.eyes);
-    // Bangs
-    px(ctx, 5, 4, 2, 1, spec.hair2);
-    px(ctx, 9, 4, 2, 1, spec.hair2);
+    // Hat for Skalter
+    if (spec.extra === 'hat') {
+      px(ctx, 5, 5, 20, 2, '#1c1917');
+      px(ctx, 8, 2, 14, 4, '#4c0519');
+      px(ctx, 9, 4, 12, 1, '#fbbf24');
+    }
+    // Visor for Ch'en
+    if (spec.visor) {
+      px(ctx, 9, 8, 12, 2, spec.visor);
+      px(ctx, 11, 8, 6, 1, '#e0f2fe');
+    }
 
-    // Scarf
+    // Face skin
+    px(ctx, 9, 10, 12, 6, spec.skin);
+    px(ctx, 10, 16, 10, 1, spec.skinSh);
+    // Soft cheek blush
+    px(ctx, 9, 14, 2, 1, 'rgba(244,114,182,0.45)');
+    px(ctx, 19, 14, 2, 1, 'rgba(244,114,182,0.45)');
+
+    // Bangs framing face
+    px(ctx, 8, 9, 3, 5, spec.hair);
+    px(ctx, 19, 9, 3, 5, spec.hair);
+    px(ctx, 11, 9, 2, 2, spec.hairSh);
+    px(ctx, 14, 9, 2, 3, spec.hairSh);
+    px(ctx, 17, 9, 2, 2, spec.hairSh);
+
+    // Expressive 2x2 Anime Eyes + White Highlight
+    px(ctx, 11, 12, 2, 3, '#111827');
+    px(ctx, 17, 12, 2, 3, '#111827');
+    px(ctx, 11, 13, 2, 2, spec.eyes);
+    px(ctx, 17, 13, 2, 2, spec.eyes);
+    px(ctx, 11, 12, 1, 1, '#ffffff');
+    px(ctx, 17, 12, 1, 1, '#ffffff');
+
+    // Headphones for Ptilopsis
+    if (spec.extra === 'headphones') {
+      px(ctx, 7, 10, 2, 4, '#2dd4bf');
+      px(ctx, 21, 10, 2, 4, '#2dd4bf');
+    }
+
+    // --- 4. Torso / Outfit / Scarf / Fur Collar ---
+    if (spec.armored) {
+      px(ctx, 8, 17, 14, 8, spec.coat);
+      px(ctx, 7, 17, 4, 4, spec.coatHi);
+      px(ctx, 19, 17, 4, 4, spec.coatHi);
+      px(ctx, 10, 19, 10, 2, spec.trim);
+    } else {
+      px(ctx, 9, 17, 12, 7, spec.coat);
+      px(ctx, 10, 17, 10, 2, spec.coatHi);
+      // Center lapel / accent
+      px(ctx, 14, 18, 2, 5, spec.trim);
+      px(ctx, 13, 19, 4, 2, spec.accent);
+    }
+
+    if (spec.furCollar) {
+      px(ctx, 8, 16, 14, 3, spec.furCollar);
+      px(ctx, 9, 17, 12, 1, '#cbd5e1');
+    }
     if (spec.scarf) {
-      px(ctx, 5, 8, 6, 1, spec.scarf);
+      px(ctx, 9, 16, 12, 2, spec.scarf);
+      px(ctx, 11, 18, 3, 5, spec.scarf);
+    }
+    if (spec.skirt) {
+      px(ctx, 8, 22, 14, 4, spec.skirt);
+      px(ctx, 9, 25, 12, 1, spec.trim);
     }
 
-    // Torso / outfit
-    px(ctx, 4, 8, 8, 5, spec.coat);
-    px(ctx, 5, 9, 6, 1, spec.trim);
-    px(ctx, 7, 10, 2, 2, spec.accent);
+    // Arms
+    px(ctx, 7, 18, 2, 5, spec.coatHi);
+    px(ctx, 21, 18, 2, 5, spec.coatHi);
+    px(ctx, 7, 22, 2, 2, spec.skin);
+    px(ctx, 21, 22, 2, 2, spec.skin);
 
-    // Legs / boots
-    px(ctx, 5, 13, 2, 2, spec.pants);
-    px(ctx, 9, 13, 2, 2, spec.pants);
+    // --- 5. Legs & Boots ---
+    px(ctx, 10, 25, 4, 4, spec.pants);
+    px(ctx, 16, 25, 4, 4, spec.pants);
+    px(ctx, 10, 28, 4, 2, spec.boots);
+    px(ctx, 16, 28, 4, 2, spec.boots);
 
-    // Weapon
-    if (spec.weapon === 'sword') {
-      px(ctx, 13, 3, 1, 8, spec.wpCol);
-      px(ctx, 12, 9, 3, 1, spec.accent);
-    } else if (spec.weapon === 'greatsword') {
-      px(ctx, 12, 1, 2, 10, spec.wpCol);
-      px(ctx, 11, 10, 4, 1, '#facc15');
-    } else if (spec.weapon === 'gun' || spec.weapon === 'watergun' || spec.weapon === 'launcher') {
-      px(ctx, 12, 8, 4, 2, spec.wpCol);
-      px(ctx, 14, 9, 1, 2, '#334155');
-    } else if (spec.weapon === 'shield') {
-      px(ctx, 12, 6, 3, 7, spec.wpCol);
-      px(ctx, 13, 7, 1, 5, '#0f172a');
-    } else if (spec.weapon === 'staff') {
-      px(ctx, 13, 2, 1, 12, '#78350f');
-      px(ctx, 12, 1, 3, 3, spec.wpCol);
-    } else if (spec.weapon === 'hammer') {
-      px(ctx, 13, 4, 1, 9, '#57534e');
-      px(ctx, 11, 2, 4, 3, spec.wpCol);
-    } else if (spec.weapon === 'orb') {
-      px(ctx, 13, 5, 2, 2, spec.wpCol);
-      px(ctx, 12, 6, 1, 1, '#fff');
-    } else if (spec.weapon === 'fist') {
-      px(ctx, 12, 9, 3, 3, spec.wpCol);
-      px(ctx, 1, 9, 3, 3, spec.wpCol);
+    // --- 6. Signature Weapons & Accessories ---
+    if (spec.extra === 'tenzin') {
+      // SilverAsh's snow eagle perched near shoulder
+      px(ctx, 3, 8, 5, 3, '#f1f5f9');
+      px(ctx, 2, 9, 2, 1, '#facc15');
+      px(ctx, 4, 9, 1, 1, '#0f172a');
+      px(ctx, 5, 11, 3, 1, '#94a3b8');
+    }
+
+    const wp = spec.weapon;
+    if (wp === 'swordCane' || wp === 'originiumSword' || wp === 'rapier' || wp === 'dagger') {
+      px(ctx, 24, 5, 2, 17, spec.wpCol);
+      px(ctx, 25, 5, 1, 15, '#ffffff');
+      px(ctx, 22, 19, 6, 2, spec.accent);
+      px(ctx, 24, 21, 2, 4, '#334155');
+    } else if (wp === 'broadsword') {
+      px(ctx, 24, 2, 4, 19, '#fde047');
+      px(ctx, 25, 3, 2, 17, '#fef9c3');
+      px(ctx, 22, 20, 8, 2, '#f59e0b');
+      px(ctx, 25, 22, 2, 5, '#451a03');
+    } else if (wp === 'laevatain') {
+      px(ctx, 24, 1, 4, 22, '#ea580c');
+      px(ctx, 25, 2, 2, 19, '#fef08a');
+      px(ctx, 23, 4, 1, 3, '#ef4444');
+      px(ctx, 28, 8, 2, 4, '#fb923c');
+      px(ctx, 22, 22, 7, 2, '#1c1917');
+    } else if (wp === 'chainsaw') {
+      px(ctx, 23, 5, 5, 17, '#475569');
+      px(ctx, 24, 6, 3, 15, '#ef4444');
+      px(ctx, 22, 8, 1, 2, '#facc15');
+      px(ctx, 28, 11, 1, 2, '#facc15');
+      px(ctx, 23, 22, 5, 3, '#18181b');
+    } else if (wp === 'waterCannon' || wp === 'launcher' || wp === 'flamethrower') {
+      px(ctx, 21, 16, 9, 5, spec.wpCol);
+      px(ctx, 23, 17, 6, 2, '#e0f2fe');
+      px(ctx, 28, 15, 2, 7, '#0f172a');
+      px(ctx, 22, 21, 3, 3, '#334155');
+    } else if (wp === 'smg') {
+      px(ctx, 21, 18, 8, 4, spec.wpCol);
+      px(ctx, 22, 19, 5, 1, '#f87171');
+      px(ctx, 24, 22, 2, 4, '#1e293b');
+    } else if (wp === 'hannyaShield' || wp === 'towerShield') {
+      px(ctx, 22, 10, 8, 16, spec.wpCol);
+      px(ctx, 23, 11, 6, 14, '#0f172a');
+      px(ctx, 24, 13, 4, 10, spec.accent);
+      px(ctx, 25, 15, 2, 6, '#facc15');
+    } else if (wp === 'fireStaff' || wp === 'medStaff' || wp === 'foxfireStaff' || wp === 'crimsonStaff') {
+      px(ctx, 25, 7, 2, 21, '#78350f');
+      px(ctx, 23, 3, 6, 6, spec.wpCol);
+      px(ctx, 24, 4, 4, 4, '#ffffff');
+    } else if (wp === 'warhammer') {
+      px(ctx, 25, 8, 2, 19, '#57534e');
+      px(ctx, 21, 2, 9, 7, spec.wpCol);
+      px(ctx, 22, 3, 7, 2, '#f59e0b');
+    } else if (wp === 'artsRings') {
+      px(ctx, 24, 11, 5, 5, spec.wpCol);
+      px(ctx, 25, 12, 3, 3, '#ffffff');
+      px(ctx, 2, 11, 4, 4, spec.wpCol);
+      px(ctx, 3, 12, 2, 2, '#e0f2fe');
+    } else if (wp === 'drone') {
+      px(ctx, 23, 6, 6, 4, spec.wpCol);
+      px(ctx, 25, 7, 2, 2, '#22d3ee');
+      px(ctx, 24, 10, 4, 1, '#fff');
+    } else if (wp === 'dualSwords') {
+      px(ctx, 24, 6, 2, 16, '#e2e8f0');
+      px(ctx, 4, 6, 2, 16, '#cbd5e1');
+      px(ctx, 23, 19, 4, 2, '#38bdf8');
+      px(ctx, 3, 19, 4, 2, '#38bdf8');
+    } else if (wp === 'gauntlets') {
+      px(ctx, 21, 18, 6, 6, spec.wpCol);
+      px(ctx, 22, 19, 4, 2, '#fef08a');
+      px(ctx, 3, 18, 6, 6, spec.wpCol);
+      px(ctx, 4, 19, 4, 2, '#fef08a');
     }
 
     return c;
   }
 
-  function drawMon3tr() {
-    const c = mkCanvas(16, 16);
+  function drawMon3tr32() {
+    const c = mkCanvas(32, 32);
     const ctx = c.getContext('2d');
-    px(ctx, 4, 4, 8, 8, '#0f172a');
-    px(ctx, 3, 2, 3, 4, '#10b981');
-    px(ctx, 10, 2, 3, 4, '#10b981');
-    px(ctx, 5, 6, 2, 2, '#34d399');
-    px(ctx, 9, 6, 2, 2, '#34d399');
-    px(ctx, 2, 9, 3, 4, '#10b981');
-    px(ctx, 11, 9, 3, 4, '#10b981');
-    px(ctx, 6, 11, 4, 3, '#065f46');
+    // Armored emerald-black crystalline spine beast
+    px(ctx, 9, 9, 14, 14, '#0f172a');
+    px(ctx, 6, 4, 6, 10, '#10b981');
+    px(ctx, 20, 4, 6, 10, '#10b981');
+    px(ctx, 7, 5, 3, 7, '#34d399');
+    px(ctx, 22, 5, 3, 7, '#34d399');
+    px(ctx, 11, 12, 3, 3, '#6ee7b7');
+    px(ctx, 18, 12, 3, 3, '#6ee7b7');
+    px(ctx, 3, 16, 7, 9, '#065f46');
+    px(ctx, 22, 16, 7, 9, '#065f46');
+    px(ctx, 5, 18, 4, 5, '#10b981');
+    px(ctx, 23, 18, 4, 5, '#10b981');
+    px(ctx, 11, 22, 10, 6, '#10b981');
     return c;
   }
 
+  // Keep 16x16 crisp enemies (distinct silhouettes)
   function drawEnemy(id) {
     const c = mkCanvas(16, 16);
     const ctx = c.getContext('2d');
@@ -329,7 +665,7 @@ window.ARK.PixelArt = (function () {
         px(ctx, 5, 8, 2, 1, '#fef08a');
         px(ctx, 9, 8, 2, 1, '#fef08a');
         break;
-      default: // free_phantom
+      default:
         px(ctx, 4, 2, 8, 11, '#f1f5f9');
         px(ctx, 5, 3, 6, 5, '#0f172a');
         px(ctx, 6, 5, 1, 1, '#10b981');
@@ -339,62 +675,100 @@ window.ARK.PixelArt = (function () {
     return c;
   }
 
-  function drawBoss(id) {
-    const c = mkCanvas(24, 24);
+  // High-detail 36x36 Bosses
+  function drawBoss36(id) {
+    const c = mkCanvas(36, 36);
     const ctx = c.getContext('2d');
     if (id === 'frostnova') {
-      px(ctx, 8, 0, 2, 6, '#e0f2fe');
-      px(ctx, 14, 0, 2, 6, '#e0f2fe');
-      px(ctx, 7, 5, 10, 5, '#f8fafc');
-      px(ctx, 8, 8, 8, 3, '#fae4d7');
-      px(ctx, 9, 9, 2, 1, '#0ea5e9');
-      px(ctx, 13, 9, 2, 1, '#0ea5e9');
-      px(ctx, 5, 11, 14, 10, '#0c4a6e');
-      px(ctx, 7, 11, 10, 8, '#38bdf8');
-      px(ctx, 9, 13, 6, 7, '#e0f2fe');
-      px(ctx, 20, 3, 2, 19, '#7dd3fc');
-      px(ctx, 19, 1, 4, 4, '#fff');
+      // Long white bunny ears
+      px(ctx, 12, 0, 3, 9, '#e0f2fe');
+      px(ctx, 21, 0, 3, 9, '#e0f2fe');
+      px(ctx, 13, 2, 1, 5, '#bae6fd');
+      px(ctx, 22, 2, 1, 5, '#bae6fd');
+      // Flowing frost hair
+      px(ctx, 10, 8, 16, 14, '#cbd5e1');
+      px(ctx, 11, 7, 14, 7, '#f8fafc');
+      px(ctx, 12, 11, 12, 6, '#fce8dc');
+      // Expressive ice-blue eyes
+      px(ctx, 14, 13, 2, 2, '#0284c7');
+      px(ctx, 20, 13, 2, 2, '#0284c7');
+      px(ctx, 14, 13, 1, 1, '#fff');
+      px(ctx, 20, 13, 1, 1, '#fff');
+      // Frost Queen coat
+      px(ctx, 8, 17, 20, 14, '#0c4a6e');
+      px(ctx, 10, 17, 16, 13, '#38bdf8');
+      px(ctx, 13, 19, 10, 11, '#e0f2fe');
+      px(ctx, 11, 17, 14, 3, '#f8fafc');
+      // Glowing crystal staff
+      px(ctx, 29, 5, 2, 27, '#7dd3fc');
+      px(ctx, 27, 2, 6, 5, '#e0f2fe');
+      px(ctx, 29, 3, 2, 3, '#fff');
     } else if (id === 'patriot') {
-      px(ctx, 4, 1, 4, 5, '#78350f');
-      px(ctx, 16, 1, 4, 5, '#78350f');
-      px(ctx, 6, 4, 12, 6, '#1c1917');
-      px(ctx, 9, 7, 2, 1, '#f59e0b');
-      px(ctx, 13, 7, 2, 1, '#f59e0b');
-      px(ctx, 4, 10, 16, 11, '#292524');
-      px(ctx, 6, 11, 12, 8, '#78350f');
-      px(ctx, 1, 8, 5, 13, '#f59e0b');
-      px(ctx, 2, 9, 3, 11, '#451a03');
-      px(ctx, 20, 2, 2, 20, '#94a3b8');
-      px(ctx, 19, 1, 4, 4, '#fbbf24');
+      // Towering Wendigo antlers
+      px(ctx, 6, 1, 5, 9, '#78350f');
+      px(ctx, 25, 1, 5, 9, '#78350f');
+      px(ctx, 4, 3, 3, 3, '#a16207');
+      px(ctx, 29, 3, 3, 3, '#a16207');
+      // Skull visor & glowing eyes
+      px(ctx, 11, 6, 14, 9, '#1c1917');
+      px(ctx, 13, 8, 10, 5, '#44403c');
+      px(ctx, 14, 10, 3, 2, '#f59e0b');
+      px(ctx, 19, 10, 3, 2, '#f59e0b');
+      // Massive armor torso
+      px(ctx, 7, 15, 22, 16, '#292524');
+      px(ctx, 9, 16, 18, 12, '#78350f');
+      px(ctx, 13, 18, 10, 10, '#44403c');
+      // Giant gold-trimmed shield
+      px(ctx, 1, 12, 8, 20, '#f59e0b');
+      px(ctx, 2, 13, 6, 18, '#451a03');
+      px(ctx, 4, 15, 2, 14, '#f59e0b');
+      // Halberd
+      px(ctx, 30, 3, 2, 30, '#94a3b8');
+      px(ctx, 28, 2, 7, 6, '#fbbf24');
     } else if (id === 'isharmla') {
-      px(ctx, 5, 2, 14, 9, '#581c87');
-      px(ctx, 7, 4, 10, 6, '#a855f7');
-      px(ctx, 9, 6, 2, 2, '#22d3ee');
-      px(ctx, 13, 6, 2, 2, '#22d3ee');
-      px(ctx, 3, 10, 18, 6, '#3b0764');
-      px(ctx, 4, 16, 3, 6, '#a855f7');
-      px(ctx, 9, 16, 2, 7, '#22d3ee');
-      px(ctx, 13, 16, 2, 7, '#22d3ee');
-      px(ctx, 17, 16, 3, 6, '#a855f7');
+      // Cosmic purple-cyan Seaborn leviathan
+      px(ctx, 8, 3, 20, 14, '#3b0764');
+      px(ctx, 10, 5, 16, 10, '#7e22ce');
+      px(ctx, 12, 7, 12, 6, '#a855f7');
+      px(ctx, 13, 9, 3, 3, '#22d3ee');
+      px(ctx, 20, 9, 3, 3, '#22d3ee');
+      px(ctx, 14, 10, 1, 1, '#fff');
+      px(ctx, 21, 10, 1, 1, '#fff');
+      px(ctx, 4, 15, 28, 8, '#581c87');
+      // Flowing tentacles
+      px(ctx, 5, 23, 4, 10, '#a855f7');
+      px(ctx, 12, 23, 3, 11, '#22d3ee');
+      px(ctx, 17, 23, 3, 12, '#a855f7');
+      px(ctx, 22, 23, 3, 11, '#22d3ee');
+      px(ctx, 27, 23, 4, 10, '#a855f7');
     } else if (id === 'andoain') {
-      px(ctx, 6, 0, 12, 2, '#fef08a');
-      px(ctx, 7, 3, 10, 7, '#f8fafc');
-      px(ctx, 9, 6, 6, 3, '#fae4d7');
-      px(ctx, 10, 7, 1, 1, '#f59e0b');
-      px(ctx, 13, 7, 1, 1, '#f59e0b');
-      px(ctx, 5, 10, 14, 11, '#fffbeb');
-      px(ctx, 8, 10, 8, 10, '#f59e0b');
-      px(ctx, 1, 12, 5, 3, '#78350f');
-      px(ctx, 18, 12, 5, 3, '#78350f');
+      // Radiant golden halo
+      px(ctx, 9, 1, 18, 2, '#fef08a');
+      px(ctx, 7, 3, 22, 1, '#f59e0b');
+      // White hooded Sankta robes
+      px(ctx, 11, 5, 14, 11, '#f8fafc');
+      px(ctx, 13, 9, 10, 6, '#fbe6da');
+      px(ctx, 14, 11, 2, 2, '#f59e0b');
+      px(ctx, 20, 11, 2, 2, '#f59e0b');
+      px(ctx, 8, 16, 20, 16, '#fffbeb');
+      px(ctx, 12, 16, 12, 15, '#f59e0b');
+      px(ctx, 15, 18, 6, 12, '#f8fafc');
+      // Twin golden guns
+      px(ctx, 1, 18, 8, 4, '#78350f');
+      px(ctx, 27, 18, 8, 4, '#78350f');
+      px(ctx, 1, 19, 6, 1, '#fef08a');
+      px(ctx, 29, 19, 6, 1, '#fef08a');
     } else { // free
-      px(ctx, 5, 1, 3, 5, '#ef4444');
-      px(ctx, 16, 1, 3, 5, '#10b981');
-      px(ctx, 6, 4, 12, 16, '#0f172a');
-      px(ctx, 7, 5, 5, 14, '#10b981');
-      px(ctx, 12, 5, 5, 14, '#ef4444');
-      px(ctx, 9, 8, 2, 2, '#fff');
-      px(ctx, 13, 8, 2, 2, '#fff');
-      px(ctx, 4, 18, 16, 3, '#f8fafc');
+      // Yin-yang horned ink spirit
+      px(ctx, 7, 2, 5, 8, '#ef4444');
+      px(ctx, 24, 2, 5, 8, '#10b981');
+      px(ctx, 9, 7, 18, 22, '#0f172a');
+      px(ctx, 10, 8, 8, 20, '#10b981');
+      px(ctx, 18, 8, 8, 20, '#ef4444');
+      px(ctx, 13, 13, 3, 3, '#fff');
+      px(ctx, 20, 13, 3, 3, '#fff');
+      px(ctx, 6, 27, 24, 5, '#f8fafc');
+      px(ctx, 12, 28, 12, 3, '#0f172a');
     }
     return c;
   }
@@ -436,7 +810,7 @@ window.ARK.PixelArt = (function () {
       px(ctx, 5, 6, 6, 6, '#ef4444');
       px(ctx, 7, 2, 2, 3, '#facc15');
       px(ctx, 6, 1, 2, 2, '#fef08a');
-    } else { // poi_drop
+    } else {
       px(ctx, 3, 2, 10, 4, '#38bdf8');
       px(ctx, 5, 6, 6, 7, '#f8fafc');
       px(ctx, 6, 7, 4, 4, '#0284c7');
@@ -457,17 +831,13 @@ window.ARK.PixelArt = (function () {
           const r = hash2(x, y, 1);
           if (r < 0.22) px(ctx, x, y, step, step, '#252f3d');
           else if (r > 0.86) px(ctx, x, y, step, step, '#334155');
-          // Snow patches
           if (r > 0.68 && r < 0.78) px(ctx, x + 1, y + 1, 6, 5, 'rgba(224,242,254,0.22)');
           if (r < 0.06) px(ctx, x, y, 4, 4, 'rgba(250,204,21,0.18)');
         }
       }
-      // Subtle road seam lines
       px(ctx, 0, 62, 128, 2, 'rgba(15,23,42,0.55)');
       px(ctx, 62, 0, 2, 128, 'rgba(15,23,42,0.55)');
-      for (let i = 0; i < 128; i += 32) {
-        px(ctx, i + 4, 62, 12, 2, 'rgba(250,204,21,0.24)');
-      }
+      for (let i = 0; i < 128; i += 32) px(ctx, i + 4, 62, 12, 2, 'rgba(250,204,21,0.24)');
     } else if (mapId === 'iberia') {
       px(ctx, 0, 0, 128, 128, '#11182c');
       for (let y = 0; y < 128; y += step) {
@@ -480,7 +850,6 @@ window.ARK.PixelArt = (function () {
         }
       }
     } else if (mapId === 'laterano') {
-      // Warm marble checkerboard mosaic
       for (let y = 0; y < 128; y += 32) {
         for (let x = 0; x < 128; x += 32) {
           const alt = ((x / 32) + (y / 32)) % 2 === 0;
@@ -490,7 +859,7 @@ window.ARK.PixelArt = (function () {
           if (alt) px(ctx, x + 13, y + 13, 6, 6, 'rgba(250,204,21,0.14)');
         }
       }
-    } else { // yan
+    } else {
       px(ctx, 0, 0, 128, 128, '#172622');
       for (let y = 0; y < 128; y += step) {
         for (let x = 0; x < 128; x += step) {
@@ -500,7 +869,6 @@ window.ARK.PixelArt = (function () {
           if (r > 0.72 && r < 0.77) px(ctx, x, y + 3, 8, 2, 'rgba(52,211,153,0.16)');
         }
       }
-      // Faint vermilion seal stamp
       px(ctx, 56, 56, 12, 12, 'rgba(239,68,68,0.12)');
       px(ctx, 58, 58, 8, 8, '#172622');
       px(ctx, 60, 60, 4, 4, 'rgba(239,68,68,0.14)');
@@ -540,24 +908,20 @@ window.ARK.PixelArt = (function () {
 
     ctx.save();
     if (mapId === 'chernobog') {
-      // Snow-covered pine or concrete rubble
       px(ctx, x - 4, y + 6, 8, 8, '#451a03');
       px(ctx, x - 14, y - 4, 28, 12, '#0f2d22');
       px(ctx, x - 10, y - 14, 20, 12, '#164e3d');
       px(ctx, x - 8, y - 14, 16, 4, '#e0f2fe');
       px(ctx, x - 12, y - 4, 10, 3, '#e0f2fe');
     } else if (mapId === 'iberia') {
-      // Bioluminescent coral pillar
       px(ctx, x - 10, y - 6, 20, 18, '#3b0764');
       px(ctx, x - 6, y - 12, 12, 10, '#7e22ce');
       px(ctx, x - 3, y - 10, 6, 4, '#22d3ee');
     } else if (mapId === 'laterano') {
-      // Golden brazier / marble pillar base
       px(ctx, x - 12, y - 12, 24, 24, '#44403c');
       px(ctx, x - 9, y - 9, 18, 18, '#57534e');
       px(ctx, x - 4, y - 4, 8, 8, '#facc15');
     } else {
-      // Ink-wash bamboo cluster
       px(ctx, x - 6, y - 14, 4, 24, '#059669');
       px(ctx, x + 2, y - 18, 4, 28, '#10b981');
       px(ctx, x - 12, y - 10, 8, 4, '#34d399');
@@ -571,29 +935,20 @@ window.ARK.PixelArt = (function () {
     initialized = true;
 
     const D = window.ARK.DATA;
-
-    // Generate Operators
     Object.keys(OP_SPECS).forEach((id) => {
-      registerSprite(`op_${id}`, drawOperator(OP_SPECS[id]));
+      registerSprite(`op_${id}`, drawOperator32(OP_SPECS[id]));
     });
-    registerSprite('enemy_mon3tr', drawMon3tr(), '#052e16');
+    registerSprite('enemy_mon3tr', drawMon3tr32(), '#052e16');
 
-    // Generate Enemies
     Object.keys(D.ENEMIES).forEach((id) => {
       registerSprite(`enemy_${id}`, drawEnemy(id));
     });
-
-    // Generate Bosses
     Object.keys(D.BOSSES).forEach((id) => {
-      registerSprite(`boss_${id}`, drawBoss(id));
+      registerSprite(`boss_${id}`, drawBoss36(id));
     });
-
-    // Generate Props & Pickups
     ['prop_crate', 'pickup_chest', 'pickup_xp', 'pickup_ingot', 'pickup_med', 'pickup_magnet', 'pickup_nuke', 'poi_drop'].forEach((k) => {
       registerSprite(k, drawPropSprite(k));
     });
-
-    // Generate Map Tiles & Walls
     Object.keys(D.MAPS).forEach((id) => {
       mapTiles[id] = buildMapTile(id);
       wallTiles[id] = buildWallTile(id);
@@ -617,7 +972,7 @@ window.ARK.PixelArt = (function () {
     const rk = resolveKey(key);
     if (!sprites[rk]) return null;
     if (!dataUrls[rk]) {
-      const scaled = scaleUp(sprites[rk], rk.startsWith('boss_') ? 4 : 6);
+      const scaled = scaleUp(sprites[rk], 4);
       dataUrls[rk] = scaled.toDataURL('image/png');
     }
     return dataUrls[rk];

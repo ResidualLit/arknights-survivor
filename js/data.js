@@ -1101,6 +1101,17 @@ window.ARK.DATA = {
     }
   },
 
+  MEDALS: [
+    { id: 'first_clear', name: '初露锋芒', desc: '首次通关任意作战区域', reward: 150, color: '#e8eaed', icon: 'Ⅰ' },
+    { id: 'slayer_500', name: '千军横扫', desc: '单局击破数达到 500 名敌人', reward: 160, color: '#9ab3c2', icon: '斩' },
+    { id: 'evo_master', name: '模组觉醒', desc: '单局内首次开启模组觉醒进化宝箱', reward: 180, color: '#c89b3c', icon: '★' },
+    { id: 'rob_win', name: '行商噩梦', desc: '抢劫坎诺特并最终通关该局', reward: 240, color: '#f87171', icon: '劫' },
+    { id: 'challenge_clear', name: '突袭精锐', desc: '在突袭模式 [CHALLENGE] 下通关', reward: 260, color: '#fb923c', icon: '突' },
+    { id: 'all_maps', name: '泰拉踏破', desc: '通关全部 4 张作战区域', reward: 320, color: '#facc15', icon: '冠' },
+    { id: 'patriot_slayer', name: '不朽之盾', desc: '击败隐藏强敌「爱国者」', reward: 300, color: '#f59e0b', icon: '盾' },
+    { id: 'endless_12m', name: '无尽行者', desc: '在无尽模式中存活满 12 分钟', reward: 280, color: '#c084fc', icon: '∞' }
+  ],
+
   ENCOUNTERS: [
     {
       id: 'snow_echo',

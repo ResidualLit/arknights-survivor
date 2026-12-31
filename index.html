@@ -3,6 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#121416" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="泰拉突围" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="assets/operators/amiya_avatar.png" />
   <title>泰拉突围：集成协议 | 明日方舟同人原型</title>
   <link rel="stylesheet" href="css/style.css" />
 </head>
@@ -354,6 +361,13 @@
           </div>
           <button id="btn-fullscreen-hud" class="btn btn-outline btn-sm setting-action" type="button">⛶ 切换全屏</button>
         </div>
+        <div class="setting-row">
+          <div class="setting-meta">
+            <div class="setting-label">自动释放大招</div>
+            <div class="setting-sub">SP 蓄满后自动开启主控干员技能</div>
+          </div>
+          <button id="btn-auto-skill" class="btn btn-outline btn-sm setting-action" type="button">已关闭</button>
+        </div>
         <div class="setting-row setting-touch-only">
           <div class="setting-meta">
             <div class="setting-label">触屏操控模式</div>
@@ -480,6 +494,7 @@
       <h2 id="res-ending">常规结局</h2>
       <p id="res-desc" class="enc-text"></p>
       <div id="res-orundum" class="res-orundum mono">+0 合成玉</div>
+      <div id="res-medals" class="res-medals hidden"></div>
       <div id="res-stats" class="result-stats"></div>
       <div id="res-dps-chart" class="res-dps-chart"></div>
       <div id="res-loadout" class="result-loadout"></div>

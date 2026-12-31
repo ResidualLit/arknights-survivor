@@ -19,6 +19,7 @@ window.ARK.Engine = (function () {
 
   // Input
   const keys = {};
+  let autoSkill = false;
   let mouseFollow = false;
   let mouseScreenX = 0;
   let mouseScreenY = 0;
@@ -486,6 +487,7 @@ window.ARK.Engine = (function () {
       metaPickupMult: 1 + (meta.pickup || 0) * 0.22,
       freeRerolls: meta.reroll || 0,
       revivesLeft: meta.revive || 0,
+      hadEvolution: false,
 
       mapId,
       map,
@@ -1371,6 +1373,7 @@ window.ARK.Engine = (function () {
         relics: state.relics.slice(),
         supports: Object.keys(state.supports).map((id) => ({ id, level: state.supports[id].level })),
         dmgStats: buildDmgStats(),
+        hadEvolution: !!state.hadEvolution,
         robbedKannott: state.robbedKannott,
         challengeMode: state.challengeMode,
         endless: state.endless,
@@ -1723,6 +1726,9 @@ window.ARK.Engine = (function () {
     // SP regen
     if (p.skillTimer <= 0 && p.sp < p.spMax) {
       p.sp = Math.min(p.spMax, p.sp + getSpRegenRate() * dt);
+    }
+    if (autoSkill && p.skillTimer <= 0 && p.sp >= p.spMax) {
+      tryCastSkill();
     }
 
     withDmgSource('lead', () => updateLeadCombat(dt));
@@ -3330,6 +3336,7 @@ window.ARK.Engine = (function () {
 
     if (readyEvo) {
       isEvolution = true;
+      state.hadEvolution = true;
       tierLabel = '★ 模组觉醒进化宝箱 ★';
       state.supports[readyEvo.supportId].evolved = true;
       const supName = D.SUPPORTS[readyEvo.supportId].name;
@@ -4681,6 +4688,14 @@ window.ARK.Engine = (function () {
     }
   }
 
+  function setAutoSkill(v) {
+    autoSkill = !!v;
+  }
+
+  function getAutoSkill() {
+    return autoSkill;
+  }
+
   return {
     init,
     startRun,
@@ -4690,6 +4705,8 @@ window.ARK.Engine = (function () {
     toggleMouseFollow,
     setTouchCtrlMode,
     getTouchCtrlMode,
+    setAutoSkill,
+    getAutoSkill,
     tryDash,
     tryCastSkill,
     applyLevelChoice,

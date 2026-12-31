@@ -1,0 +1,18 @@
+{
+  "name": "泰拉突围：集成协议",
+  "short_name": "泰拉突围",
+  "description": "非商业《明日方舟》同人弹幕幸存者 · 纯为爱发电",
+  "start_url": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#121416",
+  "theme_color": "#121416",
+  "icons": [
+    {
+      "src": "assets/operators/amiya_avatar.png",
+      "sizes": "80x80",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

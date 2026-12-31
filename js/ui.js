@@ -72,6 +72,7 @@ window.ARK = window.ARK || {};
       clearedMaps: [],
       endings: [],
       relics: [],
+      medals: [],
       bestKills: 0
     };
     try {
@@ -84,6 +85,7 @@ window.ARK = window.ARK || {};
         clearedMaps: Array.isArray(parsed.clearedMaps) ? parsed.clearedMaps : [],
         endings: Array.isArray(parsed.endings) ? parsed.endings : [],
         relics: Array.isArray(parsed.relics) ? parsed.relics : [],
+        medals: Array.isArray(parsed.medals) ? parsed.medals : [],
         bestKills: Number(parsed.bestKills) || 0
       };
     } catch (e) {
@@ -663,6 +665,23 @@ window.ARK = window.ARK || {};
       if (res.mapId && meta.clearedMaps.indexOf(res.mapId) === -1) meta.clearedMaps.push(res.mapId);
       if (res.defeatedBossId && meta.endings.indexOf(res.defeatedBossId) === -1) meta.endings.push(res.defeatedBossId);
     }
+    const newlyUnlocked = [];
+    const checkMedal = (id, cond) => {
+      if (!cond || meta.medals.indexOf(id) !== -1) return;
+      const m = (D.MEDALS || []).find((x) => x.id === id);
+      if (!m) return;
+      meta.medals.push(id);
+      meta.orundum += m.reward;
+      newlyUnlocked.push(m);
+    };
+    checkMedal('first_clear', !!res.victory);
+    checkMedal('slayer_500', res.kills >= 500);
+    checkMedal('evo_master', !!res.hadEvolution);
+    checkMedal('rob_win', !!res.victory && !!res.robbedKannott);
+    checkMedal('challenge_clear', !!res.victory && !!res.challengeMode);
+    checkMedal('all_maps', meta.clearedMaps.length >= Object.keys(D.MAPS).length);
+    checkMedal('patriot_slayer', res.defeatedBossId === 'patriot' || meta.endings.indexOf('patriot') !== -1);
+    checkMedal('endless_12m', !!res.endless && res.time >= 720);
     saveMeta();
 
     const banner = el('res-banner');
@@ -670,7 +689,17 @@ window.ARK = window.ARK || {};
     banner.className = `result-banner ${res.victory ? '' : 'fail'}`;
     el('res-ending').textContent = res.endingTitle;
     el('res-desc').textContent = res.endingDesc;
-    el('res-orundum').textContent = `+${res.orundumEarned} 合成玉`;
+    const medalBonus = newlyUnlocked.reduce((s, m) => s + m.reward, 0);
+    el('res-orundum').textContent = medalBonus > 0 ? `+${res.orundumEarned} 合成玉（蚀刻章奖励 +${medalBonus}）` : `+${res.orundumEarned} 合成玉`;
+    const resMedalsEl = el('res-medals');
+    if (resMedalsEl) {
+      if (newlyUnlocked.length > 0) {
+        resMedalsEl.classList.remove('hidden');
+        resMedalsEl.innerHTML = `<div class="res-medals-title mono">MEDALS UNLOCKED // 新解锁蚀刻章</div><div class="res-medal-chips">${newlyUnlocked.map((m) => `<span class="res-medal-chip" style="border-color:${m.color}">${m.icon} ${m.name} (+${m.reward}玉)</span>`).join('')}</div>`;
+      } else {
+        resMedalsEl.classList.add('hidden');
+      }
+    }
     el('res-stats').innerHTML = `
       <div class="res-stat"><div class="val">${fmtTime(res.time)}</div><div class="lbl">存活时间</div></div>
       <div class="res-stat"><div class="val">${res.kills}</div><div class="lbl">击破数</div></div>
@@ -758,14 +787,58 @@ window.ARK = window.ARK || {};
       return `<span class="hud-chip" style="border-color:${got ? b.color : '#334155'};opacity:${got ? 1 : 0.45}">${got ? '✓ ' : ''}${b.name}</span>`;
     }).join('');
 
+    const medalHtml = (D.MEDALS || []).map((m) => {
+      const got = meta.medals.indexOf(m.id) !== -1;
+      return `
+        <div class="medal-card ${got ? 'unlocked' : ''}">
+          <span class="medal-icon" style="color:${got ? m.color : '#7d858e'};border-color:${got ? m.color : 'rgba(232,234,237,0.16)'}">${m.icon}</span>
+          <div class="medal-info">
+            <div class="medal-name">${m.name}</div>
+            <div class="medal-desc">${m.desc}</div>
+            <div class="medal-reward mono">${got ? '✓ 已获取' : `+${m.reward} 合成玉`}</div>
+          </div>
+        </div>`;
+    }).join('');
+
+    const relicCodexHtml = Object.values(D.RELICS).map((r) => {
+      const got = meta.relics.indexOf(r.id) !== -1;
+      const src = got ? Assets.getSrc(`relic_${r.id}`) : null;
+      return `<div class="codex-relic-item ${got ? '' : 'locked'}" title="${got ? `${r.name}：${r.desc}` : '尚未在作战中发现'}">${got && src ? `<img src="${src}" alt="">` : '<i class="codex-q">?</i>'}<span>${got ? r.name : '未发现'}</span></div>`;
+    }).join('');
+
+    const evoCodexHtml = Object.values(D.EVOLUTIONS || {}).map((ev) => {
+      const sup = D.SUPPORTS[ev.supportId];
+      const rel = D.RELICS[ev.relicId];
+      const sSrc = sup ? Assets.getSrc(`op_${ev.supportId}_avatar`) : null;
+      const rSrc = rel ? Assets.getSrc(`relic_${ev.relicId}`) : null;
+      return `
+        <div class="codex-evo-item" style="border-left:3px solid ${ev.color}">
+          <div class="codex-evo-icons">
+            ${sSrc ? `<img src="${sSrc}" alt="">` : ''}
+            <span class="codex-evo-plus">+</span>
+            ${rSrc ? `<img src="${rSrc}" alt="">` : ''}
+          </div>
+          <div class="codex-evo-text">
+            <b>${sup ? sup.name : ev.supportId} · ${ev.name}</b>
+            <span>精二 +【${rel ? rel.name : ev.relicId}】+ 精英宝箱</span>
+          </div>
+        </div>`;
+    }).join('');
+
     el('meta-archive-body').innerHTML = `
       <div class="archive-stats">
         <div class="res-stat"><div class="val">${meta.clearedMaps.length} / ${Object.keys(D.MAPS).length}</div><div class="lbl">已通关地图</div></div>
         <div class="res-stat"><div class="val">${meta.endings.length} / ${totalBosses}</div><div class="lbl">解锁结局</div></div>
         <div class="res-stat"><div class="val">${meta.relics.length} / ${totalRelics}</div><div class="lbl">发现藏品</div></div>
-        <div class="res-stat"><div class="val">${meta.bestKills}</div><div class="lbl">最高击破</div></div>
+        <div class="res-stat"><div class="val">${meta.medals.length} / ${(D.MEDALS || []).length}</div><div class="lbl">蚀刻章</div></div>
       </div>
       <div class="archive-endings">${endingChips}</div>
+      <div class="codex-section-title mono">PRTS MEDALS // 蚀刻章陈列</div>
+      <div class="medal-grid">${medalHtml}</div>
+      <div class="codex-section-title mono">RELIC CODEX // 战略藏品图鉴（${meta.relics.length} / ${totalRelics}）</div>
+      <div class="codex-relic-grid">${relicCodexHtml}</div>
+      <div class="codex-section-title mono">MODULE EVOLUTION // 模组觉醒配方（${Object.keys(D.EVOLUTIONS || {}).length} 套）</div>
+      <div class="codex-evo-grid">${evoCodexHtml}</div>
     `;
   }
 
@@ -994,6 +1067,21 @@ window.ARK = window.ARK || {};
     applyTouchCtrlMode(next, true);
   };
   el('btn-mouse-toggle').onclick = () => Engine.toggleMouseFollow();
+  let autoSkillOn = false;
+  try { autoSkillOn = localStorage.getItem('ark_auto_skill_v1') === '1'; } catch (e) {}
+  if (Engine.setAutoSkill) Engine.setAutoSkill(autoSkillOn);
+  const autoSkillBtn = el('btn-auto-skill');
+  if (autoSkillBtn) {
+    autoSkillBtn.textContent = autoSkillOn ? '已开启' : '已关闭';
+    autoSkillBtn.onclick = () => {
+      autoSkillOn = !autoSkillOn;
+      try { localStorage.setItem('ark_auto_skill_v1', autoSkillOn ? '1' : '0'); } catch (e) {}
+      if (Engine.setAutoSkill) Engine.setAutoSkill(autoSkillOn);
+      autoSkillBtn.textContent = autoSkillOn ? '已开启' : '已关闭';
+      Audio.click();
+      showToast(autoSkillOn ? '已开启 SP 满自动释放大招' : '已关闭自动释放大招', '#c89b3c');
+    };
+  }
   el('btn-mute').onclick = () => {
     const m = Audio.toggleMute();
     el('btn-mute').textContent = m ? '🔇 已静音' : '🔊 已开启';

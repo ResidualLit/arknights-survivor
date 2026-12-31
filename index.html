@@ -47,34 +47,44 @@
     <div class="prep-grid-bg"></div>
     <div class="prep-diagonal-line"></div>
 
-    <!-- Step 0: Title Splash (Arknights PRTS Terminal) -->
+    <!-- Step 0: Title Splash (Arknights Post-Apocalyptic Industrial Gray) -->
     <div id="step-title" class="step-view title-screen">
-      <div class="title-watermark" aria-hidden="true">TERRA BREAKOUT // 01</div>
+      <div class="title-ash-beam" aria-hidden="true"></div>
+      <div class="title-watermark mono" aria-hidden="true">RHODES ISLAND // 01</div>
       <div class="title-scanline" aria-hidden="true"></div>
+      <div class="ak-corner-meta mono" aria-hidden="true">CATASTROPHE ZONE // SECTOR-04</div>
 
       <header class="title-topbar">
         <div class="prts-brand">
-          <span class="prts-brand-mark">◈</span>
-          <span class="prts-kicker">RHODES ISLAND // PRTS TERMINAL</span>
+          <span class="prts-brand-mark">■</span>
+          <span class="prts-kicker mono">PRTS // TERMINAL</span>
+          <span class="prts-sub-tag mono">AUTH: DR.</span>
         </div>
         <div class="prep-header-actions">
           <div class="orundum-pill">合成玉 <span id="header-orundum" class="mono">0</span></div>
           <button id="btn-open-meta" class="btn btn-outline btn-sm">后勤 &amp; 档案</button>
           <button id="btn-open-assets" class="btn btn-outline btn-sm">素材工坊</button>
-          <button id="btn-fullscreen-title" class="btn btn-outline btn-sm">⛶</button>
+          <button id="btn-fullscreen-title" class="btn btn-outline btn-sm" title="全屏横屏">⛶</button>
         </div>
       </header>
 
       <main class="title-hero-ak">
         <div class="ak-hero-left">
-          <div class="ak-caution-bar" aria-hidden="true"></div>
-          <div class="ak-hero-kicker">INTEGRATED STRATEGIES // FAN PROTOCOL</div>
-          <h1 class="ak-hero-title">泰拉突围<br /><span>集成协议</span></h1>
+          <div class="ak-index-row">
+            <span class="ak-index-tag mono">01</span>
+            <span class="ak-hero-kicker mono">CATASTROPHE PROTOCOL // INTEGRATED STRATEGIES</span>
+            <div class="ak-caution-bar" aria-hidden="true"></div>
+          </div>
+          <h1 class="ak-hero-title">
+            <span class="ak-title-main">泰拉突围</span>
+            <span class="ak-title-block">集成协议</span>
+          </h1>
+          <div class="ak-title-en mono">TERRA BREAKOUT // FAN PROTOCOL</div>
           <p class="ak-hero-sub">非商业《明日方舟》同人弹幕幸存者 · 纯为爱发电</p>
           <div class="ak-hero-actions">
             <button id="btn-enter-prep" class="btn btn-ak-start">
-              <span class="start-arrow">▸</span>
-              <span>START // 开始唤醒</span>
+              <span class="start-arrow-box"><span class="start-arrow">▸</span></span>
+              <span class="start-label">START // 开始唤醒</span>
             </button>
           </div>
           <div class="ak-spec-line mono">
@@ -82,22 +92,36 @@
           </div>
         </div>
         <div class="ak-hero-right" aria-hidden="true">
-          <svg viewBox="0 0 220 220" class="ak-emblem-svg">
-            <polygon points="110,12 208,110 110,208 12,110" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="1.5" />
-            <polygon points="110,32 188,110 110,188 32,110" fill="rgba(0,216,255,0.04)" stroke="rgba(0,216,255,0.45)" stroke-width="2" />
-            <polygon points="110,58 162,110 110,162 58,110" fill="rgba(250,204,21,0.08)" stroke="#facc15" stroke-width="2" />
-            <polygon points="110,84 136,110 110,136 84,110" fill="#00d8ff" fill-opacity="0.22" stroke="#e0f2fe" stroke-width="1.5" />
-            <line x1="110" y1="0" x2="110" y2="220" stroke="rgba(255,255,255,0.1)" stroke-width="1" stroke-dasharray="4 6" />
-            <line x1="0" y1="110" x2="220" y2="110" stroke="rgba(255,255,255,0.1)" stroke-width="1" stroke-dasharray="4 6" />
-            <rect x="96" y="108" width="28" height="4" fill="#facc15" />
-            <rect x="108" y="96" width="4" height="28" fill="#facc15" />
+          <svg viewBox="0 0 260 260" class="ak-emblem-svg">
+            <!-- Outer dashed compass circle -->
+            <circle cx="130" cy="130" r="114" fill="none" stroke="rgba(232,234,237,0.16)" stroke-width="1" stroke-dasharray="3 6" />
+            <circle cx="130" cy="130" r="98" fill="none" stroke="rgba(232,234,237,0.08)" stroke-width="1" />
+            <!-- Registration crosshair axes -->
+            <line x1="130" y1="0" x2="130" y2="260" stroke="rgba(232,234,237,0.12)" stroke-width="1" />
+            <line x1="0" y1="130" x2="260" y2="130" stroke="rgba(232,234,237,0.12)" stroke-width="1" />
+            <!-- Subtle architectural monolith silhouettes -->
+            <rect x="64" y="142" width="12" height="58" fill="rgba(232,234,237,0.06)" />
+            <rect x="80" y="116" width="16" height="84" fill="rgba(232,234,237,0.09)" />
+            <rect x="164" y="128" width="14" height="72" fill="rgba(232,234,237,0.08)" />
+            <rect x="182" y="152" width="10" height="48" fill="rgba(232,234,237,0.05)" />
+            <!-- Layered monochrome diamond wireframes -->
+            <polygon points="130,22 238,130 130,238 22,130" fill="none" stroke="rgba(232,234,237,0.2)" stroke-width="1.2" />
+            <polygon points="130,48 212,130 130,212 48,130" fill="rgba(20,22,24,0.45)" stroke="rgba(232,234,237,0.48)" stroke-width="1.5" />
+            <polygon points="130,76 184,130 130,184 76,130" fill="none" stroke="rgba(141,148,156,0.65)" stroke-width="1.2" />
+            <polygon points="130,104 156,130 130,156 104,130" fill="rgba(232,234,237,0.08)" stroke="#e8eaed" stroke-width="1.6" />
+            <!-- Corner ticks -->
+            <path d="M22,22 L38,22 M22,22 L22,38 M238,22 L222,22 M238,22 L238,38 M22,238 L38,238 M22,238 L22,222 M238,238 L222,238 M238,238 L238,222" fill="none" stroke="rgba(232,234,237,0.3)" stroke-width="1.2" />
+            <!-- Single muted ochre reticle -->
+            <rect x="116" y="129" width="28" height="2" fill="#c89b3c" />
+            <rect x="129" y="116" width="2" height="28" fill="#c89b3c" />
+            <circle cx="130" cy="130" r="4" fill="#1a1c1f" stroke="#c89b3c" stroke-width="1.5" />
           </svg>
         </div>
       </main>
 
       <footer class="title-footer ak-footer">
         <span>COPYRIGHT © HYPERGRYPH (角色与世界观版权归属鹰角网络)</span>
-        <span class="mono">PRTS v0.4 · MOBILE LANDSCAPE READY</span>
+        <span class="ak-status-line mono"><i class="ak-status-dot"></i>PRTS TERMINAL v0.4 // SIGNAL STABLE</span>
       </footer>
     </div>
 

@@ -1529,3 +1529,20 @@ kbd {
   .boss-warn-title { font-size: 22px; }
   .modal-card { padding: 14px 16px; clip-path: none; border-radius: 6px; }
 }
+
+/* Crisp Pixel Art Rendering */
+.showcase-portrait img,
+.roster-thumb img,
+.lead-avatar img,
+.sup-slot-icon img,
+.asset-thumb img,
+.selected-lead-pill img,
+.cutin-img,
+.avatar-box img {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+.showcase-portrait img {
+  object-fit: contain;
+  padding: 12px;
+}

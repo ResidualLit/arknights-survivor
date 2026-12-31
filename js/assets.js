@@ -118,16 +118,57 @@ window.ARK.Assets = (function () {
 
   function getSrc(key) {
     const img = getImage(key);
-    return img ? img.src : null;
+    if (img) return img.src;
+    if (window.ARK.PixelArt) {
+      return window.ARK.PixelArt.getDataUrl(key);
+    }
+    return null;
   }
 
   function drawEntitySprite(ctx, key, x, y, radius, opts) {
     const img = getImage(key);
+    const pxSprite = (!img && window.ARK.PixelArt) ? window.ARK.PixelArt.getSprite(key) : null;
     const borderColor = (opts && opts.borderColor) || '#00d8ff';
     const fillColor = (opts && opts.fillColor) || '#1e293b';
     const iconText = (opts && opts.icon) || '?';
     const isBoss = !!(opts && opts.isBoss);
     const flash = (opts && opts.flash) || 0;
+    const bob = (opts && opts.bob) || 0;
+
+    if (pxSprite) {
+      ctx.save();
+      ctx.translate(x, y);
+
+      // Soft ground shadow
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
+      ctx.beginPath();
+      ctx.ellipse(0, radius * 0.78, radius * 0.78, radius * 0.32, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Subtle tactical ring under feet
+      ctx.beginPath();
+      ctx.ellipse(0, radius * 0.78, radius * (isBoss ? 1.0 : 0.92), radius * (isBoss ? 0.42 : 0.36), 0, 0, Math.PI * 2);
+      ctx.strokeStyle = flash > 0 ? '#ffffff' : borderColor;
+      ctx.lineWidth = isBoss ? 2.6 : 1.6;
+      ctx.globalAlpha = isBoss ? 0.9 : 0.65;
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+
+      // Crisp pixel art sprite
+      ctx.imageSmoothingEnabled = false;
+      const drawSize = radius * (isBoss ? 2.35 : 2.25);
+      ctx.drawImage(pxSprite, -drawSize / 2, -drawSize / 2 + bob - radius * 0.14, drawSize, drawSize);
+
+      if (flash > 0) {
+        ctx.fillStyle = `rgba(255,255,255,${Math.min(0.45, flash * 0.6)})`;
+        ctx.beginPath();
+        ctx.arc(0, bob - radius * 0.14, radius * 0.9, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.restore();
+      return;
+    }
 
     ctx.save();
     ctx.translate(x, y);

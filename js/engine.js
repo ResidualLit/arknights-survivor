@@ -2812,19 +2812,27 @@ window.ARK.Engine = (function () {
     ctx.save();
     ctx.translate(ox, oy);
 
+    ctx.imageSmoothingEnabled = false;
     const mapImg = window.ARK.Assets.getImage(`map_${state.mapId}`);
+    const pxTile = (!mapImg && window.ARK.PixelArt) ? window.ARK.PixelArt.getMapTile(state.mapId) : null;
     if (mapImg) {
       ctx.save();
-      ctx.globalAlpha = 0.22;
+      ctx.globalAlpha = 0.28;
       const pattern = ctx.createPattern(mapImg, 'repeat');
       if (pattern) {
         ctx.fillStyle = pattern;
         ctx.fillRect(state.cam.x - w / 2 - 40, state.cam.y - h / 2 - 40, w + 80, h + 80);
       }
       ctx.restore();
+    } else if (pxTile) {
+      const pattern = ctx.createPattern(pxTile, 'repeat');
+      if (pattern) {
+        ctx.fillStyle = pattern;
+        ctx.fillRect(state.cam.x - w / 2 - 40, state.cam.y - h / 2 - 40, w + 80, h + 80);
+      }
     }
 
-    // Infinite seamless tactical grid
+    // Infinite seamless tactical grid (subtle overlay)
     const gridStep = 80;
     const startX = Math.floor((state.cam.x - w / 2) / gridStep) * gridStep - gridStep;
     const endX = state.cam.x + w / 2 + gridStep;
@@ -2838,10 +2846,25 @@ window.ARK.Engine = (function () {
     for (let y = startY; y <= endY; y += gridStep) { ctx.moveTo(startX, y); ctx.lineTo(endX, y); }
     ctx.stroke();
 
+    // Deterministic pixel-art biome landmarks
+    if (window.ARK.PixelArt) {
+      const chunkSize = 260;
+      const cx0 = Math.floor((state.cam.x - w / 2) / chunkSize) - 1;
+      const cx1 = Math.floor((state.cam.x + w / 2) / chunkSize) + 1;
+      const cy0 = Math.floor((state.cam.y - h / 2) / chunkSize) - 1;
+      const cy1 = Math.floor((state.cam.y + h / 2) / chunkSize) + 1;
+      for (let cy = cy0; cy <= cy1; cy++) {
+        for (let cx = cx0; cx <= cx1; cx++) {
+          window.ARK.PixelArt.drawDecorChunk(ctx, state.mapId, cx, cy, chunkSize);
+        }
+      }
+    }
+
     // Corridor walls for horizontal/vertical infinite maps
+    const wallTile = window.ARK.PixelArt ? window.ARK.PixelArt.getWallTile(state.mapId) : null;
     if (m.topology === 'horizontal') {
       const half = m.corridorHalf || 440;
-      ctx.fillStyle = '#292524';
+      ctx.fillStyle = wallTile ? (ctx.createPattern(wallTile, 'repeat') || '#292524') : '#292524';
       ctx.fillRect(startX, -half - 600, endX - startX, 600);
       ctx.fillRect(startX, half, endX - startX, 600);
       ctx.strokeStyle = m.borderColor;
@@ -2854,7 +2877,7 @@ window.ARK.Engine = (function () {
       ctx.stroke();
     } else if (m.topology === 'vertical') {
       const half = m.corridorHalf || 520;
-      ctx.fillStyle = '#1b1433';
+      ctx.fillStyle = wallTile ? (ctx.createPattern(wallTile, 'repeat') || '#1b1433') : '#1b1433';
       ctx.fillRect(-half - 600, startY, 600, endY - startY);
       ctx.fillRect(half, startY, 600, endY - startY);
       ctx.strokeStyle = m.borderColor;
@@ -2889,85 +2912,41 @@ window.ARK.Engine = (function () {
       ctx.restore();
     });
 
-    // Destructible supply crates
+    // Destructible supply crates (pixel art)
+    const crateSp = window.ARK.PixelArt ? window.ARK.PixelArt.getSprite('prop_crate') : null;
     state.props.forEach((pr) => {
       ctx.save();
       ctx.translate(pr.x, pr.y);
-      ctx.fillStyle = pr.flash > 0 ? '#ffffff' : '#92400e';
-      ctx.strokeStyle = '#facc15';
-      ctx.lineWidth = 2;
-      ctx.fillRect(-13, -13, 26, 26);
-      ctx.strokeRect(-13, -13, 26, 26);
-      ctx.fillStyle = '#fef08a';
-      ctx.font = '900 11px "Microsoft YaHei", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('箱', 0, 1);
+      if (crateSp) {
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(crateSp, -18, -18, 36, 36);
+        if (pr.flash > 0) {
+          ctx.fillStyle = `rgba(255,255,255,${Math.min(0.7, pr.flash)})`;
+          ctx.fillRect(-16, -16, 32, 32);
+        }
+      } else {
+        ctx.fillStyle = pr.flash > 0 ? '#ffffff' : '#92400e';
+        ctx.strokeStyle = '#facc15';
+        ctx.lineWidth = 2;
+        ctx.fillRect(-13, -13, 26, 26);
+        ctx.strokeRect(-13, -13, 26, 26);
+      }
       ctx.restore();
     });
 
-    // Pickups
+    // Pickups (pixel art)
     for (let i = 0; i < state.pickups.length; i++) {
       const pk = state.pickups[i];
-      if (pk.type === 'xp') {
+      const spKey = pk.type === 'xp' ? 'pickup_xp' : pk.type === 'ingot' ? 'pickup_ingot' : pk.type === 'magnet' ? 'pickup_magnet' : pk.type === 'nuke' ? 'pickup_nuke' : pk.type === 'chest' ? 'pickup_chest' : 'pickup_med';
+      const pSp = window.ARK.PixelArt ? window.ARK.PixelArt.getSprite(spKey) : null;
+      if (pSp) {
+        ctx.imageSmoothingEnabled = false;
+        const sz = pk.type === 'chest' ? 32 : pk.type === 'magnet' || pk.type === 'nuke' ? 26 : pk.type === 'med' ? 22 : 18;
+        const bobY = Math.sin(state.time * 6 + i) * 2;
+        ctx.drawImage(pSp, pk.x - sz / 2, pk.y - sz / 2 + bobY, sz, sz);
+      } else if (pk.type === 'xp') {
         ctx.fillStyle = '#38bdf8';
-        ctx.save();
-        ctx.translate(pk.x, pk.y);
-        ctx.rotate(Math.PI / 4);
-        ctx.fillRect(-4, -4, 8, 8);
-        ctx.restore();
-      } else if (pk.type === 'ingot') {
-        ctx.fillStyle = '#facc15';
-        ctx.beginPath();
-        ctx.arc(pk.x, pk.y, 7, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = '#fef08a';
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
-      } else if (pk.type === 'magnet') {
-        ctx.fillStyle = '#06b6d4';
-        ctx.beginPath();
-        ctx.arc(pk.x, pk.y, 10, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = '#fff';
-        ctx.lineWidth = 2;
-        ctx.stroke();
-        ctx.fillStyle = '#fff';
-        ctx.font = '900 10px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText('磁', pk.x, pk.y);
-      } else if (pk.type === 'nuke') {
-        ctx.fillStyle = '#ef4444';
-        ctx.beginPath();
-        ctx.arc(pk.x, pk.y, 10, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = '#facc15';
-        ctx.lineWidth = 2;
-        ctx.stroke();
-        ctx.fillStyle = '#fef08a';
-        ctx.font = '900 10px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText('爆', pk.x, pk.y);
-      } else if (pk.type === 'chest') {
-        ctx.save();
-        ctx.translate(pk.x, pk.y);
-        ctx.fillStyle = '#f59e0b';
-        ctx.strokeStyle = '#fef08a';
-        ctx.lineWidth = 2.5;
-        ctx.fillRect(-13, -10, 26, 20);
-        ctx.strokeRect(-13, -10, 26, 20);
-        ctx.fillStyle = '#fff';
-        ctx.font = '900 11px "Microsoft YaHei", sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText('宝', 0, 1);
-        ctx.restore();
-      } else {
-        ctx.fillStyle = '#22c55e';
-        ctx.fillRect(pk.x - 7, pk.y - 3, 14, 6);
-        ctx.fillRect(pk.x - 3, pk.y - 7, 6, 14);
+        ctx.fillRect(pk.x - 4, pk.y - 4, 8, 8);
       }
     }
 
@@ -3030,7 +3009,8 @@ window.ARK.Engine = (function () {
         borderColor: e.isElite ? '#facc15' : e.silenceTimer > 0 ? '#cbd5e1' : e.color,
         fillColor: e.isElite ? '#422006' : '#1e293b',
         icon: e.icon,
-        flash: e.flash
+        flash: e.flash,
+        bob: Math.sin(state.time * 9 + i) * 2
       });
       if (e.hp < e.maxHp) {
         const bw = e.radius * 1.9;
@@ -3057,7 +3037,8 @@ window.ARK.Engine = (function () {
         fillColor: '#0f172a',
         icon: b.icon,
         isBoss: true,
-        flash: b.flash
+        flash: b.flash,
+        bob: Math.sin(state.time * 6) * 3
       });
     }
 
@@ -3148,7 +3129,8 @@ window.ARK.Engine = (function () {
       borderColor: p.stunTimer > 0 ? '#a855f7' : state.leadDef.color,
       fillColor: '#0f172a',
       icon: state.leadDef.icon,
-      flash: p.flash
+      flash: p.flash,
+      bob: state.playerMoving ? Math.sin(state.time * 14) * 2.5 : Math.sin(state.time * 4) * 1
     });
 
     if (p.shield > 0) {

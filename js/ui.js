@@ -158,12 +158,12 @@ window.ARK = window.ARK || {};
             if (showFeedback) showToast('已进入全屏；若未自动横屏，请关闭「竖屏锁定」后横放手机', '#facc15');
           });
         } else if (showFeedback) {
-          showToast('已进入全屏；若未自动横屏，请关闭「竖屏锁定」后横放手机', '#facc15');
+          showToast('已进入全屏；若未自动横屏，请关闭「竖屏锁定」后横放手机', '#c89b3c');
         }
       };
       if (res && typeof res.then === 'function') {
         res.then(tryLock).catch(() => {
-          if (showFeedback) showToast(tipMsg, '#facc15');
+          if (showFeedback) showToast(tipMsg, '#c89b3c');
         });
       } else {
         tryLock();
@@ -375,7 +375,7 @@ window.ARK = window.ARK || {};
     const wrap = el('toast-container');
     const div = document.createElement('div');
     div.className = 'toast';
-    div.style.borderLeftColor = color || '#00d8ff';
+    div.style.borderLeftColor = color || '#9ab3c2';
     div.textContent = text;
     wrap.appendChild(div);
     setTimeout(() => {
@@ -972,7 +972,7 @@ window.ARK = window.ARK || {};
           const reader = new FileReader();
           reader.onload = () => {
             Assets.setCustomImage(sl.key, reader.result);
-            showToast(`已替换素材：${sl.label} (${sl.sub})`, '#00d8ff');
+            showToast(`已替换素材：${sl.label} (${sl.sub})`, '#9ab3c2');
             setTimeout(() => {
               renderAssetWorkshop();
               renderPrep();
@@ -1248,7 +1248,7 @@ window.ARK = window.ARK || {};
     Assets.clearAllCustom();
     renderAssetWorkshop();
     renderPrep();
-    showToast('已清空自定义上传素材', '#facc15');
+    showToast('已清空自定义上传素材', '#c89b3c');
   };
   el('btn-touch-ctrl').onclick = () => {
     Audio.click();

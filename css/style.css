@@ -418,6 +418,22 @@ kbd {
   color: #e8eaed;
 }
 
+/* Relic bar counter (single-run cap) */
+.relic-count {
+  font-size: 10px;
+  letter-spacing: 0.5px;
+  color: var(--muted);
+  border: 1px solid rgba(154, 179, 194, 0.25);
+  border-radius: 4px;
+  padding: 1px 5px;
+  margin-bottom: 4px;
+  text-align: center;
+}
+.relic-count.full {
+  color: #facc15;
+  border-color: rgba(250, 204, 21, 0.45);
+}
+
 /* HUD */
 .hud {
   position: fixed;

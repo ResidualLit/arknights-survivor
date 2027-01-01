@@ -11,6 +11,10 @@ window.ARK.Engine = (function () {
     boss: 480
   };
 
+  // Balance knobs (see DESIGN.md §4): the run should end with a build that is strong but
+  // not unkillable, so the relic pile is capped and the late wave curve stays dense.
+  const RELIC_CAP = 10;
+
   let canvas = null;
   let ctx = null;
   let rafId = null;
@@ -679,6 +683,7 @@ window.ARK.Engine = (function () {
 
       autoSaveTimer: 10,
       spawnTimer: 0.5,
+    surgeTimer: 95,
       eliteTimer: 26,
       hudTimer: 0,
       hitstop: 0,
@@ -922,6 +927,17 @@ window.ARK.Engine = (function () {
     if (hasRelic(id)) {
       state.ingots += 15;
       addToast(`已拥有【${window.ARK.DATA.RELICS[id].name}】，转为 +15 源石锭`, '#facc15');
+      return;
+    }
+    // Balance: an unbounded relic pile turns the late run into a no-risk power fantasy.
+    // Past the cap a relic converts into currency + healing instead, so the run keeps
+    // paying out without stacking another multiplicative bonus.
+    if (state.relics.length >= RELIC_CAP) {
+      const def = window.ARK.DATA.RELICS[id];
+      state.ingots += 25;
+      healPlayer(Math.round(state.player.maxHp * 0.12));
+      addToast(`藏品栏已满 ${state.relics.length}/${RELIC_CAP}，【${def.name}】转为 +25 源石锭与 12% 生命`, '#f59e0b');
+      if (uiCallbacks.onHudUpdate) uiCallbacks.onHudUpdate(getHudSnapshot());
       return;
     }
     state.relics.push(id);
@@ -1526,7 +1542,7 @@ window.ARK.Engine = (function () {
     const d = 520 + Math.random() * 140;
     const pos = clampToWorld(p.x + Math.cos(a) * d, p.y + Math.sin(a) * d, 40);
     const dd = state.diffDef || { hpMult: 1, atkMult: 1, spdMult: 1 };
-    const hpScale = (1 + state.time / 140 + Math.pow(state.time / 360, 2)) * (dd.hpMult || 1) * (state.endless ? 1.35 : 1);
+    const hpScale = (1 + state.time / 130 + Math.pow(state.time / 330, 2)) * (dd.hpMult || 1) * (state.endless ? 1.35 : 1);
     const atkScale = (1 + state.time / 480) * (dd.atkMult || 1) * (state.endless ? 1.2 : 1);
     const elMult = eliteHpMult || 4.2;
     const e = {
@@ -1958,15 +1974,28 @@ window.ARK.Engine = (function () {
       }
     }
 
-    // Spawn waves (8-minute escalating curve)
+    // Spawn waves (8-minute escalating curve). The late curve is deliberately dense:
+    // a capped relic pile means the player's power curve flattens, so pressure has to
+    // come from the horde instead of from a single unkillable boss.
     if (!state.boss) {
       state.spawnTimer -= dt;
       const spMult = (state.diffDef && state.diffDef.spawnMult) || 1;
-      const spawnInterval = Math.max(0.18, (1.15 - state.time / 480) / spMult) * (state.endless ? 0.78 : 1);
-      if (state.spawnTimer <= 0 && state.enemies.length < 110) {
+      const enemyCap = state.endless ? 160 : 135;
+      const spawnInterval = Math.max(0.16, (1.10 - state.time / 430) / spMult) * (state.endless ? 0.75 : 1);
+      if (state.spawnTimer <= 0 && state.enemies.length < enemyCap) {
         state.spawnTimer = spawnInterval;
         const pool = state.map.enemies;
-        const batch = state.endless ? 4 : state.time > 360 ? 4 : state.time > 210 ? 3 : state.time > 80 ? 2 : 1;
+        const batch = state.endless
+          ? 5
+          : state.time > 360
+          ? 5
+          : state.time > 240
+          ? 4
+          : state.time > 150
+          ? 3
+          : state.time > 60
+          ? 2
+          : 1;
         const tier = state.time > 240 ? pool.length : state.time > 100 ? Math.min(3, pool.length) : Math.min(2, pool.length);
         for (let i = 0; i < batch; i++) {
           const idx = Math.floor(Math.random() * tier);
@@ -1975,15 +2004,29 @@ window.ARK.Engine = (function () {
       }
       state.eliteTimer -= dt;
       if (state.eliteTimer <= 0) {
-        state.eliteTimer = state.endless ? 24 : 42;
+        state.eliteTimer = state.endless ? 24 : state.time > 240 ? 32 : 42;
         const pool = state.map.enemies;
         spawnEnemy(pool[pool.length - 1], true);
+        // Deep into the run a single elite is not a threat any more
+        if (state.time > 300 || state.endless) spawnEnemy(pool[pool.length - 1], true);
         addToast('精英敌方单位已出现，击破掉落精英宝箱！', '#facc15');
+      }
+      // Surge waves: a steady trickle reads as "no pressure" even when the numbers are
+      // high, so every ~80-105s the whole ring closes in at once.
+      state.surgeTimer -= dt;
+      if (state.surgeTimer <= 0) {
+        state.surgeTimer = state.time > 300 ? 78 : state.time > 150 ? 90 : 105;
+        const pool = state.map.enemies;
+        const tier = state.time > 240 ? pool.length : Math.min(3, pool.length);
+        const count = Math.round((state.endless ? 20 : state.time > 300 ? 18 : state.time > 150 ? 14 : 10) * spMult);
+        for (let i = 0; i < count; i++) spawnEnemy(pool[Math.floor(Math.random() * tier)], false);
+        addToast(`敌军集群突入！${count} 名单位正在合围`, '#f97316');
+        window.ARK.Audio.bossWarn();
       }
     } else {
       state.spawnTimer -= dt;
-      if (state.spawnTimer <= 0 && state.enemies.length < 18) {
-        state.spawnTimer = 4.2;
+      if (state.spawnTimer <= 0 && state.enemies.length < 30) {
+        state.spawnTimer = 3.0;
         spawnEnemy(state.map.enemies[0], false);
       }
     }
@@ -3502,6 +3545,10 @@ window.ARK.Engine = (function () {
   function buyShopRelic(id) {
     const def = window.ARK.DATA.RELICS[id];
     if (!def || state.ingots < def.price || hasRelic(id)) return false;
+    if (state.relics.length >= RELIC_CAP) {
+      addToast(`藏品栏已满 ${state.relics.length}/${RELIC_CAP}，本次采购取消`, '#f87171');
+      return false;
+    }
     state.ingots -= def.price;
     addRelic(id);
     if (uiCallbacks.onHudUpdate) uiCallbacks.onHudUpdate(getHudSnapshot());
@@ -3577,10 +3624,14 @@ window.ARK.Engine = (function () {
           : '罗德岛精英补给箱';
       const usedSup = Object.create(null);
       const usedRelic = Object.create(null);
+      const relicsFull = state.relics.length >= RELIC_CAP;
       for (let i = 0; i < count; i++) {
         const supPool = Object.keys(state.supports).filter((id) => state.supports[id].level < 5 && !usedSup[id]);
-        const relicPool = Object.keys(D.RELICS).filter((id) => id !== 'patriot_emblem' && !hasRelic(id) && !usedRelic[id]);
-        if (supPool.length > 0 && Math.random() < 0.55) {
+        const relicPool = relicsFull
+          ? []
+          : Object.keys(D.RELICS).filter((id) => id !== 'patriot_emblem' && !hasRelic(id) && !usedRelic[id]);
+        // Once the relic bar is full the chest stops dangling relics it cannot hand over
+        if (supPool.length > 0 && Math.random() < (relicsFull ? 0.8 : 0.55)) {
           const sid = supPool[Math.floor(Math.random() * supPool.length)];
           usedSup[sid] = true;
           const sd = D.SUPPORTS[sid];
@@ -3597,8 +3648,15 @@ window.ARK.Engine = (function () {
           usedRelic[rid] = true;
           const rd = D.RELICS[rid];
           rewards.push({ type: 'relic', id: rid, title: `藏品 · ${rd.name}`, desc: rd.desc, color: rd.color });
+        } else if (relicsFull) {
+          // Relic bar is full: the fallback pays out more, and rotates through
+          // currency / healing / experience so late chests still offer a real choice
+          const slot = i % 3;
+          if (slot === 0) rewards.push({ type: 'ingot', amount: 30, title: '+30 源石锭', desc: '藏品栏已满 · 溢出补给转为资金', color: '#facc15' });
+          else if (slot === 1) rewards.push({ type: 'heal', pct: 0.3, title: '战地急救', desc: '回复 30% 生命值', color: '#4ade80' });
+          else rewards.push({ type: 'xp', amount: 140, title: '+140 战术经验', desc: '直接注入经验值', color: '#38bdf8' });
         } else {
-          rewards.push({ type: 'ingot', title: '+15 源石锭', desc: '可用于黑市采购与金酒之杯叠层', color: '#facc15' });
+          rewards.push({ type: 'ingot', amount: 15, title: '+15 源石锭', desc: '可用于黑市采购与金酒之杯叠层', color: '#facc15' });
         }
       }
       if (picksNeeded === 0) {
@@ -3630,7 +3688,15 @@ window.ARK.Engine = (function () {
       return c;
     }
     if (c.type === 'ingot') {
-      state.ingots += 15;
+      state.ingots += c.amount || 15;
+      return c;
+    }
+    if (c.type === 'heal') {
+      healPlayer(Math.round(state.player.maxHp * (c.pct || 0.3)));
+      return c;
+    }
+    if (c.type === 'xp') {
+      state.xp += c.amount || 100;
       return c;
     }
     return c;
@@ -3666,6 +3732,7 @@ window.ARK.Engine = (function () {
       renderScale: Math.round(currentDpr * 100) / 100,
       renderPixels: canvas ? canvas.width * canvas.height : 0,
       perfCap: fpsCap,
+      relicCap: RELIC_CAP,
       mapId: state.mapId,
       mapName: state.map.name,
       hazardType: state.map.hazardType,

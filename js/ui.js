@@ -508,7 +508,11 @@ window.ARK = window.ARK || {};
       yanChip.classList.add('hidden');
     }
 
-    hudHtml('hud-relics', snap.relics
+    const relicCap = snap.relicCap || 0;
+    const relicCountHtml = relicCap
+      ? `<div class="relic-count mono${snap.relics.length >= relicCap ? ' full' : ''}" title="单局藏品上限">${snap.relics.length}/${relicCap}</div>`
+      : '';
+    hudHtml('hud-relics', relicCountHtml + snap.relics
       .map((rid) => {
         const r = D.RELICS[rid];
         if (!r) return '';
@@ -746,7 +750,9 @@ window.ARK = window.ARK || {};
             bought[r.id] = true;
             renderShop();
           } else {
-            showToast('源石锭不足！', '#ef4444');
+            const cap = snap && snap.relicCap;
+            const full = cap && snap.relics && snap.relics.length >= cap;
+            showToast(full ? `藏品栏已满（${cap} 件上限）！` : '源石锭不足！', '#ef4444');
           }
         };
         grid.appendChild(card);
@@ -1159,7 +1165,7 @@ window.ARK = window.ARK || {};
     box.innerHTML = `
       <div class="build-sub-head mono">CURRENT SQUAD // 支援编队（${snap.supports.length} / ${maxSup}）</div>
       <div class="build-op-list">${opsHtml}</div>
-      <div class="build-sub-head mono">OWNED RELICS // 已持有藏品（${snap.relics.length}）</div>
+      <div class="build-sub-head mono">OWNED RELICS // 已持有藏品（${snap.relics.length}${snap.relicCap ? ` / ${snap.relicCap}` : ''}）</div>
       <div class="build-relic-list">${relicsHtml}</div>
     `;
   }

@@ -493,6 +493,11 @@ window.ARK = window.ARK || {};
     hudText('hud-boss-cd', snap.boss ? '交战中' : fmtTime(snap.timeToBoss));
     hudWidth('hud-xp-fill', Math.min(100, (snap.xp / snap.xpNeed) * 100));
 
+    if (showFps) {
+      const mp = snap.renderPixels ? (snap.renderPixels / 1e6).toFixed(1) : '0';
+      hudText('perf-badge', `${Math.round(snap.fps || 0)} FPS · ${(snap.renderScale || 1).toFixed(2)}x · ${mp}MP`);
+    }
+
     const yanChip = el('hud-yan-chip');
     if (snap.hazardType === 'ink_duality') {
       yanChip.classList.remove('hidden');
@@ -1161,7 +1166,8 @@ window.ARK = window.ARK || {};
 
   function togglePause() {
     if (!inBattle) return;
-    const blocking = ['levelup-modal', 'shop-modal', 'encounter-modal', 'chest-modal', 'result-modal'];
+    // Single source of truth for "blocking modal" ids lives in the engine
+    const blocking = (Engine.getBlockingModalIds && Engine.getBlockingModalIds()) || ['levelup-modal', 'shop-modal', 'encounter-modal', 'chest-modal', 'result-modal'];
     if (blocking.some((id) => { const node = el(id); return node && !node.classList.contains('hidden'); })) {
       return;
     }
@@ -1394,6 +1400,49 @@ window.ARK = window.ARK || {};
       showToast(liteFxOn ? '已开启精简特效（隐藏普通飘字，更流畅）' : '已恢复完整特效', '#9ab3c2');
     };
   }
+  // Render quality: auto (dynamic resolution) / sharp / fast
+  const QUALITY_ORDER = ['auto', 'sharp', 'fast'];
+  const QUALITY_LABEL = { auto: '自动（动态降采样）', sharp: '优先清晰', fast: '优先流畅' };
+  let qualityMode = 'auto';
+  try { qualityMode = localStorage.getItem('ark_quality_v1') || 'auto'; } catch (e) {}
+  if (QUALITY_ORDER.indexOf(qualityMode) === -1) qualityMode = 'auto';
+  if (Engine.setRenderQuality) Engine.setRenderQuality(qualityMode);
+  const qualityBtn = el('btn-render-quality');
+  if (qualityBtn) {
+    const syncQualityLabel = () => {
+      qualityBtn.textContent = QUALITY_LABEL[qualityMode] || '自动';
+    };
+    syncQualityLabel();
+    qualityBtn.onclick = () => {
+      const idx = QUALITY_ORDER.indexOf(qualityMode);
+      qualityMode = QUALITY_ORDER[(idx + 1) % QUALITY_ORDER.length];
+      try { localStorage.setItem('ark_quality_v1', qualityMode); } catch (e) {}
+      if (Engine.setRenderQuality) Engine.setRenderQuality(qualityMode);
+      syncQualityLabel();
+      Audio.click();
+      const stats = Engine.getPerfStats ? Engine.getPerfStats() : null;
+      const px = stats ? Math.round((stats.pixels || 0) / 1e4) / 100 : 0;
+      showToast(`画质：${QUALITY_LABEL[qualityMode]}（画布约 ${px} 百万像素）`, '#22d3ee');
+    };
+  }
+  let showFps = false;
+  try { showFps = localStorage.getItem('ark_show_fps_v1') === '1'; } catch (e) {}
+  const fpsBtn = el('btn-show-fps');
+  const perfBadge = el('perf-badge');
+  const syncFpsBadge = () => {
+    if (perfBadge) perfBadge.classList.toggle('hidden', !showFps);
+    if (fpsBtn) fpsBtn.textContent = showFps ? '显示中' : '已关闭';
+  };
+  syncFpsBadge();
+  if (fpsBtn) {
+    fpsBtn.onclick = () => {
+      showFps = !showFps;
+      try { localStorage.setItem('ark_show_fps_v1', showFps ? '1' : '0'); } catch (e) {}
+      syncFpsBadge();
+      Audio.click();
+    };
+  }
+  if (perfBadge) perfBadge.classList.toggle('hidden', !showFps);
   el('btn-mute').onclick = () => {
     const m = Audio.toggleMute();
     el('btn-mute').textContent = m ? '🔇 已静音' : '🔊 已开启';

@@ -1,0 +1,30 @@
+name: checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Syntax check every script
+        run: |
+          for f in js/*.js tools/*.js; do
+            node --check "$f" || exit 1
+          done
+
+      - name: Data cross-reference check
+        run: node tools/data-check.js
+
+      # The browser smoke test needs Chromium; it runs locally with
+      #   node tools/smoke.js
+      # since the CI image has no pre-installed Edge/Chrome that matches local play.

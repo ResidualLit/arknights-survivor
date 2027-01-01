@@ -31,3 +31,31 @@
 ## 官方素材替换
 
 游戏默认使用高辨识度 PRTS 战术矢量徽章占位；如需显示官方立绘/头像/地图背景，请按 [assets/README.md](assets/README.md) 放入对应子目录并提交到仓库，或在界面右上角打开 **「官方素材工坊」** 在线本地预览。
+
+## 画质与性能
+
+游戏采用**动态分辨率**：画布像素总量按画质档位封顶，并在实测帧间隔超过 21ms 时自动降采样、稳定后不再抖动，避免高分屏（2K/4K + 200% 缩放）把 1300 万像素的画布硬扛到 10fps。
+
+设置 → **渲染画质**：
+
+| 档位 | 画布像素预算 | 行为 |
+| --- | --- | --- |
+| 自动（默认） | 约 260 万 | 按帧率自动升降采样（0.62x ~ 1x） |
+| 优先清晰 | 约 900 万 | 尽量吃满 DPR，不再自适应 |
+| 优先流畅 | 约 135 万 | 固定低分辨率，老机器/核显最稳 |
+
+设置 → **显示帧率** 可在右上角显示 FPS、当前渲染倍率与画布像素量，方便判断瓶颈。
+
+## 开发与校验
+
+无构建步骤，直接打开 `index.html` 即可。仓库自带两个零依赖脚本：
+
+```bash
+node tools/data-check.js   # data.js 交叉引用校验（地图/干员/藏品/事件/模组/勋章是否断链）
+node tools/smoke.js        # 无头 Chromium 冒烟：开局、帧间隔、渲染预算、控制台报错
+node tools/bump-version.js # 部署前刷新 index.html 的 ?v= 版本戳，避免 GH Pages 缓存旧代码
+```
+
+`tools/smoke.js` 需要本机装有 Edge/Chrome（可用 `CHROME_PATH` 指定），支持 `--headed` 观察、`SMOKE_MAX_COST=25` 调整帧预算。CI（`.github/workflows/checks.yml`）只跑语法检查与 `data-check`，因为云端镜像没有可用的浏览器。
+
+提交前建议顺序：`node tools/data-check.js` → `node tools/smoke.js` → `node tools/bump-version.js` → `git add -A && git commit && git push`。

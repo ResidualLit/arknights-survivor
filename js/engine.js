@@ -16,6 +16,7 @@ window.ARK.Engine = (function () {
   let rafId = null;
   let lastTs = 0;
   let uiCallbacks = {};
+  let vignetteCache = null; // cached low-HP vignette gradient, rebuilt on resize only
 
   // Input
   const keys = {};
@@ -121,7 +122,7 @@ window.ARK.Engine = (function () {
   let state = null;
 
   // Cached CanvasPattern instances - rebuilding a pattern every frame is costly
-  const patCache = { map: null, mapKey: '', wall: null, wallKey: '' };
+  const patCache = { map: null, mapKey: '', wall: null, wallKey: '', tintSrc: '', tintCanvas: null };
 
   // Chest candidates waiting for the player to pick (nothing is granted until then)
   let pendingChest = null;
@@ -453,15 +454,84 @@ window.ARK.Engine = (function () {
 
   function resize() {
     if (!canvas) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    applyResolution();
+  }
+
+  // ---- Render resolution control -------------------------------------------------
+  // The canvas is the whole cost centre: every frame touches the full backing store
+  // several times (map pattern, grid, hazards, HUD overlays). On a HiDPI desktop the
+  // backing store can reach 13M+ pixels, which is ~10 fps even on a decent GPU. We cap
+  // the pixel budget per quality tier and let "auto" shrink/grow dynamically.
+  const QUALITY_PRESETS = {
+    auto: { budget: 2.6e6, minScale: 0.62, adaptive: true },
+    sharp: { budget: 9.0e6, minScale: 1, adaptive: false },
+    fast: { budget: 1.35e6, minScale: 0.5, adaptive: false }
+  };
+  let qualityMode = 'auto';
+  let renderScale = 1; // dynamic multiplier while mode === 'auto'
+  let currentDpr = 1;
+  let frameCostEma = 8;
+  let fpsEma = 60;
+  let adaptTimer = 0;
+  let lastDownscaleAt = 0;
+  const intervalSamples = [];
+
+  function qualityPreset() {
+    return QUALITY_PRESETS[qualityMode] || QUALITY_PRESETS.auto;
+  }
+
+  function targetDpr() {
+    const preset = qualityPreset();
+    const w = Math.max(1, window.innerWidth);
+    const h = Math.max(1, window.innerHeight);
+    const device = Math.min(window.devicePixelRatio || 1, 2);
+    const fit = Math.sqrt(preset.budget / (w * h));
+    const scale = preset.adaptive ? renderScale : 1;
+    const dpr = Math.min(device, Math.max(fit, preset.minScale)) * scale;
+    return Math.max(0.45, Math.min(dpr, 2.5));
+  }
+
+  function applyResolution() {
+    if (!canvas) return;
     const w = window.innerWidth;
     const h = window.innerHeight;
-    canvas.width = Math.floor(w * dpr);
-    canvas.height = Math.floor(h * dpr);
+    const dpr = targetDpr();
+    const pxW = Math.max(1, Math.floor(w * dpr));
+    const pxH = Math.max(1, Math.floor(h * dpr));
+    if (canvas.width !== pxW || canvas.height !== pxH) {
+      canvas.width = pxW;
+      canvas.height = pxH;
+    }
     canvas.style.width = w + 'px';
     canvas.style.height = h + 'px';
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    currentDpr = dpr;
+    vignetteCache = null;
     if (!touchJoy.active) positionJoyIdle();
+  }
+
+  function setRenderQuality(mode) {
+    qualityMode = QUALITY_PRESETS[mode] ? mode : 'auto';
+    renderScale = 1;
+    frameCostEma = 8;
+    adaptTimer = 0;
+    intervalSamples.length = 0;
+    applyResolution();
+    return qualityMode;
+  }
+
+  function getRenderQuality() {
+    return qualityMode;
+  }
+
+  function getPerfStats() {
+    return {
+      fps: Math.round(fpsEma * 10) / 10,
+      cost: Math.round(frameCostEma * 10) / 10,
+      dpr: Math.round(currentDpr * 100) / 100,
+      pixels: canvas ? canvas.width * canvas.height : 0,
+      mode: qualityMode
+    };
   }
 
   function toggleMouseFollow() {
@@ -563,6 +633,8 @@ window.ARK.Engine = (function () {
 
       supports: {}, // id -> { level, timer, x, y, evolved }
       relics: [],
+      relicSet: new Set(), // O(1) mirror of relics, queried many times per frame
+      enemyView: [], // reusable "enemies + boss" scratch list, rebuilt once per frame
 
       enemies: [],
       boss: null,
@@ -603,6 +675,7 @@ window.ARK.Engine = (function () {
     seedWorldPOIs();
     seedInitialProps();
     seedAmbients();
+    viewStamp = -1;
     window.ARK.Audio.startBgm('battle');
     if (uiCallbacks.onHudUpdate) uiCallbacks.onHudUpdate(getHudSnapshot());
     lastTs = performance.now();
@@ -806,8 +879,27 @@ window.ARK.Engine = (function () {
   }
 
   function hasRelic(id) {
-    return state && state.relics.indexOf(id) !== -1;
+    if (!state) return false;
+    if (state.relicSet) return state.relicSet.has(id);
+    return state.relics.indexOf(id) !== -1;
   }
+
+  // Enemies plus the current boss as a per-frame snapshot, without allocating a new array
+  // on every bullet / support tick. Rebuilt once per update tick, so nested calls that
+  // happen inside the same tick all read the same stable list.
+  let viewStamp = -1;
+  function enemyList() {
+    const stamp = state.frameStamp || 0;
+    if (viewStamp === stamp) return state.enemyView;
+    viewStamp = stamp;
+    const view = state.enemyView;
+    view.length = 0;
+    const list = state.enemies;
+    for (let i = 0; i < list.length; i++) view.push(list[i]);
+    if (state.boss && state.boss.hp > 0) view.push(state.boss);
+    return view;
+  }
+
 
   function addRelic(id) {
     if (!state || !window.ARK.DATA.RELICS[id]) return;
@@ -817,6 +909,8 @@ window.ARK.Engine = (function () {
       return;
     }
     state.relics.push(id);
+    if (!state.relicSet) state.relicSet = new Set(state.relics);
+    else state.relicSet.add(id);
     const p = state.player;
     if (id === 'kettle') {
       p.maxHp += 40;
@@ -1548,28 +1642,66 @@ window.ARK.Engine = (function () {
 
   function loop(ts) {
     if (!state || !state.running) return;
-    const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
+    const rawDt = (ts - lastTs) / 1000;
+    const dt = Math.min(0.05, Math.max(0.001, rawDt));
     lastTs = ts;
 
+    // One DOM check per frame instead of several (loop + update + render used to each ask)
+    const blocked = hasBlockingModalOpen();
+    state.modalBlocked = blocked;
+    const t0 = performance.now();
     try {
-      if (!state.paused && !state.ended && !hasBlockingModalOpen()) {
+      if (!state.paused && !state.ended && !blocked) {
         if (state.hitstop > 0) {
           state.hitstop = Math.max(0, state.hitstop - dt);
         } else {
           update(dt);
         }
       }
-      render();
+      // Nothing underneath changes while a blocking modal is up: keep the last frame
+      if (!blocked) render();
     } catch (err) {
       console.error('[ARK loop error]', err);
     }
+
+    // Frame cost / pacing telemetry + dynamic resolution
+    const cost = performance.now() - t0;
+    frameCostEma += (cost - frameCostEma) * 0.05;
+    if (rawDt > 0.0005) fpsEma += (Math.min(1 / rawDt, 144) - fpsEma) * 0.05;
+    // Dynamic resolution. In-loop timers only see recorded canvas commands - the real
+    // raster/compositing cost shows up as a longer rAF interval, so drive the decision
+    // from the achieved frame interval instead.
+    if (qualityPreset().adaptive && !blocked && !state.paused && state.running) {
+      intervalSamples.push(dt > 0 ? (rawDt > 0 ? rawDt : dt) : 0.016);
+      if (intervalSamples.length > 90) intervalSamples.shift();
+      adaptTimer += Math.min(0.5, rawDt > 0 ? rawDt : 0.016);
+      if (adaptTimer >= 2 && intervalSamples.length >= 20) {
+        adaptTimer = 0;
+        const sorted = intervalSamples.slice().sort((a, b) => a - b);
+        const medianMs = sorted[Math.floor(sorted.length * 0.5)] * 1000;
+        if (medianMs > 21 && renderScale > 0.62) {
+          renderScale = Math.max(0.62, renderScale * 0.85);
+          lastDownscaleAt = performance.now();
+          intervalSamples.length = 0;
+          applyResolution();
+        } else if (medianMs < 14 && renderScale < 1 && performance.now() - lastDownscaleAt > 12000) {
+          // Only climbs back on displays clearly faster than 60Hz, and never right after a
+          // drop: this keeps the resolution from visibly pumping up and down.
+          renderScale = Math.min(1, renderScale * 1.05);
+          intervalSamples.length = 0;
+          applyResolution();
+        }
+      }
+    }
+
     if (state && state.running) {
       rafId = requestAnimationFrame(loop);
     }
   }
 
   function update(dt) {
-    if (!state || state.paused || state.ended || hasBlockingModalOpen()) return;
+    if (!state || state.paused || state.ended || state.modalBlocked) return;
+    state.frameStamp = (state.frameStamp || 0) + 1;
     state.time += dt;
     const p = state.player;
 
@@ -1604,7 +1736,7 @@ window.ARK.Engine = (function () {
       state.lightningTimer -= dt;
       if (state.lightningTimer <= 0) {
         state.lightningTimer = 4.0;
-        const pool = state.boss && state.boss.hp > 0 ? state.enemies.concat([state.boss]) : state.enemies;
+        const pool = enemyList();
         if (pool.length > 0) {
           withDmgSource('relic', () => {
             pool.slice().sort(() => Math.random() - 0.5).slice(0, 3).forEach((t) => {
@@ -2272,7 +2404,7 @@ window.ARK.Engine = (function () {
           life: lv >= 5 ? 2.8 : 0.75, maxLife: lv >= 5 ? 2.8 : 0.75,
           color: '#eab308', calcify: lv >= 5
         });
-        const all = state.boss ? state.enemies.concat([state.boss]) : state.enemies;
+        const all = enemyList();
         all.forEach((e) => {
           if (dist(p.x, p.y, e.x, e.y) < r) {
             e.slowTimer = Math.max(e.slowTimer || 0, lv >= 4 ? 3.5 : 2.4);
@@ -2326,7 +2458,7 @@ window.ARK.Engine = (function () {
         sup.timer = (sup.evolved ? 0.9 : [1.75, 1.55, 1.4, 1.25, 1.12][Math.min(4, lv - 1)]) * cdMult;
         const ox = sup.x != null ? sup.x : p.x;
         const oy = sup.y != null ? sup.y : p.y;
-        const targets = state.boss && state.boss.hp > 0 ? state.enemies.concat([state.boss]) : state.enemies;
+        const targets = enemyList();
         if (targets.length > 0) {
           targets.slice().sort(() => Math.random() - 0.5).slice(0, count).forEach((t) => {
             state.beams.push({ x1: ox, y1: oy, x2: t.x, y2: t.y, color: sup.evolved ? '#facc15' : '#f472b6', life: 0.25, maxLife: 0.25 });
@@ -2425,7 +2557,7 @@ window.ARK.Engine = (function () {
         const fragile = sup.evolved ? 0.5 : [0.15, 0.18, 0.22, 0.28, 0.35][Math.min(4, lv - 1)];
         if (lv >= 2 || sup.evolved) healPlayer(sup.evolved ? 14 : 6);
         state.zones.push({ type: 'saria_aura', x: p.x, y: p.y, r, life: sup.evolved ? 3.8 : 2.6, maxLife: sup.evolved ? 3.8 : 2.6, color: '#fde047' });
-        const all = state.boss ? state.enemies.concat([state.boss]) : state.enemies;
+        const all = enemyList();
         all.forEach((e) => {
           if (dist(p.x, p.y, e.x, e.y) < r) {
             e.slowTimer = Math.max(e.slowTimer || 0, sup.evolved ? 4.5 : 3.2);
@@ -2457,7 +2589,7 @@ window.ARK.Engine = (function () {
             const ex = ox + Math.cos(a) * len;
             const ey = oy + Math.sin(a) * len;
             state.beams.push({ x1: ox, y1: oy, x2: ex, y2: ey, color: '#f97316', style: 'flame', width: sup.evolved ? 26 : 16 + lv * 2, life: 0.34, maxLife: 0.34 });
-            const all = state.boss ? state.enemies.concat([state.boss]) : state.enemies;
+            const all = enemyList();
             all.forEach((e) => {
               const px2 = e.x - ox;
               const py2 = e.y - oy;
@@ -2621,7 +2753,7 @@ window.ARK.Engine = (function () {
       sup.timer -= dt;
       if (sup.timer <= 0) {
         sup.timer = [4.2, 3.7, 3.3, 2.9, 2.5][Math.min(4, lv - 1)] * cdMult;
-        const targets = state.boss && state.boss.hp > 0 ? state.enemies.concat([state.boss]) : state.enemies;
+        const targets = enemyList();
         if (targets.length > 0) {
           const sorted = targets.slice().sort((a, b) => (b.hp || 0) - (a.hp || 0));
           const hits = lv >= 5 ? 2 : 1;
@@ -2708,7 +2840,7 @@ window.ARK.Engine = (function () {
         continue;
       }
 
-      const targets = state.boss && state.boss.hp > 0 ? state.enemies.concat([state.boss]) : state.enemies;
+      const targets = enemyList();
       for (let j = 0; j < targets.length; j++) {
         const e = targets[j];
         if (pr.hitIds && pr.hitIds.indexOf(e) !== -1) continue;
@@ -3123,7 +3255,7 @@ window.ARK.Engine = (function () {
         damageProp(state.props[k], k, dmg);
       }
     }
-    const targets = state.boss && state.boss.hp > 0 ? state.enemies.concat([state.boss]) : state.enemies;
+    const targets = enemyList();
     for (let i = 0; i < targets.length; i++) {
       const e = targets[i];
       if (dist(x, y, e.x, e.y) <= r + e.radius) dealDamage(e, dmg, type, opts);
@@ -3140,7 +3272,7 @@ window.ARK.Engine = (function () {
         if (diff <= halfCone) damageProp(pr, k, dmg);
       }
     }
-    const targets = state.boss && state.boss.hp > 0 ? state.enemies.concat([state.boss]) : state.enemies;
+    const targets = enemyList();
     let hits = 0;
     for (let i = 0; i < targets.length; i++) {
       const e = targets[i];
@@ -3495,6 +3627,9 @@ window.ARK.Engine = (function () {
     if (!state) return null;
     const p = state.player;
     return {
+      fps: Math.round(fpsEma * 10) / 10,
+      renderScale: Math.round(currentDpr * 100) / 100,
+      renderPixels: canvas ? canvas.width * canvas.height : 0,
       mapId: state.mapId,
       mapName: state.map.name,
       hazardType: state.map.hazardType,
@@ -3540,6 +3675,26 @@ window.ARK.Engine = (function () {
   }
 
   // Rendering
+  // Bake the readability tint into a copy of the map image once per map, so each frame
+  // only needs one full-screen pattern fill instead of an extra translucent overlay.
+  function tintedMapCanvas(img) {
+    const src = img && img.src;
+    if (!src || !img.naturalWidth) return null;
+    if (patCache.tintSrc === src && patCache.tintCanvas) return patCache.tintCanvas;
+    const c = document.createElement('canvas');
+    c.width = img.naturalWidth;
+    c.height = img.naturalHeight;
+    const tctx = c.getContext('2d');
+    if (!tctx) return null;
+    tctx.imageSmoothingEnabled = false;
+    tctx.drawImage(img, 0, 0);
+    tctx.fillStyle = 'rgba(7, 10, 15, 0.14)';
+    tctx.fillRect(0, 0, c.width, c.height);
+    patCache.tintSrc = src;
+    patCache.tintCanvas = c;
+    return c;
+  }
+
   function render() {
     if (!state) return;
     const w = window.innerWidth;
@@ -3562,10 +3717,17 @@ window.ARK.Engine = (function () {
     const pxTile = (!mapImg && window.ARK.PixelArt) ? window.ARK.PixelArt.getMapTile(state.mapId) : null;
     const mapSrc = mapImg || pxTile;
     if (mapSrc) {
-      // Pattern is cached; only re-created when the map or its image source changes
-      const mapKey = state.mapId + (mapImg ? '|img:' + mapImg.src : '|px');
+      // Pattern is cached; only re-created when the map or its image source changes.
+      // For photo maps the dark tint is baked into the cached tile, so the frame needs
+      // a single full-screen fill instead of a fill plus a translucent overlay pass.
+      const mapKey = state.mapId + (mapImg ? '|tint:' + mapImg.src : '|px');
       if (patCache.mapKey !== mapKey) {
-        patCache.map = ctx.createPattern(mapSrc, 'repeat');
+        let patternSrc = mapSrc;
+        if (mapImg) {
+          const tile = tintedMapCanvas(mapImg);
+          if (tile) patternSrc = tile;
+        }
+        patCache.map = ctx.createPattern(patternSrc, 'repeat');
         patCache.mapKey = mapKey;
       }
       const pattern = patCache.map;
@@ -3575,12 +3737,6 @@ window.ARK.Engine = (function () {
         ctx.globalAlpha = mapImg ? 0.92 : 1;
         ctx.fillStyle = pattern;
         ctx.fillRect(state.cam.x - w / 2 - 40, state.cam.y - h / 2 - 40, w + 80, h + 80);
-        if (mapImg) {
-          // Subtle dark tint so projectiles and characters stay crisp & readable
-          ctx.globalAlpha = 0.14;
-          ctx.fillStyle = '#070a0f';
-          ctx.fillRect(state.cam.x - w / 2 - 40, state.cam.y - h / 2 - 40, w + 80, h + 80);
-        }
         ctx.restore();
       }
     }
@@ -4205,14 +4361,18 @@ window.ARK.Engine = (function () {
       ctx.restore();
     }
 
-    // Low-HP crimson warning vignette (<28% HP)
+    // Low-HP crimson warning vignette (<28% HP) - gradient cached, only alpha animates
     if (state.player && state.player.hp / state.player.maxHp < 0.28) {
+      if (!vignetteCache || vignetteCache.w !== w || vignetteCache.h !== h) {
+        const vg = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.28, w / 2, h / 2, Math.max(w, h) * 0.66);
+        vg.addColorStop(0, 'rgba(0,0,0,0)');
+        vg.addColorStop(1, 'rgba(184, 58, 52, 1)');
+        vignetteCache = { w, h, grad: vg };
+      }
       const pulse = 0.26 + Math.sin(state.time * 7) * 0.14;
-      const vg = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.28, w / 2, h / 2, Math.max(w, h) * 0.66);
-      vg.addColorStop(0, 'rgba(0,0,0,0)');
-      vg.addColorStop(1, `rgba(184, 58, 52, ${pulse.toFixed(3)})`);
       ctx.save();
-      ctx.fillStyle = vg;
+      ctx.globalAlpha = pulse;
+      ctx.fillStyle = vignetteCache.grad;
       ctx.fillRect(0, 0, w, h);
       ctx.restore();
     }
@@ -4920,6 +5080,8 @@ window.ARK.Engine = (function () {
     state.usedEncounters = s.usedEncounters || {};
     state.dmgBySource = s.dmgBySource || {};
     state.relics = Array.isArray(s.relics) ? s.relics.filter((id) => !!D.RELICS[id]) : [];
+    state.relicSet = new Set(state.relics);
+    viewStamp = -1;
     state.supports = s.supports || {};
     state.yanMode = s.yanMode || 'bright';
     state.yanTimer = s.yanTimer != null ? s.yanTimer : 15;
@@ -4987,6 +5149,10 @@ window.ARK.Engine = (function () {
     closeShop,
     closeChest,
     applyChestPicks,
+    setRenderQuality,
+    getRenderQuality,
+    getPerfStats,
+    getBlockingModalIds: () => BLOCKING_MODAL_IDS.slice(),
     getHudSnapshot
   };
 })();

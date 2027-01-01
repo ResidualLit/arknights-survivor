@@ -4,6 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#121416" />
+  <meta name="description" content="《泰拉突围：集成协议》— 明日方舟同人集成战略肉鸽幸存者原型：4 张主题地图、28 件藏品、11 套模组觉醒、6 名主控干员，单局约 8 分钟。" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="泰拉突围：集成协议 | 明日方舟同人原型" />
+  <meta property="og:description" content="4 张主题地图、28 件集成战略藏品、11 套模组觉醒、10 个不期而遇事件，单局约 8 分钟的肉鸽幸存者玩法。" />
+  <meta property="og:url" content="https://residuallit.github.io/arknights-survivor/" />
+  <meta property="og:image" content="https://residuallit.github.io/arknights-survivor/assets/operators/amiya_avatar.png" />
+  <meta name="twitter:card" content="summary" />
+  <link rel="icon" type="image/png" href="assets/operators/amiya_avatar.png" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -11,7 +19,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="assets/operators/amiya_avatar.png" />
   <title>泰拉突围：集成协议 | 明日方舟同人原型</title>
-  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/style.css?v=myd4uwea" />
 </head>
 <body>
   <!-- Fullscreen Canvas -->
@@ -277,6 +285,7 @@
 
     <!-- Top-Right: Single Settings Trigger (auto-pauses; Esc on PC) -->
     <div class="hud-top-right">
+      <div id="perf-badge" class="perf-badge mono hidden">60 FPS · 1.00x · 2.1MP</div>
       <button id="btn-settings" class="icon-btn icon-settings" title="系统设置 / 暂停 (Esc)">⚙ 设置</button>
     </div>
 
@@ -371,6 +380,20 @@
             <div class="setting-sub">SP 蓄满后自动开启主控干员技能</div>
           </div>
           <button id="btn-auto-skill" class="btn btn-outline btn-sm setting-action" type="button">已关闭</button>
+        </div>
+        <div class="setting-row">
+          <div class="setting-meta">
+            <div class="setting-label">渲染画质</div>
+            <div class="setting-sub">卡顿时切「优先流畅」；高分屏想更清晰切「优先清晰」</div>
+          </div>
+          <button id="btn-render-quality" class="btn btn-outline btn-sm setting-action" type="button">自动（动态降采样）</button>
+        </div>
+        <div class="setting-row">
+          <div class="setting-meta">
+            <div class="setting-label">显示帧率</div>
+            <div class="setting-sub">右上角显示 FPS、渲染精度与画布像素量</div>
+          </div>
+          <button id="btn-show-fps" class="btn btn-outline btn-sm setting-action" type="button">已关闭</button>
         </div>
         <div class="setting-row">
           <div class="setting-meta">
@@ -521,11 +544,11 @@
     </div>
   </div>
 
-  <script src="js/data.js"></script>
-  <script src="js/pixelart.js"></script>
-  <script src="js/assets.js"></script>
-  <script src="js/audio.js"></script>
-  <script src="js/engine.js"></script>
-  <script src="js/ui.js"></script>
+  <script src="js/data.js?v=myd4uwea"></script>
+  <script src="js/pixelart.js?v=myd4uwea"></script>
+  <script src="js/assets.js?v=myd4uwea"></script>
+  <script src="js/audio.js?v=myd4uwea"></script>
+  <script src="js/engine.js?v=myd4uwea"></script>
+  <script src="js/ui.js?v=myd4uwea"></script>
 </body>
 </html>

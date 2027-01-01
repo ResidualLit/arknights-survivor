@@ -1,0 +1,16 @@
+# Normalise line endings so the repo does not churn on Windows/macOS/Linux
+* text=auto eol=lf
+
+# Binary assets must never be converted
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.mp3 binary
+*.ogg binary
+
+# Keep generated/tooling noise out of diffs
+node_modules/ binary

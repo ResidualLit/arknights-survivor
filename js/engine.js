@@ -759,15 +759,31 @@ window.ARK.Engine = (function () {
     const px = state.player.x;
     const py = state.player.y;
     const type = state.map.hazardType;
+    const TAU = Math.PI * 2;
+    // 开局播种：角度按等分环带铺开（带抖动），寿命逐个错开，
+    // 避免一开始就挤出四五块叠在同一个方向、又同时一起消失。
+    const ringAngle = (i, n) => (i / n) * TAU + (Math.random() - 0.5) * (TAU / n) * 0.55;
 
     if (type === 'frost') {
-      for (let i = 0; i < 6; i++) spawnFrostCrystal(px, py, 260 + Math.random() * 480);
+      const n = 6;
+      for (let i = 0; i < n; i++) {
+        spawnFrostCrystal(px, py, 300 + Math.random() * 380, ringAngle(i, n), i * 2.6);
+      }
     } else if (type === 'nethersea') {
-      for (let i = 0; i < 6; i++) spawnNetherseaPatch(px, py, 220 + Math.random() * 450);
+      const n = 6;
+      for (let i = 0; i < n; i++) {
+        spawnNetherseaPatch(px, py, 260 + Math.random() * 360, ringAngle(i, n), i * 3.4);
+      }
     } else if (type === 'halo') {
-      for (let i = 0; i < 4; i++) spawnHaloZone(px, py, 160 + Math.random() * 340);
+      const n = 4;
+      for (let i = 0; i < n; i++) {
+        spawnHaloZone(px, py, 200 + Math.random() * 300, ringAngle(i, n), i * 3.2);
+      }
     } else if (type === 'ink_duality') {
-      for (let i = 0; i < 5; i++) spawnInkZone(px, py, 140 + Math.random() * 380, i % 2 === 0 ? 'bright' : 'dark');
+      const n = 6;
+      for (let i = 0; i < n; i++) {
+        spawnInkZone(px, py, 200 + Math.random() * 300, i % 2 === 0 ? 'bright' : 'dark', ringAngle(i, n), i * 2.8);
+      }
     }
   }
 
@@ -838,59 +854,107 @@ window.ARK.Engine = (function () {
     });
   }
 
-  function spawnFrostCrystal(cx, cy, dist) {
-    const a = Math.random() * Math.PI * 2;
-    const pos = clampToWorld(cx + Math.cos(a) * dist, cy + Math.sin(a) * dist, 110);
+  // 特殊地形投放点：不再纯随机取角，而是在一圈候选点里挑「与已有地形圈间隙最大」的那个，
+  // 让圈与圈彼此错开铺在周围，而不是几块叠在同一处。
+  const HAZARD_TAU = Math.PI * 2;
+  function pickHazardSpot(cx, cy, minR, maxR, radius) {
+    // 黄金角步进：每次投放的候选扇区都会旋转，不会总落在同一个方向
+    const phase = (state.time * 2.39996) % HAZARD_TAU;
+    let best = null;
+    // 两轮候选：先按正常环带找，挤不下就把环带往外推一圈再找
+    for (let pass = 0; pass < 2; pass++) {
+      const lo = pass === 0 ? minR : minR * 1.3;
+      const hi = pass === 0 ? maxR : maxR * 1.7;
+      const span = Math.max(1, hi - lo);
+      for (let i = 0; i < 10; i++) {
+        const a = phase + pass * 0.7 + (i / 10) * HAZARD_TAU + (Math.random() - 0.5) * 0.5;
+        const d = lo + Math.random() * span;
+        const pos = clampToWorld(cx + Math.cos(a) * d, cy + Math.sin(a) * d, 130);
+        let gap = Infinity;
+        for (let k = 0; k < state.hazards.length; k++) {
+          const o = state.hazards[k];
+          const g = dist(pos.x, pos.y, o.x, o.y) - (o.r + radius) * 0.95;
+          if (g < gap) gap = g;
+        }
+        if (gap === Infinity) return { x: pos.x, y: pos.y, gap: gap };
+        if (!best || gap > best.gap) best = { x: pos.x, y: pos.y, gap: gap };
+        if (gap > 48) return { x: pos.x, y: pos.y, gap: gap };
+      }
+      if (best && best.gap > 8) return best;
+    }
+    // 挤不开就不放：宁可这一波少一块地形，也不要两块叠成一坨
+    return best && best.gap >= 0 ? best : null;
+  }
+
+  function spawnFrostCrystal(cx, cy, band, angle, lifeBonus) {
+    const r = 95 + Math.random() * 30;
+    const pos = angle != null
+      ? clampToWorld(cx + Math.cos(angle) * band, cy + Math.sin(angle) * band, 130)
+      : pickHazardSpot(cx, cy, band, band * 1.32, r);
+    if (!pos) return;
+    const life = 14 + Math.random() * 6 + (lifeBonus || 0);
     state.hazards.push({
       type: 'frost',
       x: pos.x,
       y: pos.y,
-      r: 95 + Math.random() * 30,
-      life: 14 + Math.random() * 6,
-      maxLife: 20,
+      r: r,
+      life: life,
+      maxLife: Math.max(20, life),
       pulse: Math.random() * Math.PI * 2
     });
   }
 
-  function spawnNetherseaPatch(cx, cy, dist) {
-    const a = Math.random() * Math.PI * 2;
-    const pos = clampToWorld(cx + Math.cos(a) * dist, cy + Math.sin(a) * dist, 100);
+  function spawnNetherseaPatch(cx, cy, band, angle, lifeBonus) {
+    const r = 72 + Math.random() * 38;
+    const pos = angle != null
+      ? clampToWorld(cx + Math.cos(angle) * band, cy + Math.sin(angle) * band, 120)
+      : pickHazardSpot(cx, cy, band, band * 1.32, r);
+    if (!pos) return;
+    const life = 18 + Math.random() * 8 + (lifeBonus || 0);
     state.hazards.push({
       type: 'nethersea',
       x: pos.x,
       y: pos.y,
-      r: 72 + Math.random() * 38,
-      life: 18 + Math.random() * 8,
-      maxLife: 26,
+      r: r,
+      life: life,
+      maxLife: Math.max(26, life),
       pulse: Math.random() * Math.PI * 2
     });
   }
 
-  function spawnHaloZone(cx, cy, dist) {
-    const a = Math.random() * Math.PI * 2;
-    const pos = clampToWorld(cx + Math.cos(a) * dist, cy + Math.sin(a) * dist, 120);
+  function spawnHaloZone(cx, cy, band, angle, lifeBonus) {
+    const r = 105;
+    const pos = angle != null
+      ? clampToWorld(cx + Math.cos(angle) * band, cy + Math.sin(angle) * band, 130)
+      : pickHazardSpot(cx, cy, band, band * 1.32, r);
+    if (!pos) return;
+    const life = 16 + (lifeBonus || 0);
     state.hazards.push({
       type: 'halo',
       x: pos.x,
       y: pos.y,
-      r: 105,
-      life: 16,
-      maxLife: 16,
+      r: r,
+      life: life,
+      maxLife: Math.max(16, life),
       pulse: Math.random() * Math.PI * 2
     });
   }
 
-  function spawnInkZone(cx, cy, dist, mode) {
-    const a = Math.random() * Math.PI * 2;
-    const pos = clampToWorld(cx + Math.cos(a) * dist, cy + Math.sin(a) * dist, 120);
+  function spawnInkZone(cx, cy, band, mode, angle, lifeBonus) {
+    const r = 112;
+    const pos = angle != null
+      ? clampToWorld(cx + Math.cos(angle) * band, cy + Math.sin(angle) * band, 130)
+      : pickHazardSpot(cx, cy, band, band * 1.32, r);
+    if (!pos) return;
+    const life = 20 + (lifeBonus || 0);
     state.hazards.push({
       type: 'ink',
       mode: mode || (Math.random() < 0.5 ? 'bright' : 'dark'),
       x: pos.x,
       y: pos.y,
-      r: 112,
-      life: 20,
-      maxLife: 20,
+      r: r,
+      life: life,
+      maxLife: Math.max(20, life),
       pulse: Math.random() * Math.PI * 2
     });
   }
@@ -2149,12 +2213,16 @@ window.ARK.Engine = (function () {
     }
 
     state.hazardSpawnTimer -= dt;
-    if (state.hazardSpawnTimer <= 0 && state.hazards.length < 8) {
-      state.hazardSpawnTimer = type === 'halo' ? 4.5 : 3.8;
-      if (type === 'frost') spawnFrostCrystal(p.x, p.y, 180 + Math.random() * 340);
-      else if (type === 'nethersea') spawnNetherseaPatch(p.x, p.y, 150 + Math.random() * 320);
-      else if (type === 'halo') spawnHaloZone(p.x, p.y, 140 + Math.random() * 280);
-      else if (type === 'ink_duality') spawnInkZone(p.x, p.y, 140 + Math.random() * 320, state.yanMode);
+    if (state.hazardSpawnTimer <= 0) {
+      // 节奏带 ±20% 抖动，不再像节拍器一样每次间隔一模一样
+      const base = type === 'halo' ? 4.5 : 3.8;
+      state.hazardSpawnTimer = base * (0.8 + Math.random() * 0.46);
+      if (state.hazards.length < 9) {
+        if (type === 'frost') spawnFrostCrystal(p.x, p.y, 190 + Math.random() * 300);
+        else if (type === 'nethersea') spawnNetherseaPatch(p.x, p.y, 165 + Math.random() * 280);
+        else if (type === 'halo') spawnHaloZone(p.x, p.y, 160 + Math.random() * 260);
+        else if (type === 'ink_duality') spawnInkZone(p.x, p.y, 155 + Math.random() * 280, state.yanMode);
+      }
     }
 
     for (let i = state.hazards.length - 1; i >= 0; i--) {

@@ -770,16 +770,24 @@ window.ARK = window.ARK || {};
     };
   }
 
-  function showChestModal(payload) {
-    el('chest-tier').textContent = payload.tierLabel || '罗德岛精英补给箱';
-    el('chest-rewards').innerHTML = (payload.rewards || [])
-      .map((r) => {
+  // Chest selection state: 5-link chest = pick 2 of 5, 3-link chest = pick 1 of 3
+  let chestPayload = null;
+  let chestPicks = [];
+
+  function renderChestCards() {
+    if (!chestPayload) return;
+    const rewards = chestPayload.rewards || [];
+    const pickable = (chestPayload.picks || 0) > 0;
+    el('chest-rewards').innerHTML = rewards
+      .map((r, i) => {
         let iconSrc = null;
         if (r.type === 'evo' || r.type === 'support') iconSrc = r.id ? Assets.getSrc(`op_${r.id}_avatar`) : null;
         else if (r.type === 'relic') iconSrc = r.id ? Assets.getSrc(`relic_${r.id}`) : null;
         else if (r.type === 'ingot') iconSrc = Assets.getSrc('icon_ingot');
+        const chosen = chestPicks.indexOf(i) !== -1;
         return `
-        <div class="chest-reward-item ${r.type === 'evo' ? 'evo' : ''}" style="border-left-color:${r.color || '#facc15'}">
+        <div class="chest-reward-item ${r.type === 'evo' ? 'evo' : ''}${pickable ? ' pickable' : ''}${chosen ? ' picked' : ''}" data-idx="${i}" style="border-left-color:${r.color || '#facc15'}">
+          <div class="chest-pick-mark">${chosen ? '✓' : ''}</div>
           <div class="draft-icon-box sm" style="border-color:${r.color || '#facc15'}">${iconSrc ? `<img src="${iconSrc}" alt="">` : (r.type === 'evo' ? '★' : '◈')}</div>
           <div class="chest-reward-text">
             <b>${r.title}</b>
@@ -788,6 +796,61 @@ window.ARK = window.ARK || {};
         </div>`;
       })
       .join('');
+    if (pickable) {
+      Array.prototype.forEach.call(el('chest-rewards').querySelectorAll('.chest-reward-item'), (node) => {
+        node.onclick = () => toggleChestPick(Number(node.dataset.idx));
+      });
+    }
+    updateChestConfirm();
+  }
+
+  function toggleChestPick(idx) {
+    if (!chestPayload) return;
+    const need = chestPayload.picks || 0;
+    if (need <= 0) return;
+    const at = chestPicks.indexOf(idx);
+    if (at !== -1) {
+      chestPicks.splice(at, 1);
+      Audio.click();
+    } else if (chestPicks.length >= need) {
+      showToast(`本箱最多挑选 ${need} 项，请先取消其他选项`, '#facc15');
+      return;
+    } else {
+      chestPicks.push(idx);
+      Audio.click();
+    }
+    renderChestCards();
+  }
+
+  function updateChestConfirm() {
+    if (!chestPayload) return;
+    const need = chestPayload.picks || 0;
+    const total = (chestPayload.rewards || []).length;
+    const btn = el('btn-chest-confirm');
+    const hint = el('chest-hint');
+    if (need > 0) {
+      const left = need - chestPicks.length;
+      btn.textContent = left > 0 ? `还需选择 ${left} 项` : '确认领取并继续作战';
+      btn.disabled = left > 0;
+      if (hint) {
+        hint.textContent = `战术补给受限：从 ${total} 项中挑选 ${need} 项收入囊中，其余作废`;
+        hint.classList.toggle('done', left === 0);
+      }
+    } else {
+      btn.textContent = '收入囊中并继续作战';
+      btn.disabled = false;
+      if (hint) {
+        hint.textContent = '全部补给已直接入账';
+        hint.classList.add('done');
+      }
+    }
+  }
+
+  function showChestModal(payload) {
+    chestPayload = payload || { rewards: [] };
+    chestPicks = [];
+    el('chest-tier').textContent = chestPayload.tierLabel || '罗德岛精英补给箱';
+    renderChestCards();
     el('chest-modal').classList.remove('hidden');
   }
 
@@ -1380,8 +1443,17 @@ window.ARK = window.ARK || {};
     Engine.robKannott(currentShopItems);
   };
   el('btn-chest-confirm').onclick = () => {
+    const need = chestPayload ? chestPayload.picks || 0 : 0;
+    if (need > 0 && chestPicks.length < need) {
+      showToast(`还需选择 ${need - chestPicks.length} 项补给`, '#facc15');
+      return;
+    }
     Audio.click();
+    const picked = chestPicks.slice();
     el('chest-modal').classList.add('hidden');
+    chestPayload = null;
+    chestPicks = [];
+    if (need > 0) Engine.applyChestPicks(picked);
     Engine.closeChest();
   };
   el('btn-result-endless').onclick = () => {

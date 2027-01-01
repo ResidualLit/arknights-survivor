@@ -123,6 +123,9 @@ window.ARK.Engine = (function () {
   // Cached CanvasPattern instances - rebuilding a pattern every frame is costly
   const patCache = { map: null, mapKey: '', wall: null, wallKey: '' };
 
+  // Chest candidates waiting for the player to pick (nothing is granted until then)
+  let pendingChest = null;
+
   function init(canvasEl, callbacks) {
     canvas = canvasEl;
     ctx = canvas.getContext('2d');
@@ -3362,6 +3365,7 @@ window.ARK.Engine = (function () {
     const rewards = [];
     let isEvolution = false;
     let tierLabel = '罗德岛精英补给箱';
+    let picksNeeded = 0;
 
     // Check Module Evolution recipes first
     const evos = Object.values(D.EVOLUTIONS || {});
@@ -3396,32 +3400,90 @@ window.ARK.Engine = (function () {
       const roll = Math.random();
       const lucky = hasRelic('lucky_dice');
       const count = roll < (lucky ? 0.22 : 0.1) ? 5 : roll < (lucky ? 0.62 : 0.35) ? 3 : 1;
-      tierLabel = count === 5 ? '★ 黄金五连超级宝箱 ★' : count === 3 ? '三连战术宝箱' : '罗德岛精英补给箱';
+      // 5-link chest = pick 2 of 5, 3-link chest = pick 1 of 3, single chest grants directly
+      picksNeeded = count >= 5 ? 2 : count === 3 ? 1 : 0;
+      tierLabel =
+        count === 5
+          ? '★ 黄金五连超级宝箱 · 五选二 ★'
+          : count === 3
+          ? '三连战术宝箱 · 三选一'
+          : '罗德岛精英补给箱';
+      const usedSup = Object.create(null);
+      const usedRelic = Object.create(null);
       for (let i = 0; i < count; i++) {
-        const supPool = Object.keys(state.supports).filter((id) => state.supports[id].level < 5);
-        const relicPool = Object.keys(D.RELICS).filter((id) => id !== 'patriot_emblem' && !hasRelic(id));
+        const supPool = Object.keys(state.supports).filter((id) => state.supports[id].level < 5 && !usedSup[id]);
+        const relicPool = Object.keys(D.RELICS).filter((id) => id !== 'patriot_emblem' && !hasRelic(id) && !usedRelic[id]);
         if (supPool.length > 0 && Math.random() < 0.55) {
           const sid = supPool[Math.floor(Math.random() * supPool.length)];
-          state.supports[sid].level++;
+          usedSup[sid] = true;
           const sd = D.SUPPORTS[sid];
-          rewards.push({ type: 'support', id: sid, title: `${sd.name} Lv.${state.supports[sid].level}`, desc: sd.levels[state.supports[sid].level - 1], color: sd.color });
+          const lv = state.supports[sid].level;
+          rewards.push({
+            type: 'support',
+            id: sid,
+            title: `${sd.name} Lv.${lv} → Lv.${lv + 1}`,
+            desc: sd.levels[lv],
+            color: sd.color
+          });
         } else if (relicPool.length > 0) {
           const rid = relicPool[Math.floor(Math.random() * relicPool.length)];
-          addRelic(rid);
+          usedRelic[rid] = true;
           const rd = D.RELICS[rid];
           rewards.push({ type: 'relic', id: rid, title: `藏品 · ${rd.name}`, desc: rd.desc, color: rd.color });
         } else {
-          state.ingots += 15;
           rewards.push({ type: 'ingot', title: '+15 源石锭', desc: '可用于黑市采购与金酒之杯叠层', color: '#facc15' });
         }
       }
+      if (picksNeeded === 0) {
+        // Single chest: nothing to choose, hand it over immediately
+        rewards[0] = grantChestReward(rewards[0]);
+        addToast(`获得【${rewards[0].title}】`, rewards[0].color || '#facc15');
+      }
     }
 
-    if (uiCallbacks.onChestOpen) uiCallbacks.onChestOpen({ tierLabel, isEvolution, rewards });
+    pendingChest = picksNeeded > 0 ? { rewards, picks: picksNeeded } : null;
+    if (uiCallbacks.onChestOpen) uiCallbacks.onChestOpen({ tierLabel, isEvolution, rewards, picks: picksNeeded });
     if (uiCallbacks.onHudUpdate) uiCallbacks.onHudUpdate(getHudSnapshot());
   }
 
+  function grantChestReward(c) {
+    const D = window.ARK.DATA;
+    if (!c) return c;
+    if (c.type === 'support') {
+      const sup = state.supports[c.id];
+      if (sup && sup.level < 5) {
+        sup.level++;
+        const sd = D.SUPPORTS[c.id];
+        return Object.assign({}, c, { title: `${sd.name} Lv.${sup.level}`, desc: sd.levels[sup.level - 1] });
+      }
+      return c;
+    }
+    if (c.type === 'relic') {
+      if (!hasRelic(c.id)) addRelic(c.id);
+      return c;
+    }
+    if (c.type === 'ingot') {
+      state.ingots += 15;
+      return c;
+    }
+    return c;
+  }
+
+  function applyChestPicks(indices) {
+    const cands = (pendingChest && pendingChest.rewards) || [];
+    const picked = (indices || []).filter((i) => cands[i]);
+    pendingChest = null;
+    const granted = picked.map((i) => {
+      const g = grantChestReward(cands[i]);
+      addToast(`获得【${g.title}】`, g.color || '#facc15');
+      return g;
+    });
+    if (granted.length > 0 && uiCallbacks.onHudUpdate) uiCallbacks.onHudUpdate(getHudSnapshot());
+    return granted;
+  }
+
   function closeChest() {
+    pendingChest = null;
     resumeAfterModal();
   }
 
@@ -4924,6 +4986,7 @@ window.ARK.Engine = (function () {
     robKannott,
     closeShop,
     closeChest,
+    applyChestPicks,
     getHudSnapshot
   };
 })();

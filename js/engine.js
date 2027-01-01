@@ -474,6 +474,8 @@ window.ARK.Engine = (function () {
   let fpsEma = 60;
   let adaptTimer = 0;
   let lastDownscaleAt = 0;
+  let fpsCap = 0;
+  let pendingDt = 0;
   const intervalSamples = [];
 
   function qualityPreset() {
@@ -524,13 +526,27 @@ window.ARK.Engine = (function () {
     return qualityMode;
   }
 
+  function setFpsCap(cap) {
+    const n = Number(cap);
+    fpsCap = [0, 30, 45, 60].indexOf(n) !== -1 ? n : 0;
+    pendingDt = 0;
+    lastTs = performance.now();
+    intervalSamples.length = 0;
+    return fpsCap;
+  }
+
+  function getFpsCap() {
+    return fpsCap;
+  }
+
   function getPerfStats() {
     return {
       fps: Math.round(fpsEma * 10) / 10,
       cost: Math.round(frameCostEma * 10) / 10,
       dpr: Math.round(currentDpr * 100) / 100,
       pixels: canvas ? canvas.width * canvas.height : 0,
-      mode: qualityMode
+      mode: qualityMode,
+      cap: fpsCap
     };
   }
 
@@ -1643,8 +1659,24 @@ window.ARK.Engine = (function () {
   function loop(ts) {
     if (!state || !state.running) return;
     const rawDt = (ts - lastTs) / 1000;
-    const dt = Math.min(0.05, Math.max(0.001, rawDt));
     lastTs = ts;
+
+    // Optional frame-rate cap: very large windows make the browser's full-screen
+    // composite expensive, and capping the rate is the one lever that cuts *all*
+    // per-frame work proportionally. Skipped time is accumulated so physics stays
+    // identical - only the number of rendered frames drops.
+    let dt;
+    if (fpsCap > 0) {
+      pendingDt += Math.min(0.25, Math.max(0, rawDt));
+      if (pendingDt * 1000 < 1000 / fpsCap - 1.5) {
+        if (state && state.running) rafId = requestAnimationFrame(loop);
+        return;
+      }
+      dt = Math.min(0.05, Math.max(0.001, pendingDt));
+      pendingDt = 0;
+    } else {
+      dt = Math.min(0.05, Math.max(0.001, rawDt));
+    }
 
     // One DOM check per frame instead of several (loop + update + render used to each ask)
     const blocked = hasBlockingModalOpen();
@@ -1667,25 +1699,28 @@ window.ARK.Engine = (function () {
     // Frame cost / pacing telemetry + dynamic resolution
     const cost = performance.now() - t0;
     frameCostEma += (cost - frameCostEma) * 0.05;
-    if (rawDt > 0.0005) fpsEma += (Math.min(1 / rawDt, 144) - fpsEma) * 0.05;
+    if (rawDt > 0.0005) fpsEma += (Math.min(1 / dt, 144) - fpsEma) * 0.05;
     // Dynamic resolution. In-loop timers only see recorded canvas commands - the real
     // raster/compositing cost shows up as a longer rAF interval, so drive the decision
-    // from the achieved frame interval instead.
-    if (qualityPreset().adaptive && !blocked && !state.paused && state.running) {
-      intervalSamples.push(dt > 0 ? (rawDt > 0 ? rawDt : dt) : 0.016);
+    // from the achieved frame interval instead. The tail (p90) matters as much as the
+    // median: a window can hold 60fps on average and still visibly stutter when a
+    // quarter of the frames miss their slot on a large viewport.
+    if (qualityPreset().adaptive && !blocked && !state.paused && state.running && fpsCap === 0) {
+      intervalSamples.push(rawDt > 0 ? rawDt : 0.016);
       if (intervalSamples.length > 90) intervalSamples.shift();
       adaptTimer += Math.min(0.5, rawDt > 0 ? rawDt : 0.016);
-      if (adaptTimer >= 2 && intervalSamples.length >= 20) {
+      if (adaptTimer >= 1.5 && intervalSamples.length >= 24) {
         adaptTimer = 0;
         const sorted = intervalSamples.slice().sort((a, b) => a - b);
         const medianMs = sorted[Math.floor(sorted.length * 0.5)] * 1000;
-        if (medianMs > 21 && renderScale > 0.62) {
-          renderScale = Math.max(0.62, renderScale * 0.85);
+        const p90Ms = sorted[Math.max(0, Math.floor(sorted.length * 0.9) - 1)] * 1000;
+        if ((medianMs > 21 || p90Ms > 20) && renderScale > 0.5) {
+          renderScale = Math.max(0.5, renderScale * 0.85);
           lastDownscaleAt = performance.now();
           intervalSamples.length = 0;
           applyResolution();
-        } else if (medianMs < 14 && renderScale < 1 && performance.now() - lastDownscaleAt > 12000) {
-          // Only climbs back on displays clearly faster than 60Hz, and never right after a
+        } else if (medianMs < 15 && p90Ms < 16 && renderScale < 1 && performance.now() - lastDownscaleAt > 12000) {
+          // Only climbs back on hardware clearly faster than 60Hz, and never right after a
           // drop: this keeps the resolution from visibly pumping up and down.
           renderScale = Math.min(1, renderScale * 1.05);
           intervalSamples.length = 0;
@@ -3630,6 +3665,7 @@ window.ARK.Engine = (function () {
       fps: Math.round(fpsEma * 10) / 10,
       renderScale: Math.round(currentDpr * 100) / 100,
       renderPixels: canvas ? canvas.width * canvas.height : 0,
+      perfCap: fpsCap,
       mapId: state.mapId,
       mapName: state.map.name,
       hazardType: state.map.hazardType,
@@ -3701,8 +3737,16 @@ window.ARK.Engine = (function () {
     const h = window.innerHeight;
     const m = state.map;
 
-    ctx.fillStyle = m.bg;
-    ctx.fillRect(0, 0, w, h);
+    const mapImg = window.ARK.Assets.getImage(`map_${state.mapId}`);
+    const pxTile = (!mapImg && window.ARK.PixelArt) ? window.ARK.PixelArt.getMapTile(state.mapId) : null;
+    const mapSrc = mapImg || pxTile;
+    // The generated pixel-art tile is fully opaque and the pattern fill below covers the
+    // whole viewport, so the flat background pass is pure waste in that case (it is one
+    // full-screen fill every frame). Only fill when something can actually show through.
+    if (!mapSrc || mapImg) {
+      ctx.fillStyle = m.bg;
+      ctx.fillRect(0, 0, w, h);
+    }
 
     const sx = state.shake > 0 ? (Math.random() - 0.5) * state.shake * 1.6 : 0;
     const sy = state.shake > 0 ? (Math.random() - 0.5) * state.shake * 1.6 : 0;
@@ -3713,9 +3757,6 @@ window.ARK.Engine = (function () {
     ctx.translate(ox, oy);
 
     ctx.imageSmoothingEnabled = false;
-    const mapImg = window.ARK.Assets.getImage(`map_${state.mapId}`);
-    const pxTile = (!mapImg && window.ARK.PixelArt) ? window.ARK.PixelArt.getMapTile(state.mapId) : null;
-    const mapSrc = mapImg || pxTile;
     if (mapSrc) {
       // Pattern is cached; only re-created when the map or its image source changes.
       // For photo maps the dark tint is baked into the cached tile, so the frame needs
@@ -5151,6 +5192,8 @@ window.ARK.Engine = (function () {
     applyChestPicks,
     setRenderQuality,
     getRenderQuality,
+    setFpsCap,
+    getFpsCap,
     getPerfStats,
     getBlockingModalIds: () => BLOCKING_MODAL_IDS.slice(),
     getHudSnapshot

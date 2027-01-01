@@ -495,7 +495,7 @@ window.ARK = window.ARK || {};
 
     if (showFps) {
       const mp = snap.renderPixels ? (snap.renderPixels / 1e6).toFixed(1) : '0';
-      hudText('perf-badge', `${Math.round(snap.fps || 0)} FPS · ${(snap.renderScale || 1).toFixed(2)}x · ${mp}MP`);
+      hudText('perf-badge', `${Math.round(snap.fps || 0)} FPS${snap.perfCap ? ' / 上限' + snap.perfCap : ''} · ${(snap.renderScale || 1).toFixed(2)}x · ${mp}MP`);
     }
 
     const yanChip = el('hud-yan-chip');
@@ -1423,6 +1423,32 @@ window.ARK = window.ARK || {};
       const stats = Engine.getPerfStats ? Engine.getPerfStats() : null;
       const px = stats ? Math.round((stats.pixels || 0) / 1e4) / 100 : 0;
       showToast(`画质：${QUALITY_LABEL[qualityMode]}（画布约 ${px} 百万像素）`, '#22d3ee');
+    };
+  }
+  // Frame-rate cap: the one lever that cuts every per-frame cost at once, which matters
+  // most on very large windows where the browser's full-screen composite dominates.
+  const CAP_ORDER = [0, 60, 45, 30];
+  let fpsCap = 0;
+  try { fpsCap = Number(localStorage.getItem('ark_fpscap_v1') || 0); } catch (e) {}
+  if (CAP_ORDER.indexOf(fpsCap) === -1) fpsCap = 0;
+  if (Engine.setFpsCap) Engine.setFpsCap(fpsCap);
+  const capBtn = el('btn-fps-cap');
+  if (capBtn) {
+    const syncCapLabel = () => {
+      capBtn.textContent = fpsCap === 0 ? '不限制' : `${fpsCap} FPS`;
+    };
+    syncCapLabel();
+    capBtn.onclick = () => {
+      const idx = CAP_ORDER.indexOf(fpsCap);
+      fpsCap = CAP_ORDER[(idx + 1) % CAP_ORDER.length];
+      try { localStorage.setItem('ark_fpscap_v1', String(fpsCap)); } catch (e) {}
+      if (Engine.setFpsCap) Engine.setFpsCap(fpsCap);
+      syncCapLabel();
+      Audio.click();
+      showToast(
+        fpsCap === 0 ? '帧率上限：不限制（自动画质生效）' : `帧率上限：${fpsCap} FPS（自动降采样暂停）`,
+        '#22d3ee'
+      );
     };
   }
   let showFps = false;

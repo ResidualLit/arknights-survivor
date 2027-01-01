@@ -4273,16 +4273,8 @@ window.ARK.Engine = (function () {
       const sup = state.supports[id];
       const def = window.ARK.DATA.SUPPORTS[id];
       if (!def || sup.x == null) return;
-      if (id === 'mlynar' && sup.maxCd) {
-        const ratio = Math.max(0, Math.min(1, (sup.charge || 0) / sup.maxCd));
-        ctx.save();
-        ctx.strokeStyle = ratio > 0.8 ? '#fef08a' : 'rgba(234, 179, 8, 0.7)';
-        ctx.lineWidth = ratio > 0.8 ? 3 : 2;
-        ctx.beginPath();
-        ctx.arc(sup.x, sup.y, 18, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * ratio);
-        ctx.stroke();
-        ctx.restore();
-      }
+      // 玛恩纳的充能环不再画在头顶：他的节奏是"蓄满一刀"，
+      // 常驻的冷却圆环只会让人误以为是普攻 CD，故不显示。
       const key = window.ARK.Assets.getImage(`op_${id}_sprite`) ? `op_${id}_sprite` : `op_${id}_avatar`;
       window.ARK.Assets.drawEntitySprite(ctx, key, sup.x, sup.y, 12, {
         borderColor: sup.evolved ? '#00d8ff' : sup.level >= 5 ? '#facc15' : def.color,

@@ -892,14 +892,16 @@ window.ARK.Engine = (function () {
       ? clampToWorld(cx + Math.cos(angle) * band, cy + Math.sin(angle) * band, 130)
       : pickHazardSpot(cx, cy, band, band * 1.32, r);
     if (!pos) return;
-    const life = 14 + Math.random() * 6 + (lifeBonus || 0);
+    const life = 55 + Math.random() * 20 + (lifeBonus || 0);
     state.hazards.push({
       type: 'frost',
       x: pos.x,
       y: pos.y,
       r: r,
       life: life,
-      maxLife: Math.max(20, life),
+      maxLife: Math.max(75, life),
+      age: 0,
+      alpha: 0,
       pulse: Math.random() * Math.PI * 2
     });
   }
@@ -910,14 +912,16 @@ window.ARK.Engine = (function () {
       ? clampToWorld(cx + Math.cos(angle) * band, cy + Math.sin(angle) * band, 120)
       : pickHazardSpot(cx, cy, band, band * 1.32, r);
     if (!pos) return;
-    const life = 18 + Math.random() * 8 + (lifeBonus || 0);
+    const life = 65 + Math.random() * 20 + (lifeBonus || 0);
     state.hazards.push({
       type: 'nethersea',
       x: pos.x,
       y: pos.y,
       r: r,
       life: life,
-      maxLife: Math.max(26, life),
+      maxLife: Math.max(85, life),
+      age: 0,
+      alpha: 0,
       pulse: Math.random() * Math.PI * 2
     });
   }
@@ -928,14 +932,16 @@ window.ARK.Engine = (function () {
       ? clampToWorld(cx + Math.cos(angle) * band, cy + Math.sin(angle) * band, 130)
       : pickHazardSpot(cx, cy, band, band * 1.32, r);
     if (!pos) return;
-    const life = 16 + (lifeBonus || 0);
+    const life = 50 + Math.random() * 15 + (lifeBonus || 0);
     state.hazards.push({
       type: 'halo',
       x: pos.x,
       y: pos.y,
       r: r,
       life: life,
-      maxLife: Math.max(16, life),
+      maxLife: Math.max(65, life),
+      age: 0,
+      alpha: 0,
       pulse: Math.random() * Math.PI * 2
     });
   }
@@ -946,7 +952,7 @@ window.ARK.Engine = (function () {
       ? clampToWorld(cx + Math.cos(angle) * band, cy + Math.sin(angle) * band, 130)
       : pickHazardSpot(cx, cy, band, band * 1.32, r);
     if (!pos) return;
-    const life = 20 + (lifeBonus || 0);
+    const life = 60 + Math.random() * 20 + (lifeBonus || 0);
     state.hazards.push({
       type: 'ink',
       mode: mode || (Math.random() < 0.5 ? 'bright' : 'dark'),
@@ -954,7 +960,9 @@ window.ARK.Engine = (function () {
       y: pos.y,
       r: r,
       life: life,
-      maxLife: Math.max(20, life),
+      maxLife: Math.max(80, life),
+      age: 0,
+      alpha: 0,
       pulse: Math.random() * Math.PI * 2
     });
   }
@@ -2208,6 +2216,11 @@ window.ARK.Engine = (function () {
       if (state.yanTimer <= 0) {
         state.yanTimer = 15;
         state.yanMode = state.yanMode === 'bright' ? 'dark' : 'bright';
+        // 灵气翻转时，场上已有的画境也跟着换色：地形不会作废，只是匹配关系变了
+        for (let k = 0; k < state.hazards.length; k++) {
+          const hz = state.hazards[k];
+          if (hz.type === 'ink') hz.mode = state.yanMode;
+        }
         addToast(`画境灵气切换：当前为【${state.yanMode === 'bright' ? '明 · 青玉' : '晦 · 朱砂'}】`, state.yanMode === 'bright' ? '#10b981' : '#ef4444');
       }
     }
@@ -2217,7 +2230,7 @@ window.ARK.Engine = (function () {
       // 节奏带 ±20% 抖动，不再像节拍器一样每次间隔一模一样
       const base = type === 'halo' ? 4.5 : 3.8;
       state.hazardSpawnTimer = base * (0.8 + Math.random() * 0.46);
-      if (state.hazards.length < 9) {
+      if (state.hazards.length < 12) {
         if (type === 'frost') spawnFrostCrystal(p.x, p.y, 190 + Math.random() * 300);
         else if (type === 'nethersea') spawnNetherseaPatch(p.x, p.y, 165 + Math.random() * 280);
         else if (type === 'halo') spawnHaloZone(p.x, p.y, 160 + Math.random() * 260);
@@ -2229,11 +2242,19 @@ window.ARK.Engine = (function () {
       const h = state.hazards[i];
       h.life -= dt;
       h.pulse += dt * 3;
+      h.age = (h.age || 0) + dt;
+      // 淡入 1.2s、淡出最后 4s：地形会出现得自然、消失得也自然，不再"啪"一下没掉
+      h.alpha = Math.min(1, h.age / 1.2, h.life / 4);
       if (h.life <= 0) {
         state.hazards.splice(i, 1);
         continue;
       }
       const d = dist(p.x, p.y, h.x, h.y);
+      // 无限地图：跑远的地形直接回收，名额让给玩家身边，免得身边刷不出新地形
+      if (d > 1700) {
+        state.hazards.splice(i, 1);
+        continue;
+      }
       if (d < h.r) {
         if (h.type === 'frost') p.inHazardSlow = true;
         else if (h.type === 'nethersea') addNervous(24 * dt);
@@ -4748,6 +4769,9 @@ window.ARK.Engine = (function () {
       const pulse = 0.85 + Math.sin(h.pulse) * 0.15;
       ctx.save();
       ctx.translate(h.x, h.y);
+      const hazAlpha = h.alpha == null ? 1 : h.alpha;
+      if (hazAlpha <= 0.01) { ctx.restore(); continue; }
+      ctx.globalAlpha = hazAlpha;
 
       if (h.type === 'frost') {
         // Authentic Arknights clustered square tactical frost-tile patch (NOT a circle!)

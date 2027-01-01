@@ -439,81 +439,125 @@ window.ARK = window.ARK || {};
     }, 1850);
   }
 
+  // --- HUD write caches: avoid touching the DOM when the value has not changed ---
+  const hudTextCache = Object.create(null);
+  const hudHtmlCache = Object.create(null);
+  const hudWidthCache = Object.create(null);
+  const hudColorCache = Object.create(null);
+  const hudBorderCache = Object.create(null);
+
+  function hudText(id, val) {
+    const v = String(val);
+    if (hudTextCache[id] === v) return;
+    hudTextCache[id] = v;
+    const node = el(id);
+    if (node && node.textContent !== v) node.textContent = v;
+  }
+
+  function hudHtml(id, val) {
+    if (hudHtmlCache[id] === val) return;
+    hudHtmlCache[id] = val;
+    const node = el(id);
+    if (node) node.innerHTML = val;
+  }
+
+  function hudWidth(id, pct) {
+    const v = `${pct}%`;
+    if (hudWidthCache[id] === v) return;
+    hudWidthCache[id] = v;
+    const node = el(id);
+    if (node) node.style.width = v;
+  }
+
+  function hudColor(id, val) {
+    if (hudColorCache[id] === val) return;
+    hudColorCache[id] = val;
+    const node = el(id);
+    if (node) node.style.color = val;
+  }
+
+  function hudBorderColor(id, val) {
+    if (hudBorderCache[id] === val) return;
+    hudBorderCache[id] = val;
+    const node = el(id);
+    if (node) node.style.borderColor = val;
+  }
+
   function updateHud(snap) {
     if (!snap) return;
-    el('hud-map-name').textContent = snap.mapName + (snap.endless ? ' [无尽]' : snap.diffId && snap.diffId !== 'normal' ? ` [${snap.diffTag}]` : '');
-    el('hud-timer').textContent = fmtTime(snap.time);
-    el('hud-level').textContent = snap.level;
-    el('hud-kills').textContent = snap.kills;
-    el('hud-ingots').textContent = snap.ingots;
-    el('hud-boss-cd').textContent = snap.boss ? '交战中' : fmtTime(snap.timeToBoss);
-    el('hud-xp-fill').style.width = `${Math.min(100, (snap.xp / snap.xpNeed) * 100)}%`;
+    hudText('hud-map-name', snap.mapName + (snap.endless ? ' [无尽]' : snap.diffId && snap.diffId !== 'normal' ? ` [${snap.diffTag}]` : ''));
+    hudText('hud-timer', fmtTime(snap.time));
+    hudText('hud-level', snap.level);
+    hudText('hud-kills', snap.kills);
+    hudText('hud-ingots', snap.ingots);
+    hudText('hud-boss-cd', snap.boss ? '交战中' : fmtTime(snap.timeToBoss));
+    hudWidth('hud-xp-fill', Math.min(100, (snap.xp / snap.xpNeed) * 100));
 
     const yanChip = el('hud-yan-chip');
     if (snap.hazardType === 'ink_duality') {
       yanChip.classList.remove('hidden');
       const isB = snap.yanMode === 'bright';
-      el('hud-yan-val').textContent = `${isB ? '明·青玉' : '晦·朱砂'} (${snap.yanTimer}s)`;
-      el('hud-yan-val').style.color = isB ? '#34d399' : '#f87171';
+      hudText('hud-yan-val', `${isB ? '明·青玉' : '晦·朱砂'} (${snap.yanTimer}s)`);
+      hudColor('hud-yan-val', isB ? '#34d399' : '#f87171');
     } else {
       yanChip.classList.add('hidden');
     }
 
-    el('hud-relics').innerHTML = snap.relics
+    hudHtml('hud-relics', snap.relics
       .map((rid) => {
         const r = D.RELICS[rid];
         if (!r) return '';
         const src = Assets.getSrc(`relic_${rid}`);
         return `<div class="relic-badge" style="border-color:${r.color}" title="${r.name}：${r.desc}">${src ? `<img src="${src}" alt="">` : r.icon}</div>`;
       })
-      .join('');
+      .join(''));
 
     const bossWrap = el('boss-bar-wrap');
     if (snap.boss) {
       bossWrap.classList.remove('hidden');
-      el('boss-name').textContent = snap.boss.name + (snap.boss.phase === 2 ? ' [二阶段]' : '');
-      el('boss-title').textContent = snap.boss.title;
-      el('boss-hp-text').textContent = `${snap.boss.hp} / ${snap.boss.maxHp}`;
-      el('boss-bar-fill').style.width = `${Math.max(0, (snap.boss.hp / snap.boss.maxHp) * 100)}%`;
+      hudText('boss-name', snap.boss.name + (snap.boss.phase === 2 ? ' [二阶段]' : ''));
+      hudText('boss-title', snap.boss.title);
+      hudText('boss-hp-text', `${snap.boss.hp} / ${snap.boss.maxHp}`);
+      hudWidth('boss-bar-fill', Math.max(0, (snap.boss.hp / snap.boss.maxHp) * 100));
     } else {
       bossWrap.classList.add('hidden');
     }
 
     const leadDef = D.LEADS[snap.leadId];
     const avSrc = Assets.getSrc(`op_${snap.leadId}_avatar`) || Assets.getSrc(`op_${snap.leadId}_sprite`);
-    el('hud-lead-avatar').style.borderColor = leadDef.color;
-    el('hud-lead-avatar').innerHTML = avSrc ? `<img src="${avSrc}" alt="">` : leadDef.icon;
-    el('hud-lead-name').textContent = snap.leadName;
+    hudBorderColor('hud-lead-avatar', leadDef.color);
+    hudHtml('hud-lead-avatar', avSrc ? `<img src="${avSrc}" alt="">` : leadDef.icon);
+    hudText('hud-lead-name', snap.leadName);
 
     const tags = [];
     if (snap.inHazardSlow) tags.push('寒气减速');
     if (snap.inHaloBoost) tags.push('光环共振+');
     if (snap.inYanMatch) tags.push('晦明双倍伤');
     if (snap.shield > 0) tags.push(`护盾 ${snap.shield}`);
-    el('hud-status-tags').textContent = tags.join(' · ');
+    hudText('hud-status-tags', tags.join(' · '));
 
-    el('hud-hp-fill').style.width = `${Math.max(0, Math.min(100, (snap.hp / snap.maxHp) * 100))}%`;
-    el('hud-hp-text').textContent = `${snap.hp} / ${snap.maxHp}`;
+    hudWidth('hud-hp-fill', Math.max(0, Math.min(100, (snap.hp / snap.maxHp) * 100)));
+    hudText('hud-hp-text', `${snap.hp} / ${snap.maxHp}`);
 
     const nervWrap = el('hud-nervous-wrap');
     if (snap.hazardType === 'nethersea' || snap.nervous > 0) {
       nervWrap.classList.remove('hidden');
-      el('hud-nervous-fill').style.width = `${Math.min(100, snap.nervous)}%`;
-      el('hud-nervous-text').textContent = `神经损伤 ${snap.nervous}%`;
+      hudWidth('hud-nervous-fill', Math.min(100, snap.nervous));
+      hudText('hud-nervous-text', `神经损伤 ${snap.nervous}%`);
     } else {
       nervWrap.classList.add('hidden');
     }
 
-    el('hud-sp-fill').style.width = `${Math.min(100, (snap.sp / snap.spMax) * 100)}%`;
-    el('hud-sp-text').textContent = snap.skillActive ? '技能展开中' : `SP ${snap.sp} / ${snap.spMax}`;
-    el('hud-skill-name').textContent = snap.skillName;
+    hudWidth('hud-sp-fill', Math.min(100, (snap.sp / snap.spMax) * 100));
+    hudText('hud-sp-text', snap.skillActive ? '技能展开中' : `SP ${snap.sp} / ${snap.spMax}`);
+    hudText('hud-skill-name', snap.skillName);
     const skillBtn = el('btn-cast-skill');
     const skillReady = snap.sp >= snap.spMax && !snap.skillActive;
     skillBtn.classList.toggle('ready', skillReady);
 
     const dashBtn = el('dash-btn');
     const dashCooling = snap.dashCd > 0.05;
-    el('hud-dash-cd').textContent = dashCooling ? `${snap.dashCd.toFixed(1)}s` : '闪避';
+    hudText('hud-dash-cd', dashCooling ? `${snap.dashCd.toFixed(1)}s` : '闪避');
     dashBtn.classList.toggle('ready', !dashCooling);
     dashBtn.classList.toggle('cooling', dashCooling);
 
@@ -522,14 +566,14 @@ window.ARK = window.ARK || {};
     const tc = el('touch-controls');
     tc.classList.toggle('hidden', !isTouchUI);
     const tSkillBtn = el('touch-skill-btn');
-    el('touch-skill-lbl').textContent = snap.skillActive ? '展开中' : skillReady ? snap.skillName : `SP ${snap.sp}`;
+    hudText('touch-skill-lbl', snap.skillActive ? '展开中' : skillReady ? snap.skillName : `SP ${snap.sp}`);
     tSkillBtn.classList.toggle('ready', skillReady);
     const tDashBtn = el('touch-dash-btn');
-    el('touch-dash-lbl').textContent = dashCooling ? `${snap.dashCd.toFixed(1)}s` : '闪避';
+    hudText('touch-dash-lbl', dashCooling ? `${snap.dashCd.toFixed(1)}s` : '闪避');
     tDashBtn.classList.toggle('ready', !dashCooling);
     tDashBtn.classList.toggle('cooling', dashCooling);
 
-    el('hud-supports').innerHTML = snap.supports
+    hudHtml('hud-supports', snap.supports
       .map((s) => {
         const def = D.SUPPORTS[s.id];
         const evo = s.evolved && D.EVOLUTIONS[s.id];
@@ -542,9 +586,9 @@ window.ARK = window.ARK || {};
           </div>
         `;
       })
-      .join('');
+      .join(''));
 
-    el('btn-mouse-toggle').textContent = snap.mouseFollow ? '鼠标跟随' : '键盘 WASD';
+    hudText('btn-mouse-toggle', snap.mouseFollow ? '鼠标跟随' : '键盘 WASD');
   }
 
   function getEvoHintForRelic(relicId, snap) {

@@ -120,6 +120,9 @@ window.ARK.Engine = (function () {
   // Game state
   let state = null;
 
+  // Cached CanvasPattern instances - rebuilding a pattern every frame is costly
+  const patCache = { map: null, mapKey: '', wall: null, wallKey: '' };
+
   function init(canvasEl, callbacks) {
     canvas = canvasEl;
     ctx = canvas.getContext('2d');
@@ -3495,25 +3498,28 @@ window.ARK.Engine = (function () {
     ctx.imageSmoothingEnabled = false;
     const mapImg = window.ARK.Assets.getImage(`map_${state.mapId}`);
     const pxTile = (!mapImg && window.ARK.PixelArt) ? window.ARK.PixelArt.getMapTile(state.mapId) : null;
-    if (mapImg) {
-      ctx.save();
-      ctx.imageSmoothingEnabled = false;
-      ctx.globalAlpha = 0.92;
-      const pattern = ctx.createPattern(mapImg, 'repeat');
-      if (pattern) {
-        ctx.fillStyle = pattern;
-        ctx.fillRect(state.cam.x - w / 2 - 40, state.cam.y - h / 2 - 40, w + 80, h + 80);
+    const mapSrc = mapImg || pxTile;
+    if (mapSrc) {
+      // Pattern is cached; only re-created when the map or its image source changes
+      const mapKey = state.mapId + (mapImg ? '|img:' + mapImg.src : '|px');
+      if (patCache.mapKey !== mapKey) {
+        patCache.map = ctx.createPattern(mapSrc, 'repeat');
+        patCache.mapKey = mapKey;
       }
-      // Subtle dark tint so projectiles and characters stay crisp & readable
-      ctx.globalAlpha = 0.14;
-      ctx.fillStyle = '#070a0f';
-      ctx.fillRect(state.cam.x - w / 2 - 40, state.cam.y - h / 2 - 40, w + 80, h + 80);
-      ctx.restore();
-    } else if (pxTile) {
-      const pattern = ctx.createPattern(pxTile, 'repeat');
+      const pattern = patCache.map;
       if (pattern) {
+        ctx.save();
+        ctx.imageSmoothingEnabled = false;
+        ctx.globalAlpha = mapImg ? 0.92 : 1;
         ctx.fillStyle = pattern;
         ctx.fillRect(state.cam.x - w / 2 - 40, state.cam.y - h / 2 - 40, w + 80, h + 80);
+        if (mapImg) {
+          // Subtle dark tint so projectiles and characters stay crisp & readable
+          ctx.globalAlpha = 0.14;
+          ctx.fillStyle = '#070a0f';
+          ctx.fillRect(state.cam.x - w / 2 - 40, state.cam.y - h / 2 - 40, w + 80, h + 80);
+        }
+        ctx.restore();
       }
     }
 
@@ -3552,9 +3558,13 @@ window.ARK.Engine = (function () {
 
     // Corridor walls for horizontal/vertical infinite maps
     const wallTile = window.ARK.PixelArt ? window.ARK.PixelArt.getWallTile(state.mapId) : null;
+    if (wallTile && patCache.wallKey !== state.mapId) {
+      patCache.wall = ctx.createPattern(wallTile, 'repeat');
+      patCache.wallKey = state.mapId;
+    }
     if (m.topology === 'horizontal') {
       const half = m.corridorHalf || 440;
-      ctx.fillStyle = wallTile ? (ctx.createPattern(wallTile, 'repeat') || '#292524') : '#292524';
+      ctx.fillStyle = wallTile ? (patCache.wall || '#292524') : '#292524';
       ctx.fillRect(startX, -half - 600, endX - startX, 600);
       ctx.fillRect(startX, half, endX - startX, 600);
       ctx.strokeStyle = m.borderColor;
@@ -3567,7 +3577,7 @@ window.ARK.Engine = (function () {
       ctx.stroke();
     } else if (m.topology === 'vertical') {
       const half = m.corridorHalf || 520;
-      ctx.fillStyle = wallTile ? (ctx.createPattern(wallTile, 'repeat') || '#1b1433') : '#1b1433';
+      ctx.fillStyle = wallTile ? (patCache.wall || '#1b1433') : '#1b1433';
       ctx.fillRect(-half - 600, startY, 600, endY - startY);
       ctx.fillRect(half, startY, 600, endY - startY);
       ctx.strokeStyle = m.borderColor;
@@ -4098,14 +4108,23 @@ window.ARK.Engine = (function () {
     }
     ctx.globalAlpha = 1;
 
-    // Damage numbers
+    // Damage numbers (font is set only when the size tier changes; shadow pass skipped in lite mode)
     ctx.textAlign = 'center';
+    const DN_FONT_SMALL = '700 13px "Microsoft YaHei", sans-serif';
+    const DN_FONT_BIG = '900 18px "Microsoft YaHei", sans-serif';
+    let lastFont = '';
     for (let i = 0; i < state.dmgNums.length; i++) {
       const dn = state.dmgNums[i];
       ctx.globalAlpha = Math.max(0, dn.life / dn.maxLife);
-      ctx.font = dn.big ? '900 18px "Microsoft YaHei", sans-serif' : '700 13px "Microsoft YaHei", sans-serif';
-      ctx.fillStyle = '#000';
-      ctx.fillText(dn.text, dn.x + 1, dn.y + 1);
+      const font = dn.big ? DN_FONT_BIG : DN_FONT_SMALL;
+      if (font !== lastFont) {
+        ctx.font = font;
+        lastFont = font;
+      }
+      if (!liteMode) {
+        ctx.fillStyle = '#000';
+        ctx.fillText(dn.text, dn.x + 1, dn.y + 1);
+      }
       ctx.fillStyle = dn.color;
       ctx.fillText(dn.text, dn.x, dn.y);
     }

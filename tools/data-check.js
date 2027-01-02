@@ -146,6 +146,26 @@ list(D.MEDALS).forEach((m) => {
   if (m.relic && !has(D.RELICS, m.relic)) problems.push(`medal ${m.id}: unknown relic "${m.relic}"`);
 });
 
+// 藏品：名字不得重复、稀有度必须合法、且每一件都要有独立的像素形象（pixelart.js 里的专属 case）
+(function checkRelicPixelArt() {
+  const pxSrc = fs.readFileSync(path.join(__dirname, '..', 'js', 'pixelart.js'), 'utf8');
+  const pxCases = new Set([...pxSrc.matchAll(/case '([a-z0-9_]+)':/g)].map((m) => m[1]));
+  const rarities = { N: 1, R: 1, SR: 1, SSR: 1, KEY: 1 };
+  const names = {};
+  let ssr = 0;
+  Object.entries(D.RELICS || {}).forEach(([id, r]) => {
+    if (r.id !== id) problems.push(`relic ${id}: id field "${r.id}" mismatch`);
+    if (!r.name) problems.push(`relic ${id}: missing name`);
+    else if (names[r.name]) problems.push(`relic ${id}: duplicate name "${r.name}" (also ${names[r.name]})`);
+    else names[r.name] = id;
+    if (!rarities[r.rarity]) problems.push(`relic ${id}: invalid rarity "${r.rarity}"`);
+    if (r.rarity === 'SSR') ssr++;
+    if (!pxCases.has(id)) problems.push(`relic ${id}: no dedicated pixel-art case in js/pixelart.js (会被通用图标顶替)`);
+    if (r.rarity === 'SSR' && !r.mods) problems.push(`relic ${id}: SSR relic without mods`);
+  });
+  if (!ssr) problems.push('relics: expected at least one SSR relic');
+})();
+
 console.log('counts:', JSON.stringify(counts));
 if (problems.length) {
   console.error(`FAIL: ${problems.length} problem(s)`);

@@ -16,6 +16,7 @@ window.ARK = window.ARK || {};
   let selectedContracts = [];
   let isPaused = false;
   let currentShopItems = [];
+  let currentShopRefresh = null;
   let rotateDismissed = false;
   let inBattle = false;
   let isTouchUI = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
@@ -614,7 +615,7 @@ window.ARK = window.ARK || {};
         const r = D.RELICS[rid];
         if (!r) return '';
         const src = Assets.getSrc(`relic_${rid}`);
-        return `<div class="relic-badge" style="border-color:${r.color}" title="${r.name}：${r.desc}">${src ? `<img src="${src}" alt="">` : r.icon}</div>`;
+        return `<div class="relic-badge${r.rarity === 'SSR' ? ' ssr-aura' : ''}" style="border-color:${r.color}" title="${r.name}：${r.desc}">${src ? `<img src="${src}" alt="">` : r.icon}</div>`;
       })
       .join(''));
 
@@ -721,6 +722,7 @@ window.ARK = window.ARK || {};
       let badgeHtml = '';
       let pipsHtml = '';
       let hintHtml = '';
+      let iconSs = '';
       const trackLabel = c.track === 'support' ? `支援位 ${c.slotText || ''}` : c.track === 'tactic' ? `战术位 ${c.slotText || ''}` : '后勤补给';
       const trackHtml = `<span class="track-tag track-${c.track || 'supply'}">${trackLabel}</span>`;
       if (c.kind === 'support') {
@@ -742,13 +744,20 @@ window.ARK = window.ARK || {};
         const rar = (rd && rd.rarity) || 'R';
         badgeHtml = `<span class="rarity-tag tag-${rar.toLowerCase()}">${rar}</span>`;
         hintHtml = getEvoHintForRelic(c.id, snap);
+        if (rar === 'SSR') {
+          iconSs = ' ssr-aura';
+          card.classList.add('ssr-card');
+        }
+        if (snap && snap.relicCap && snap.relics && snap.relics.length >= snap.relicCap) {
+          hintHtml += `<div class="evo-hint-badge" style="border-color:#f59e0b;color:#fcd34d">藏品栏已满：选中后可选「替换 / 分解」</div>`;
+        }
       } else {
         iconSrc = Assets.getSrc('supply_medkit');
         badgeHtml = `<span class="rarity-tag tag-n">补给</span>`;
       }
       card.innerHTML = `
         <div class="draft-card-head">
-          <div class="draft-icon-box" style="border-color:${c.color}">${iconSrc ? `<img src="${iconSrc}" alt="">` : iconFallback}</div>
+          <div class="draft-icon-box${iconSs}" style="border-color:${c.color}">${iconSrc ? `<img src="${iconSrc}" alt="">` : iconFallback}</div>
           <div class="draft-head-meta">
             <div class="draft-sub-row">${trackHtml}${badgeHtml}<span class="draft-sub">${c.subtitle}</span></div>
             <div class="draft-title">${c.title}</div>
@@ -770,7 +779,7 @@ window.ARK = window.ARK || {};
   function showLevelUpModal(choices, level, rerollCost, ingots, freeRerolls) {
     const snap = Engine.getHudSnapshot();
     const curSup = snap && snap.supports ? snap.supports.length : 0;
-    const maxSup = (snap && snap.maxSupports) || 6;
+    const maxSup = (snap && snap.maxSupports) || 3;
     const curRelics = snap && snap.relics ? snap.relics.length : 0;
     const relicCap = (snap && snap.relicCap) || 8;
     el('levelup-title').textContent = `Lv.${level} — 选择升级（支援 ${curSup} / ${maxSup} · 战术 ${curRelics} / ${relicCap}）`;
@@ -834,7 +843,7 @@ window.ARK = window.ARK || {};
         card.innerHTML = `
           ${isSold ? '<div class="sold-badge">已售罄</div>' : ''}
           <div class="draft-card-head">
-            <div class="draft-icon-box" style="border-color:${r.color}">${rSrc ? `<img src="${rSrc}" alt="">` : r.icon}</div>
+            <div class="draft-icon-box${rar === 'SSR' ? ' ssr-aura' : ''}" style="border-color:${r.color}">${rSrc ? `<img src="${rSrc}" alt="">` : r.icon}</div>
             <div class="draft-head-meta">
               <div class="draft-sub-row"><span class="rarity-tag tag-${rar.toLowerCase()}">${rar}</span><span class="draft-sub">藏品</span></div>
               <div class="draft-title">${r.name}</div>
@@ -851,14 +860,13 @@ window.ARK = window.ARK || {};
             bought[r.id] = true;
             renderShop();
           } else {
-            const cap = snap && snap.relicCap;
-            const full = cap && snap.relics && snap.relics.length >= cap;
-            showToast(full ? `藏品栏已满（${cap} 件上限）！` : '源石锭不足！', '#ef4444');
+            showToast('源石锭不足！', '#ef4444');
           }
         };
         grid.appendChild(card);
       });
     }
+    currentShopRefresh = renderShop;
     renderShop();
     el('shop-modal').classList.remove('hidden');
 
@@ -882,6 +890,86 @@ window.ARK = window.ARK || {};
     };
   }
 
+  // ——— 藏品栏已满：新藏品弹窗（替换已有藏品 / 分解换资源） ———
+  let overflowState = null;
+  let overflowPick = null;
+
+  function renderRelicOverflow() {
+    const st = overflowState;
+    if (!st) return;
+    el('overflow-cap').textContent = `${st.cap}/${st.cap}`;
+    const incSrc = Assets.getSrc(`relic_${st.id}`);
+    const incDef = D.RELICS[st.id] || {};
+    el('overflow-incoming').innerHTML = `
+      <div class="draft-icon-box${st.rarity === 'SSR' ? ' ssr-aura' : ''}" style="border-color:${st.color}">${incSrc ? `<img src="${incSrc}" alt="">` : (incDef.icon || '藏')}</div>
+      <div>
+        <div class="oi-name">新藏品 · ${st.name}<span class="rarity-tag tag-${st.rarity.toLowerCase()}">${st.rarity}</span></div>
+        <div class="oi-desc">${st.desc}</div>
+      </div>`;
+    el('overflow-owned').innerHTML = st.owned.map((rid) => {
+      const r = D.RELICS[rid];
+      if (!r) return '';
+      const src = Assets.getSrc(`relic_${rid}`);
+      const locked = r.rarity === 'KEY';
+      const sel = overflowPick === rid;
+      return `<button type="button" class="ov-item${sel ? ' selected' : ''}${locked ? ' locked' : ''}" data-rid="${rid}" title="${r.name}：${r.desc}${locked ? '（信物不可替换）' : ''}">
+        ${src ? `<img src="${src}" alt="">` : ''}<span class="ov-name">${r.name}</span><span class="ov-rar">${r.rarity}</span>
+      </button>`;
+    }).join('');
+    Array.prototype.forEach.call(el('overflow-owned').querySelectorAll('.ov-item'), (node) => {
+      node.onclick = () => {
+        const rid = node.dataset.rid;
+        const r = D.RELICS[rid];
+        if (rid === overflowPick) {
+          overflowPick = null;
+        } else if (r && (r.rarity === 'KEY' || rid === 'patriot_emblem')) {
+          showToast(`【${r.name}】是信物，不能替换`, '#f87171');
+          return;
+        } else {
+          overflowPick = rid;
+        }
+        Audio.click();
+        renderRelicOverflow();
+      };
+    });
+    const oldName = overflowPick && D.RELICS[overflowPick] ? D.RELICS[overflowPick].name : null;
+    el('overflow-sel-note').textContent = oldName
+      ? `将用【${st.name}】替换【${oldName}】（【${oldName}】获得时的面板加成会一并撤销）`
+      : '尚未选择要替换的藏品（也可以直接分解新藏品）';
+    const repBtn = el('btn-overflow-replace');
+    repBtn.disabled = !overflowPick;
+    repBtn.textContent = oldName ? `替换【${oldName}】` : '替换所选藏品';
+    el('btn-overflow-dismantle').textContent = `分解新藏品（+${st.disIngots} 源石锭 · 回复 12% 生命）`;
+  }
+
+  function showRelicOverflowModal() {
+    const st = Engine.getRelicOverflowState();
+    if (!st) return;
+    overflowState = st;
+    overflowPick = null;
+    renderRelicOverflow();
+    el('relic-overflow-modal').classList.remove('hidden');
+  }
+
+  function resolveOverflowDecision(decision) {
+    // 先收起弹窗再调引擎：否则引擎收尾时的 resumeAfterModal 会被本弹窗自己挡住，导致战斗一直暂停
+    el('relic-overflow-modal').classList.add('hidden');
+    const res = Engine.resolveRelicOverflow(decision);
+    overflowPick = null;
+    if (!res) {
+      if (overflowState) el('relic-overflow-modal').classList.remove('hidden');
+      return;
+    }
+    if (res.next) {
+      overflowState = Engine.getRelicOverflowState();
+      renderRelicOverflow();
+      el('relic-overflow-modal').classList.remove('hidden');
+    } else {
+      overflowState = null;
+      if (currentShopRefresh && !el('shop-modal').classList.contains('hidden')) currentShopRefresh();
+    }
+  }
+
   // Chest selection state: 5-link chest = pick 2 of 5, 3-link chest = pick 1 of 3
   let chestPayload = null;
   let chestPicks = [];
@@ -897,10 +985,11 @@ window.ARK = window.ARK || {};
         else if (r.type === 'relic') iconSrc = r.id ? Assets.getSrc(`relic_${r.id}`) : null;
         else if (r.type === 'ingot') iconSrc = Assets.getSrc('icon_ingot');
         const chosen = chestPicks.indexOf(i) !== -1;
+        const ssCls = r.type === 'relic' && r.id && D.RELICS[r.id] && D.RELICS[r.id].rarity === 'SSR' ? ' ssr-aura' : '';
         return `
         <div class="chest-reward-item ${r.type === 'evo' ? 'evo' : ''}${pickable ? ' pickable' : ''}${chosen ? ' picked' : ''}" data-idx="${i}" style="border-left-color:${r.color || '#facc15'}">
           <div class="chest-pick-mark">${chosen ? '✓' : ''}</div>
-          <div class="draft-icon-box sm" style="border-color:${r.color || '#facc15'}">${iconSrc ? `<img src="${iconSrc}" alt="">` : (r.type === 'evo' ? '★' : '◈')}</div>
+          <div class="draft-icon-box sm${ssCls}" style="border-color:${r.color || '#facc15'}">${iconSrc ? `<img src="${iconSrc}" alt="">` : (r.type === 'evo' ? '★' : '◈')}</div>
           <div class="chest-reward-text">
             <b>${r.title}</b>
             <span>${r.desc}</span>
@@ -1040,7 +1129,7 @@ window.ARK = window.ARK || {};
         const r = D.RELICS[rid];
         if (!r) return '';
         const src = Assets.getSrc(`relic_${rid}`);
-        return `<span class="relic-chip" style="border-color:${r.color}" title="${r.desc}">${src ? `<img src="${src}" alt="">` : ''}<span>${r.name}</span></span>`;
+        return `<span class="relic-chip${r.rarity === 'SSR' ? ' ssr-item' : ''}" style="border-color:${r.color}" title="${r.desc}">${src ? `<img src="${src}" alt="">` : ''}<span>${r.name}</span></span>`;
       })
       .join('');
 
@@ -1114,7 +1203,7 @@ window.ARK = window.ARK || {};
     const relicCodexHtml = Object.values(D.RELICS).map((r) => {
       const got = meta.relics.indexOf(r.id) !== -1;
       const src = got ? Assets.getSrc(`relic_${r.id}`) : null;
-      return `<div class="codex-relic-item ${got ? '' : 'locked'}" title="${got ? `${r.name}：${r.desc}` : '尚未在作战中发现'}">${got && src ? `<img src="${src}" alt="">` : '<i class="codex-q">?</i>'}<span>${got ? r.name : '未发现'}</span></div>`;
+      return `<div class="codex-relic-item ${got ? '' : 'locked'}${got && r.rarity === 'SSR' ? ' ssr-item' : ''}" title="${got ? `${r.name}：${r.desc}` : '尚未在作战中发现'}">${got && src ? `<img src="${src}" alt="">` : '<i class="codex-q">?</i>'}<span>${got ? r.name : '未发现'}</span></div>`;
     }).join('');
 
     const evoCodexHtml = Object.values(D.EVOLUTIONS || {}).map((ev) => {
@@ -1248,7 +1337,7 @@ window.ARK = window.ARK || {};
       box.innerHTML = '';
       return;
     }
-    const maxSup = snap.maxSupports || 6;
+    const maxSup = snap.maxSupports || 3;
     const opsHtml = snap.supports.length > 0
       ? snap.supports.map((s) => {
           const sd = D.SUPPORTS[s.id];
@@ -1263,7 +1352,7 @@ window.ARK = window.ARK || {};
           const r = D.RELICS[rid];
           if (!r) return '';
           const src = Assets.getSrc(`relic_${rid}`);
-          return `<div class="build-relic-row" style="border-left-color:${r.color}">${src ? `<img src="${src}" alt="">` : ''}<div class="build-relic-meta"><b>${r.name}</b><span>${r.desc}</span></div></div>`;
+          return `<div class="build-relic-row${r.rarity === 'SSR' ? ' ssr-item' : ''}" style="border-left-color:${r.color}">${src ? `<img src="${src}" alt="">` : ''}<div class="build-relic-meta"><b>${r.name}</b><span>${r.desc}</span></div></div>`;
         }).join('')
       : '<span class="build-empty">尚未获得战略藏品</span>';
 
@@ -1315,8 +1404,9 @@ window.ARK = window.ARK || {};
   }
 
   // ——— 弹窗键盘操作：WASD/方向键选择 · 空格确认 · R 重抽 ———
-  const KBD_MODALS = ['levelup-modal', 'chest-modal', 'encounter-modal', 'shop-modal', 'result-modal', 'pause-modal'];
+  const KBD_MODALS = ['relic-overflow-modal', 'levelup-modal', 'chest-modal', 'encounter-modal', 'shop-modal', 'result-modal', 'pause-modal'];
   const KBD_HINTS = {
+    'relic-overflow-modal': 'WASD / ↑↓ 选旧藏品 · 空格 选中 · 再按一次换件/分解',
     'levelup-modal': 'WASD / ↑↓ 选择 · 空格 确认 · R 重抽',
     'chest-modal': 'WASD / ↑↓ 选择 · 空格 选择/确认',
     'encounter-modal': 'WASD / ↑↓ 选择 · 空格 确认',
@@ -1490,6 +1580,7 @@ window.ARK = window.ARK || {};
     onEncounter: showEncounterModal,
     onShop: showShopModal,
     onChestOpen: showChestModal,
+    onRelicOverflow: showRelicOverflowModal,
     onGameOver: showResultModal,
     onTogglePause: togglePause,
     onTouchDetected: () => {
@@ -1850,6 +1941,15 @@ window.ARK = window.ARK || {};
     chestPicks = [];
     if (need > 0) Engine.applyChestPicks(picked);
     Engine.closeChest();
+  };
+  el('btn-overflow-replace').onclick = () => {
+    if (!overflowPick) return;
+    Audio.click();
+    resolveOverflowDecision({ action: 'replace', replaceId: overflowPick });
+  };
+  el('btn-overflow-dismantle').onclick = () => {
+    Audio.click();
+    resolveOverflowDecision({ action: 'dismantle' });
   };
   el('btn-result-endless').onclick = () => {
     Audio.click();

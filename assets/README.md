@@ -60,6 +60,8 @@
 
 ## 4. 藏品图标 (`assets/relics/`)
 
-可选放入 `assets/relics/<relic_id>.png`（如 `civilight.png`、`old_fan.png`、`golden_chalice.png` 等）。
+默认情况下**不需要在这里放任何图**：全部 105 件藏品（含 SSR「虹彩棱镜」）都由 `js/pixelart.js` 的 `drawRelic32` 各画了一张独立的 32×32 像素图标，带配色、轮廓和标志物，不存在几件藏品共用一张默认图的情况；`tools/data-check.js` 会校验每个 `RELICS` key 都必须在 `pixelart.js` 里有专属 `case`。
+
+如果想用官方收藏品图替换某一件，可选放入 `assets/relics/<relic_id>.png`（如 `civilight.png`、`old_fan.png`、`golden_chalice.png`、`rainbow_prism.png` 等），检测到后优先使用 PNG，SSR 的彩虹底光与扫光特效由 CSS 叠在外层，依然保留。
 
 > 建议：头像/精灵图推荐正方形 PNG/WebP（如 256×256），Cut-in 立绘推荐横版或透明底 PNG，本地直接双击 `index.html` 打开即可自动生效。

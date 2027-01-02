@@ -1507,11 +1507,18 @@ window.ARK.DATA = {
       id: 'mourner_tears', name: '「逝者垂泪」', rarity: 'SR', color: '#7dd3fc', price: 33, icon: '泪',
       desc: '【收藏品】受到的伤害 -15%，被控制时额外获得庇护。',
       mods: { dmgTaken: 0.85 }
+    },
+
+    // ★ SSR 级藏品：全图鉴唯一的炫彩藏品，图标带流光 + 闪光特效
+    rainbow_prism: {
+      id: 'rainbow_prism', name: '虹彩棱镜', rarity: 'SSR', color: '#ff6ad5', price: 60, icon: '棱',
+      desc: '【收藏品 · SSR】支援位上限 +3，且所有支援位伤害 +10%。',
+      mods: { supSlot: 3, supDmg: 1.10 }
     }
   },
 
-  // 藏品抽取权重：按稀有度分档。普通物资大量铺货，稀有藏品才是真·稀有
-  RELIC_DRAW_WEIGHT: { N: 1.9, R: 0.95, SR: 0.6, KEY: 0 },
+  // 藏品抽取权重：按稀有度分档。普通物资大量铺货，稀有藏品才是真·稀有；SSR 虹彩棱镜为超稀有
+  RELIC_DRAW_WEIGHT: { N: 1.9, R: 0.95, SR: 0.6, SSR: 0.14, KEY: 0 },
 
   EVOLUTIONS: {
     exusiai: {
@@ -1637,7 +1644,7 @@ window.ARK.DATA = {
     squad: {
       id: 'squad',
       name: '编队扩容',
-      desc: '支援干员最大携带数 +1 / 级（初始 6，最高 9）',
+      desc: '支援干员最大携带数 +1 / 级（初始 3，最高 6）',
       maxLv: 3,
       baseCost: 140,
       costStep: 120,

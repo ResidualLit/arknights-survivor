@@ -646,7 +646,8 @@ window.ARK.Engine = (function () {
       endlessBossCount: 0,
       metaDmgMult: 1 + (meta.atk || 0) * 0.08,
       metaSpdMult: 1 + (meta.spd || 0) * 0.06,
-      maxSupports: Math.max(1, 6 + (meta.squad || 0) + eff.supSlots),
+      // 支援位：基础 3 + 局外「编队扩容」（每级 +1，最高 6）+ 合约修正；局内藏品（如 SSR 虹彩棱镜 +3）还能再扩
+      maxSupports: Math.max(1, 3 + (meta.squad || 0) + eff.supSlots),
       metaSpMult: 1 + (meta.sp || 0) * 0.1,
       metaXpMult: (1 + (meta.xp || 0) * 0.1) * ((squadDef && squadDef.xpMult) || 1) * eff.xp,
       metaPickupMult: (1 + (meta.pickup || 0) * 0.22) * ((squadDef && squadDef.pickup) || 1) * eff.pickup,
@@ -746,6 +747,7 @@ window.ARK.Engine = (function () {
       supports: {}, // id -> { level, timer, x, y, evolved }
       relics: [],
       relicSet: new Set(), // O(1) mirror of relics, queried many times per frame
+      relicOverflow: [], // 藏品栏已满时排队等待"替换 / 分解"决策的藏品 id
       enemyView: [], // reusable "enemies + boss" scratch list, rebuilt once per frame
 
       enemies: [],
@@ -1074,7 +1076,7 @@ window.ARK.Engine = (function () {
   // 聚合结果缓存在 state.relicMods，拿到新藏品时置空重算（藏品 ≤30 件，代价可以忽略）。
   const RELIC_NEUTRAL_MODS = {
     dmg: 1, atkSpd: 1, spRegen: 1, moveSpd: 1, heal: 1, xp: 1, pickup: 1, dmgTaken: 1,
-    arts: 1, phys: 1, trueDmg: 1, skill: 1, supCd: 1, dashCd: 1, shopOff: 1, ingotMult: 1,
+    arts: 1, phys: 1, trueDmg: 1, skill: 1, supCd: 1, dashCd: 1, shopOff: 1, ingotMult: 1, supDmg: 1,
     critC: 0, critD: 0, hpMax: 0, dmgFlat: 0, ingotBonus: 0,
     spInit: 0, supSlot: 0, chestBonus: 0, spOnHit: 0, atkSpdPerIngot: 0
   };
@@ -1126,24 +1128,20 @@ window.ARK.Engine = (function () {
   }
 
 
-  function addRelic(id) {
-    if (!state || !window.ARK.DATA.RELICS[id]) return;
-    if (hasRelic(id)) {
-      state.ingots += 15;
-      addToast(`已拥有【${window.ARK.DATA.RELICS[id].name}】，转为 +15 源石锭`, '#facc15');
-      return;
-    }
-    // Balance: an unbounded relic pile turns the late run into a no-risk power fantasy.
-    // Past the cap a relic converts into currency + healing instead, so the run keeps
-    // paying out without stacking another multiplicative bonus.
-    if (state.relics.length >= relicCap()) {
-      const def = window.ARK.DATA.RELICS[id];
-      state.ingots += 25;
-      healPlayer(Math.round(state.player.maxHp * 0.12));
-      addToast(`藏品栏已满 ${state.relics.length}/${relicCap()}，【${def.name}】转为 +25 源石锭与 12% 生命`, '#f59e0b');
-      if (uiCallbacks.onHudUpdate) uiCallbacks.onHudUpdate(getHudSnapshot());
-      return;
-    }
+  // 分解一件藏品能换到多少源石锭（藏品栏已满时玩家可选"分解新藏品"）
+  function relicDismantleValue(def) {
+    const rar = (def && def.rarity) || 'R';
+    if (rar === 'SSR') return 60;
+    if (rar === 'SR') return 40;
+    if (rar === 'R') return 26;
+    if (rar === 'KEY') return 25;
+    return 16;
+  }
+
+  // 真正入栏：记录藏品并结算"获得时立即生效"的副作用（加生命上限、技法、支援位扩容…）
+  function acquireRelic(id) {
+    const D = window.ARK.DATA;
+    const def = D.RELICS[id];
     state.relics.push(id);
     if (!state.relicSet) state.relicSet = new Set(state.relics);
     else state.relicSet.add(id);
@@ -1163,7 +1161,7 @@ window.ARK.Engine = (function () {
       healPlayer(25);
       addToast('获得信物【破碎的盾徽】· 隐藏强敌已锁定！', '#f59e0b');
     } else {
-      const md = window.ARK.DATA.RELICS[id].mods;
+      const md = def.mods;
       if (md && md.hpMax) {
         p.maxHp += md.hpMax;
         healPlayer(md.hpMax);
@@ -1173,12 +1171,106 @@ window.ARK.Engine = (function () {
         spawnDmgNum(p.x, p.y - 26, `+${md.spInit}技力`, '#9ab3c2', false);
       }
       if (md && md.supSlot) {
-        state.maxSupports = Math.max(1, (state.maxSupports || 6) + md.supSlot);
+        state.maxSupports = Math.max(1, (state.maxSupports || 3) + md.supSlot);
         addToast(`编制扩充 · 支援位上限 ${state.maxSupports}`, '#e8eaed');
       }
-      addToast(`获得藏品【${window.ARK.DATA.RELICS[id].name}】`, window.ARK.DATA.RELICS[id].color);
+      addToast(`获得藏品【${def.name}】${def.rarity === 'SSR' ? ' · SSR 炫彩藏品！' : ''}`, def.color);
     }
+  }
+
+  // 移出一件藏品（仅"替换"流程调用）：尽量把获得时改过的面板数值还原回去
+  function removeRelicForSwap(id) {
+    const D = window.ARK.DATA;
+    const def = D.RELICS[id];
+    if (!def) return false;
+    if (def.rarity === 'KEY' || id === 'patriot_emblem') return false; // 信物不可替换
+    const idx = state.relics.indexOf(id);
+    if (idx === -1) return false;
+    const md = def.mods || {};
+    const p = state.player;
+    if (id === 'kettle') p.maxHp = Math.max(40, p.maxHp - 40);
+    else if (id === 'rhodes_armor') p.maxHp = Math.max(40, p.maxHp - 30);
+    else if (id === 'glass_cannon') p.maxHp = Math.round(p.maxHp / 0.8);
+    if (md.hpMax) p.maxHp = Math.max(40, p.maxHp - md.hpMax);
+    if (md.supSlot) state.maxSupports = Math.max(1, (state.maxSupports || 3) - md.supSlot);
+    p.hp = Math.min(p.hp, p.maxHp);
+    state.relics.splice(idx, 1);
+    if (state.relicSet) state.relicSet.delete(id);
+    state.relicMods = null;
+    return true;
+  }
+
+  function addRelic(id) {
+    const D = window.ARK.DATA;
+    if (!state || !D.RELICS[id]) return;
+    if (hasRelic(id)) {
+      state.ingots += 15;
+      addToast(`已拥有【${D.RELICS[id].name}】，转为 +15 源石锭`, '#facc15');
+      return;
+    }
+    // 藏品栏已满：不再自动转成资源，而是进队列，由玩家在弹窗里选「替换哪一件」或「分解新藏品」
+    if (state.relics.length >= relicCap()) {
+      if (!state.relicOverflow) state.relicOverflow = [];
+      state.relicOverflow.push(id);
+      const isFirst = state.relicOverflow.length === 1;
+      if (isFirst && uiCallbacks.onRelicOverflow) uiCallbacks.onRelicOverflow(id);
+      if (uiCallbacks.onHudUpdate) uiCallbacks.onHudUpdate(getHudSnapshot());
+      return;
+    }
+    acquireRelic(id);
     if (uiCallbacks.onHudUpdate) uiCallbacks.onHudUpdate(getHudSnapshot());
+  }
+
+  // 给 UI 的"藏品栏已满"弹窗数据
+  function getRelicOverflowState() {
+    const D = window.ARK.DATA;
+    if (!state || !state.relicOverflow || !state.relicOverflow.length) return null;
+    const id = state.relicOverflow[0];
+    const def = D.RELICS[id];
+    if (!def) return null;
+    return {
+      id,
+      name: def.name,
+      desc: def.desc,
+      rarity: def.rarity || 'R',
+      color: def.color || '#facc15',
+      icon: def.icon,
+      disIngots: relicDismantleValue(def),
+      cap: relicCap(),
+      owned: state.relics.slice(),
+      queue: state.relicOverflow.slice()
+    };
+  }
+
+  // 处理队首的溢出藏品：action = 'replace'（replaceId=被换下的旧藏品）| 'dismantle'（分解换资源）
+  function resolveRelicOverflow(decision) {
+    const D = window.ARK.DATA;
+    if (!state || !state.relicOverflow || !state.relicOverflow.length) return null;
+    const id = state.relicOverflow[0];
+    const def = D.RELICS[id];
+    const act = decision && decision.action;
+    if (act === 'replace') {
+      const oldId = decision.replaceId;
+      if (!oldId || oldId === id || !hasRelic(oldId)) return null;
+      removeRelicForSwap(oldId); // KEY 信物会被拒绝（返回 false 且不改动 relics）
+      if (hasRelic(oldId)) return null;
+      state.relicOverflow.shift();
+      acquireRelic(id);
+      addToast(`以【${def.name}】替换了【${D.RELICS[oldId].name}】`, def.color);
+    } else if (act === 'dismantle') {
+      const ing = relicDismantleValue(def);
+      state.relicOverflow.shift();
+      state.ingots += ing;
+      healPlayer(Math.round(state.player.maxHp * 0.12));
+      addToast(`分解【${def.name}】→ +${ing} 源石锭 · 回复 12% 生命`, '#f59e0b');
+    } else {
+      return null;
+    }
+    const next = state.relicOverflow[0] || null;
+    if (next && uiCallbacks.onRelicOverflow) uiCallbacks.onRelicOverflow(next);
+    if (uiCallbacks.onHudUpdate) uiCallbacks.onHudUpdate(getHudSnapshot());
+    if (!next) resumeAfterModal();
+    return { next };
   }
 
   function healPlayer(amt) {
@@ -1415,6 +1507,11 @@ window.ARK.Engine = (function () {
     const isDebuffed = (target.slowTimer > 0) || (target.burnTimer > 0) || (target.poisonTimer > 0) || (target.silenceTimer > 0);
     if (hasRelic('venom_vial') && isDebuffed) {
       dmg *= 1.25;
+    }
+    // SSR「虹彩棱镜」：所有支援位伤害 +10%（只作用于支援干员打出的伤害：弹道带 src / 即时伤害处于支援的 withDmgSource 内）
+    if (rm.supDmg !== 1) {
+      const srcKey = (opts && opts.src) || currentDmgSource || 'lead';
+      if (state.supports && state.supports[srcKey]) dmg *= rm.supDmg;
     }
 
     let isCrit = false;
@@ -1968,7 +2065,7 @@ window.ARK.Engine = (function () {
     state.shake = 12;
   }
 
-  const BLOCKING_MODAL_IDS = ['levelup-modal', 'shop-modal', 'encounter-modal', 'chest-modal', 'pause-modal', 'result-modal'];
+  const BLOCKING_MODAL_IDS = ['levelup-modal', 'shop-modal', 'encounter-modal', 'chest-modal', 'relic-overflow-modal', 'pause-modal', 'result-modal'];
 
   function hasBlockingModalOpen() {
     for (let i = 0; i < BLOCKING_MODAL_IDS.length; i++) {
@@ -3818,23 +3915,26 @@ window.ARK.Engine = (function () {
 
   function buildLevelChoices() {
     const D = window.ARK.DATA;
-    const choices = [];
-    const maxSup = state.maxSupports || 6;
+    const maxSup = state.maxSupports || 3;
     const owned = Object.keys(state.supports).length;
     const supportIds = Object.keys(D.SUPPORTS).filter((id) => !(state.noMedic && HEALER_IDS.indexOf(id) !== -1));
 
-    // 支援轨道：新招募只在编队未满时出现，已持有的只出升级卡
+    // 支援池：新招募只在编队未满时进池，已持有的只出升级卡
     const supPool = supportIds.filter((id) => {
       const cur = state.supports[id];
       if (!cur) return owned < maxSup;
       return cur.level < 5;
     });
-
     supPool.sort(() => Math.random() - 0.5);
-    supPool.slice(0, 2).forEach((id) => {
+
+    // 藏品池：栏位满了也照样进池、照样出卡——选中后弹窗让玩家选「替换已有藏品 / 分解」
+    const relicFull = state.relics.length >= relicCap();
+    const relicPool = Object.keys(D.RELICS).filter((id) => id !== 'patriot_emblem' && !hasRelic(id));
+
+    const makeSupportChoice = (id) => {
       const def = D.SUPPORTS[id];
       const nextLv = (state.supports[id] ? state.supports[id].level : 0) + 1;
-      choices.push({
+      return {
         kind: 'support', id, nextLv,
         track: 'support',
         slotText: `${owned}/${maxSup}`,
@@ -3842,37 +3942,54 @@ window.ARK.Engine = (function () {
         subtitle: nextLv === 1 ? `招募支援干员 · ${def.role}` : `升级支援干员 · ${def.role}`,
         desc: def.levels[nextLv - 1],
         color: def.color
-      });
-    });
-
-    // 战术轨道：栏位满了就不再出藏品卡（避免"拿了也用不上"）
-    const relicRoom = state.relics.length < relicCap();
-    const relicPool = Object.keys(D.RELICS).filter((id) => id !== 'patriot_emblem' && !hasRelic(id));
-    if (relicRoom && relicPool.length > 0 && choices.length < 3) {
-      const rid = pickWeightedRelic(relicPool);
+      };
+    };
+    const makeRelicChoice = (rid) => {
       const rdef = D.RELICS[rid];
-      choices.push({
+      return {
         kind: 'relic', id: rid,
         track: 'tactic',
         slotText: `${state.relics.length}/${relicCap()}`,
-        title: rdef.name, subtitle: `藏品 · ${rdef.rarity}`, desc: rdef.desc, color: rdef.color
-      });
-    }
+        title: rdef.name,
+        subtitle: `藏品 · ${rdef.rarity}${relicFull ? ' · 栏位已满' : ''}`,
+        desc: rdef.desc,
+        color: rdef.color
+      };
+    };
 
-    // 兜底：两轨都拿不出牌时给后勤补给三选（急救 / 经验 / 源石锭轮转）
+    // 随机轨道：每张候选独立掷骰（支援 ≈47% / 藏品 ≈43% / 后勤 ≈10%），不再固定「2 支援 + 1 藏品」
+    const SUP_W = 0.47;
+    const RELIC_W = 0.43;
     const filler = [
       { id: 'medkit', title: '战地急救', desc: '立即回复 45% 最大生命值，并获得 12 源石锭。', color: '#4ade80' },
       { id: 'xp', title: '战术经验', desc: '立刻获得 140 点作战记录经验。', color: '#38bdf8' },
       { id: 'ingot', title: '经费补充', desc: '立刻获得 30 源石锭。', color: '#facc15' }
     ];
     let fillIdx = Math.floor(Math.random() * filler.length);
+    const choices = [];
     while (choices.length < 3) {
-      const f = filler[fillIdx % filler.length];
-      fillIdx++;
-      choices.push({
-        kind: 'supply', id: f.id, track: 'supply', slotText: '后勤',
-        title: f.title, subtitle: '后勤支援', desc: f.desc, color: f.color
-      });
+      const canSup = supPool.length > 0;
+      const canRel = relicPool.length > 0;
+      const roll = Math.random();
+      let kind = 'supply';
+      if (canSup && canRel) kind = roll < SUP_W ? 'support' : roll < SUP_W + RELIC_W ? 'relic' : 'supply';
+      else if (canSup) kind = roll < SUP_W ? 'support' : 'supply';
+      else if (canRel) kind = roll < RELIC_W ? 'relic' : 'supply';
+      if (kind === 'support') {
+        const id = supPool.splice(Math.floor(Math.random() * supPool.length), 1)[0];
+        choices.push(makeSupportChoice(id));
+      } else if (kind === 'relic') {
+        const rid = pickWeightedRelic(relicPool);
+        relicPool.splice(relicPool.indexOf(rid), 1);
+        choices.push(makeRelicChoice(rid));
+      } else {
+        const f = filler[fillIdx % filler.length];
+        fillIdx++;
+        choices.push({
+          kind: 'supply', id: f.id, track: 'supply', slotText: '后勤',
+          title: f.title, subtitle: '后勤支援', desc: f.desc, color: f.color
+        });
+      }
     }
     return choices;
   }
@@ -3980,7 +4097,7 @@ window.ARK.Engine = (function () {
     const ownedCount = Object.keys(state.supports).length;
     const pool = Object.keys(D.SUPPORTS).filter((id) => {
       const cur = state.supports[id];
-      if (!cur) return ownedCount < (state.maxSupports || 6);
+      if (!cur) return ownedCount < (state.maxSupports || 3);
       return cur.level < 5;
     });
     if (pool.length === 0) return null;
@@ -4000,10 +4117,7 @@ window.ARK.Engine = (function () {
     if (!def || hasRelic(id)) return false;
     const cost = shopPrice(def);
     if (state.ingots < cost) return false;
-    if (state.relics.length >= relicCap()) {
-      addToast(`藏品栏已满 ${state.relics.length}/${relicCap()}，本次采购取消`, '#f87171');
-      return false;
-    }
+    // 藏品栏已满也允许买：付款后进"替换 / 分解"弹窗（分解只返还部分价值，买前请三思）
     state.ingots -= cost;
     addRelic(id);
     if (uiCallbacks.onHudUpdate) uiCallbacks.onHudUpdate(getHudSnapshot());
@@ -4085,11 +4199,9 @@ window.ARK.Engine = (function () {
       const relicsFull = state.relics.length >= relicCap();
       for (let i = 0; i < count; i++) {
         const supPool = Object.keys(state.supports).filter((id) => state.supports[id].level < 5 && !usedSup[id]);
-        const relicPool = relicsFull
-          ? []
-          : Object.keys(D.RELICS).filter((id) => id !== 'patriot_emblem' && !hasRelic(id) && !usedRelic[id]);
-        // Once the relic bar is full the chest stops dangling relics it cannot hand over
-        if (supPool.length > 0 && Math.random() < (relicsFull ? 0.8 : 0.55)) {
+        // 藏品栏满时宝箱照样可能开出藏品：领取后会弹"替换 / 分解"选择框
+        const relicPool = Object.keys(D.RELICS).filter((id) => id !== 'patriot_emblem' && !hasRelic(id) && !usedRelic[id]);
+        if (supPool.length > 0 && Math.random() < (state.relics.length >= relicCap() ? 0.8 : 0.55)) {
           const sid = supPool[Math.floor(Math.random() * supPool.length)];
           usedSup[sid] = true;
           const sd = D.SUPPORTS[sid];
@@ -4238,7 +4350,7 @@ window.ARK.Engine = (function () {
       inYanMatch: p.inYanMatch,
       relics: state.relics.slice(),
       supports: Object.keys(state.supports).map((id) => ({ id, level: state.supports[id].level, evolved: !!state.supports[id].evolved })),
-      maxSupports: state.maxSupports || 6,
+      maxSupports: state.maxSupports || 3,
       revivesLeft: state.revivesLeft || 0,
       boss: state.boss ? {
         id: state.boss.id, name: state.boss.name, title: state.boss.title,
@@ -5708,7 +5820,7 @@ window.ARK.Engine = (function () {
     state.endlessBossCount = s.endlessBossCount || 0;
     state.metaDmgMult = s.metaDmgMult || 1;
     state.metaSpdMult = s.metaSpdMult || 1;
-    state.maxSupports = s.maxSupports || 6;
+    state.maxSupports = s.maxSupports || 3;
     state.metaSpMult = s.metaSpMult || 1;
     state.metaXpMult = s.metaXpMult || 1;
     state.metaPickupMult = s.metaPickupMult || 1;
@@ -5797,6 +5909,8 @@ window.ARK.Engine = (function () {
     closeShop,
     closeChest,
     applyChestPicks,
+    getRelicOverflowState,
+    resolveRelicOverflow,
     setRenderQuality,
     getRenderQuality,
     setFpsCap,

@@ -3174,3 +3174,121 @@ kbd {
   letter-spacing: 0.4px;
   margin-top: 2px;
 }
+
+/* ===== SSR 炫彩藏品「虹彩棱镜」：流光渐变 + 闪光特效 ===== */
+@keyframes ssrHue {
+  0% { filter: hue-rotate(0deg) saturate(1.35) brightness(1.05); }
+  50% { filter: hue-rotate(180deg) saturate(1.5) brightness(1.12); }
+  100% { filter: hue-rotate(360deg) saturate(1.35) brightness(1.05); }
+}
+@keyframes ssrSheen {
+  0% { transform: translateX(-220%) rotate(25deg); opacity: 0; }
+  18% { opacity: 0.95; }
+  60% { opacity: 0.9; }
+  100% { transform: translateX(300%) rotate(25deg); opacity: 0; }
+}
+@keyframes ssrImgHue {
+  0% { filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 6px #ff6ad5) hue-rotate(0deg) brightness(1.1); }
+  100% { filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 6px #ff6ad5) hue-rotate(360deg) brightness(1.1); }
+}
+@keyframes ssrTagFlow { 0% { background-position: 0% 50%; } 100% { background-position: 260% 50%; } }
+@keyframes ssrTagGlow {
+  from { box-shadow: 0 0 3px rgba(255, 255, 255, 0.55); }
+  to { box-shadow: 0 0 10px rgba(255, 180, 240, 0.95); }
+}
+.ssr-aura {
+  position: relative;
+  overflow: hidden;
+  border-color: rgba(255, 255, 255, 0.92) !important;
+  background-color: #1a1024;
+  background-image:
+    radial-gradient(circle at 20% 22%, rgba(255, 255, 255, 0.98) 0 1.2px, transparent 2px),
+    radial-gradient(circle at 80% 26%, rgba(255, 255, 255, 0.95) 0 1px, transparent 1.8px),
+    radial-gradient(circle at 28% 80%, rgba(255, 230, 109, 0.98) 0 1.4px, transparent 2.2px),
+    radial-gradient(circle at 76% 82%, rgba(125, 211, 252, 0.98) 0 1.4px, transparent 2.2px),
+    conic-gradient(from 0deg, #ff4d6d, #ff9f1c, #ffe66d, #4ade80, #38bdf8, #a855f7, #ff4d6d);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 220% 220%;
+  box-shadow: 0 0 10px rgba(255, 120, 220, 0.65), 0 0 22px rgba(80, 200, 255, 0.42), inset 0 0 10px rgba(255, 255, 255, 0.35);
+  animation: ssrHue 3.2s linear infinite;
+}
+.ssr-aura > * { position: relative; z-index: 1; }
+.ssr-aura::after {
+  content: '';
+  position: absolute;
+  top: -30%;
+  left: 0;
+  width: 34%;
+  height: 160%;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0));
+  transform: translateX(-220%) rotate(25deg);
+  animation: ssrSheen 2.6s ease-in-out infinite;
+  mix-blend-mode: screen;
+}
+.ssr-aura > img {
+  filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 6px #ff6ad5);
+  animation: ssrImgHue 2.6s linear infinite;
+}
+.ssr-item {
+  border-color: rgba(255, 255, 255, 0.85) !important;
+  box-shadow: 0 0 8px rgba(255, 110, 220, 0.55), 0 0 16px rgba(60, 200, 255, 0.35);
+  animation: ssrHue 3.4s linear infinite;
+}
+.ssr-item img { animation: ssrImgHue 2.6s linear infinite; }
+.rarity-tag.tag-ssr {
+  background: linear-gradient(90deg, #ff4d6d, #ff9f1c, #ffe66d, #4ade80, #38bdf8, #a855f7, #ff4d6d);
+  background-size: 260% 100%;
+  border-color: #ffffff;
+  color: #10131a;
+  text-shadow: 0 0 5px rgba(255, 255, 255, 0.9);
+  animation: ssrTagFlow 2.4s linear infinite, ssrTagGlow 1.2s ease-in-out infinite alternate;
+}
+
+/* ===== 藏品栏已满：替换 / 分解 弹窗 ===== */
+.overflow-card { width: min(780px, 94vw); max-width: 780px; }
+.overflow-incoming {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  margin: 10px 0 6px;
+  border: 1px solid var(--border);
+  background: #14171a;
+}
+.overflow-incoming .draft-icon-box { width: 58px; height: 58px; }
+.overflow-incoming .oi-name { font-size: 18px; font-weight: 900; color: #fff; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.overflow-incoming .oi-desc { font-size: 12.5px; color: #b7bec7; line-height: 1.5; margin-top: 2px; }
+.overflow-hint { font-size: 12px; color: var(--muted); margin: 8px 0; line-height: 1.5; }
+.overflow-owned {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(154px, 1fr));
+  gap: 6px;
+  max-height: 38vh;
+  overflow-y: auto;
+  padding: 2px;
+}
+.overflow-owned .ov-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 7px;
+  border: 1px solid var(--border);
+  background: #17191c;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+  color: #d6dae0;
+  text-align: left;
+  min-width: 0;
+}
+.overflow-owned .ov-item:hover { border-color: #e8eaed; background: #1d2227; }
+.overflow-owned .ov-item.selected { border-color: #38bdf8; background: #10293a; box-shadow: inset 0 0 0 1px #38bdf8; color: #fff; }
+.overflow-owned .ov-item.locked { opacity: 0.48; cursor: not-allowed; }
+.overflow-owned .ov-item img { width: 34px; height: 34px; object-fit: contain; image-rendering: pixelated; image-rendering: crisp-edges; flex-shrink: 0; }
+.overflow-owned .ov-item .ov-rar { font-size: 10px; font-weight: 900; color: var(--muted); margin-left: auto; flex-shrink: 0; }
+.overflow-owned .ov-item .ov-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.overflow-sel-note { font-size: 12.5px; color: #facc15; margin: 10px 0 2px; min-height: 18px; }
+@media (prefers-reduced-motion: reduce) {
+  .ssr-aura, .ssr-aura > img, .ssr-aura::after, .ssr-item, .ssr-item img, .rarity-tag.tag-ssr { animation: none; }
+}

@@ -1310,6 +1310,170 @@ window.ARK = window.ARK || {};
     el('pause-modal').classList.toggle('hidden', !isPaused);
   }
 
+  // ——— 弹窗键盘操作：WASD/方向键选择 · 空格确认 · R 重抽 ———
+  const KBD_MODALS = ['levelup-modal', 'chest-modal', 'encounter-modal', 'shop-modal', 'result-modal', 'pause-modal'];
+  const KBD_HINTS = {
+    'levelup-modal': 'WASD / ↑↓ 选择 · 空格 确认 · R 重抽',
+    'chest-modal': 'WASD / ↑↓ 选择 · 空格 选择/确认',
+    'encounter-modal': 'WASD / ↑↓ 选择 · 空格 确认',
+    'shop-modal': 'WASD / ←→ 选藏品 · 空格 购买',
+    'result-modal': 'WASD / ↑↓ 选择 · 空格 确认',
+    'pause-modal': 'S/W 切换设置项 · A/D 调音量 · 空格 切换 · Esc 继续行动'
+  };
+  let kbdModal = null;
+  let kbdIdx = 0;
+  let kbdLastNode = null;
+
+  const kbdVisible = (n) => !!n && n.getClientRects().length > 0 && !n.closest('.hidden');
+
+  function kbdListFor(modal) {
+    if (!modal) return [];
+    if (modal.id === 'pause-modal') {
+      const nodes = modal.querySelectorAll('.setting-row, #settings-build button, .modal-actions-col button');
+      return Array.prototype.filter.call(nodes, kbdVisible);
+    }
+    const nodes = modal.querySelectorAll('button:not([disabled]), .draft-card, .chest-reward-item.pickable, .enc-btn');
+    // 重抽按钮不参与方向键导航（R 键专门负责），避免 WASD 默认停在它上面
+    return Array.prototype.filter.call(nodes, (n) => kbdVisible(n) && n.id !== 'btn-levelup-reroll');
+  }
+
+  function kbdClear() {
+    if (kbdLastNode) kbdLastNode.classList.remove('kbd-focus');
+    kbdLastNode = null;
+  }
+
+  function kbdApply(list, idx) {
+    if (!list.length) { kbdClear(); return; }
+    const node = list[Math.max(0, Math.min(list.length - 1, idx))];
+    if (node !== kbdLastNode) {
+      kbdClear();
+      kbdLastNode = node;
+      node.classList.add('kbd-focus');
+    }
+    if (node.scrollIntoView) node.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+
+  function kbdInjectHint(modal) {
+    if (!modal || modal.dataset.kbdHint === '1') return;
+    const card = modal.querySelector('.modal-card') || modal;
+    const tip = KBD_HINTS[modal.id];
+    if (!card || !tip) return;
+    const hint = document.createElement('div');
+    hint.className = 'kbd-hint mono';
+    hint.textContent = `⌨ ${tip}`;
+    card.appendChild(hint);
+    modal.dataset.kbdHint = '1';
+  }
+
+  function kbdTarget(node) {
+    if (!node) return null;
+    if (node.classList.contains('setting-row')) {
+      const btn = node.querySelector('.setting-action');
+      return btn || null;
+    }
+    return node;
+  }
+
+  function kbdActiveModal() {
+    for (let i = 0; i < KBD_MODALS.length; i++) {
+      const node = el(KBD_MODALS[i]);
+      if (node && !node.classList.contains('hidden')) return node;
+    }
+    return null;
+  }
+
+  function kbdSync() {
+    if (!inBattle) { kbdModal = null; kbdClear(); return; }
+    const open = kbdActiveModal();
+    if (!open) {
+      if (kbdModal) { kbdModal = null; kbdIdx = 0; kbdClear(); }
+      return;
+    }
+    if (open !== kbdModal) {
+      kbdModal = open;
+      kbdIdx = 0;
+      kbdInjectHint(open);
+    }
+    const list = kbdListFor(open);
+    if (list.length && (!kbdLastNode || !kbdLastNode.isConnected || list.indexOf(kbdLastNode) === -1)) {
+      kbdApply(list, kbdIdx);
+    }
+  }
+
+  function kbdAdjustSlider(node, delta) {
+    const input = node && node.querySelector('input[type="range"]');
+    if (!input) return false;
+    const min = Number(input.min || 0);
+    const max = Number(input.max || 100);
+    const next = Math.max(min, Math.min(max, Number(input.value) + delta));
+    input.value = String(next);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    Audio.click();
+    return true;
+  }
+
+  function kbdHandleKey(e) {
+    if (!inBattle) return false;
+    const modal = kbdActiveModal();
+    if (!modal) return false;
+    const code = e.code;
+    const navPrev = code === 'KeyW' || code === 'ArrowUp' || code === 'KeyA' || code === 'ArrowLeft';
+    const navNext = code === 'KeyS' || code === 'ArrowDown' || code === 'KeyD' || code === 'ArrowRight';
+    const confirm = code === 'Space' || code === 'Enter' || code === 'NumpadEnter';
+    const isLeft = code === 'KeyA' || code === 'ArrowLeft';
+    const isRight = code === 'KeyD' || code === 'ArrowRight';
+    const list = kbdListFor(modal);
+    if (!list.length && !confirm) return false;
+
+    // 音量滑杆：A/D 直接微调
+    if ((isLeft || isRight) && list.length) {
+      const cur = list[Math.max(0, Math.min(list.length - 1, kbdIdx))];
+      if (kbdAdjustSlider(cur, isLeft ? -5 : 5)) { e.preventDefault(); e.stopPropagation(); return true; }
+    }
+    if (navPrev || navNext) {
+      const step = navPrev ? -1 : 1;
+      kbdIdx = (kbdIdx + step + list.length) % list.length;
+      kbdApply(list, kbdIdx);
+      e.preventDefault();
+      e.stopPropagation();
+      return true;
+    }
+    if (confirm) {
+      if (e.repeat) { e.preventDefault(); e.stopPropagation(); return true; }
+      const node = list[Math.max(0, Math.min(list.length - 1, kbdIdx))] || list[0];
+      const target = kbdTarget(node);
+      if (target && target.click) {
+        e.preventDefault();
+        e.stopPropagation();
+        target.click();
+        return true;
+      }
+      return false;
+    }
+    if (code === 'KeyR') {
+      const reroll = el('btn-levelup-reroll');
+      if (modal.id === 'levelup-modal' && reroll) {
+        e.preventDefault();
+        e.stopPropagation();
+        kbdIdx = 0;
+        kbdClear();
+        reroll.click();
+        return true;
+      }
+      return false;
+    }
+    // 弹窗打开时把移动键吃掉，避免 WASD 被当成位移
+    if (code === 'KeyW' || code === 'KeyA' || code === 'KeyS' || code === 'KeyD') {
+      e.preventDefault();
+      e.stopPropagation();
+      return true;
+    }
+    return false;
+  }
+
+  document.addEventListener('keydown', kbdHandleKey, true);
+  setInterval(kbdSync, 180);
+
   // Boot
   Assets.init();
   Engine.init(el('game-canvas'), {

@@ -1146,6 +1146,29 @@ kbd {
   color: #9ab3c2;
 }
 .contract-level-name { font-size: 10.5px; color: #b6bdc5; letter-spacing: 0.6px; }
+
+/* 弹窗键盘导航（WASD 选择 / 空格确认 / R 重抽） */
+.kbd-focus {
+  outline: 2px solid #38bdf8;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.16);
+}
+.draft-card.kbd-focus,
+.setting-row.kbd-focus,
+.chest-reward-item.kbd-focus {
+  background: rgba(56, 189, 248, 0.08);
+}
+.kbd-hint {
+  position: sticky;
+  bottom: -1px;
+  font-size: 9.5px;
+  letter-spacing: 0.7px;
+  color: #8d949c;
+  text-align: center;
+  margin-top: 10px;
+  padding: 6px 0 4px;
+  background: linear-gradient(180deg, rgba(16, 19, 22, 0) 0%, rgba(16, 19, 22, 0.92) 40%);
+}
 .build-contract-row { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
 .evo-track-list { display: flex; flex-direction: column; gap: 3px; margin-bottom: 8px; }
 .evo-track-row {

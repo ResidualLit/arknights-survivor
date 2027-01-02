@@ -737,9 +737,7 @@ window.ARK.Engine = (function () {
         skillTick: 0,
         atkTimer: 0,
         facing: 0,
-        inHazardSlow: false,
-        inHaloBoost: false,
-        inYanMatch: false,
+        chillTimer: 0,
         ringTimer: 0,
         ptilopsisCd: 0,
         dashTimer: 0,
@@ -778,9 +776,12 @@ window.ARK.Engine = (function () {
       fallingSwords: [],
       ambients: [],
 
-      // Map hazard state
+      // 地图专属限时增益：场上只刷可拾取的增益结晶，不再留常驻地形圈
       hazards: [],
-      hazardSpawnTimer: 0.5,
+      hazardSpawnTimer: 3.5,
+      mapBuffType: null,
+      mapBuffTime: 0,
+      mapBuffMax: 0,
       propSpawnTimer: 2.0,
       yanMode: 'bright',
       yanTimer: 15,
@@ -891,33 +892,36 @@ window.ARK.Engine = (function () {
   function seedInitialHazards() {
     const px = state.player.x;
     const py = state.player.y;
-    const type = state.map.hazardType;
-    const TAU = Math.PI * 2;
-    // 开局播种：角度按等分环带铺开（带抖动），寿命逐个错开，
-    // 避免一开始就挤出四五块叠在同一个方向、又同时一起消失。
-    const ringAngle = (i, n) => (i / n) * TAU + (Math.random() - 0.5) * (TAU / n) * 0.55;
-
-    if (type === 'frost') {
-      const n = 6;
-      for (let i = 0; i < n; i++) {
-        spawnFrostCrystal(px, py, 300 + Math.random() * 380, ringAngle(i, n), i * 2.6);
-      }
-    } else if (type === 'nethersea') {
-      const n = 6;
-      for (let i = 0; i < n; i++) {
-        spawnNetherseaPatch(px, py, 260 + Math.random() * 360, ringAngle(i, n), i * 3.4);
-      }
-    } else if (type === 'halo') {
-      const n = 4;
-      for (let i = 0; i < n; i++) {
-        spawnHaloZone(px, py, 200 + Math.random() * 300, ringAngle(i, n), i * 3.2);
-      }
-    } else if (type === 'ink_duality') {
-      const n = 6;
-      for (let i = 0; i < n; i++) {
-        spawnInkZone(px, py, 200 + Math.random() * 300, i % 2 === 0 ? 'bright' : 'dark', ringAngle(i, n), i * 2.8);
-      }
+    if (!state.map.hazardType) return;
+    // 开局在周围铺 3 枚地图增益拾取物（等分角度错开），替代原来常驻的大圈地形
+    const n = 3;
+    for (let i = 0; i < n; i++) {
+      const ang = (i / n) * Math.PI * 2 + (Math.random() - 0.5) * 0.5;
+      spawnMapPickup(px, py, 230 + Math.random() * 140, ang, 0);
     }
+  }
+
+  // 地图增益拾取物：拾取后只给限时 buff，不在地面留下持续生效的地形
+  function spawnMapPickup(cx, cy, band, angle, lifeBonus) {
+    const type = state.map.hazardType;
+    if (!type) return;
+    const pos = angle != null
+      ? clampToWorld(cx + Math.cos(angle) * band, cy + Math.sin(angle) * band, 110)
+      : pickHazardSpot(cx, cy, band, band * 1.3, 24);
+    if (!pos) return;
+    const life = 28 + Math.random() * 8 + (lifeBonus || 0);
+    state.hazards.push({
+      type,
+      mode: type === 'ink_duality' ? state.yanMode : undefined,
+      x: pos.x,
+      y: pos.y,
+      r: 24,
+      life: life,
+      maxLife: Math.max(30, life),
+      age: 0,
+      alpha: 0,
+      pulse: Math.random() * Math.PI * 2
+    });
   }
 
   function clampToWorld(x, y, margin) {
@@ -1019,84 +1023,21 @@ window.ARK.Engine = (function () {
     return best && best.gap >= 0 ? best : null;
   }
 
-  function spawnFrostCrystal(cx, cy, band, angle, lifeBonus) {
-    const r = 95 + Math.random() * 30;
-    const pos = angle != null
-      ? clampToWorld(cx + Math.cos(angle) * band, cy + Math.sin(angle) * band, 130)
-      : pickHazardSpot(cx, cy, band, band * 1.32, r);
-    if (!pos) return;
-    const life = 55 + Math.random() * 20 + (lifeBonus || 0);
-    state.hazards.push({
-      type: 'frost',
+  // Boss「盐风主教 / 屠谕者」的溟痕技能：生成短命伤害池（由 updateZones 处理），不再是常驻地图地形
+  function spawnNetherseaPatch(cx, cy, band) {
+    if (!state) return;
+    const a = Math.random() * Math.PI * 2;
+    const d = Math.random() * (band || 80);
+    const pos = clampToWorld(cx + Math.cos(a) * d, cy + Math.sin(a) * d, 50);
+    state.zones.push({
+      type: 'nethersea_pool',
       x: pos.x,
       y: pos.y,
-      r: r,
-      life: life,
-      maxLife: Math.max(75, life),
-      age: 0,
-      alpha: 0,
-      pulse: Math.random() * Math.PI * 2
-    });
-  }
-
-  function spawnNetherseaPatch(cx, cy, band, angle, lifeBonus) {
-    const r = 72 + Math.random() * 38;
-    const pos = angle != null
-      ? clampToWorld(cx + Math.cos(angle) * band, cy + Math.sin(angle) * band, 120)
-      : pickHazardSpot(cx, cy, band, band * 1.32, r);
-    if (!pos) return;
-    const life = 65 + Math.random() * 20 + (lifeBonus || 0);
-    state.hazards.push({
-      type: 'nethersea',
-      x: pos.x,
-      y: pos.y,
-      r: r,
-      life: life,
-      maxLife: Math.max(85, life),
-      age: 0,
-      alpha: 0,
-      pulse: Math.random() * Math.PI * 2
-    });
-  }
-
-  function spawnHaloZone(cx, cy, band, angle, lifeBonus) {
-    const r = 105;
-    const pos = angle != null
-      ? clampToWorld(cx + Math.cos(angle) * band, cy + Math.sin(angle) * band, 130)
-      : pickHazardSpot(cx, cy, band, band * 1.32, r);
-    if (!pos) return;
-    const life = 50 + Math.random() * 15 + (lifeBonus || 0);
-    state.hazards.push({
-      type: 'halo',
-      x: pos.x,
-      y: pos.y,
-      r: r,
-      life: life,
-      maxLife: Math.max(65, life),
-      age: 0,
-      alpha: 0,
-      pulse: Math.random() * Math.PI * 2
-    });
-  }
-
-  function spawnInkZone(cx, cy, band, mode, angle, lifeBonus) {
-    const r = 112;
-    const pos = angle != null
-      ? clampToWorld(cx + Math.cos(angle) * band, cy + Math.sin(angle) * band, 130)
-      : pickHazardSpot(cx, cy, band, band * 1.32, r);
-    if (!pos) return;
-    const life = 60 + Math.random() * 20 + (lifeBonus || 0);
-    state.hazards.push({
-      type: 'ink',
-      mode: mode || (Math.random() < 0.5 ? 'bright' : 'dark'),
-      x: pos.x,
-      y: pos.y,
-      r: r,
-      life: life,
-      maxLife: Math.max(80, life),
-      age: 0,
-      alpha: 0,
-      pulse: Math.random() * Math.PI * 2
+      r: 64,
+      life: 5.5,
+      maxLife: 5.5,
+      tick: 0,
+      color: '#a855f7'
     });
   }
 
@@ -1591,7 +1532,8 @@ window.ARK.Engine = (function () {
 
   function getMoveSpeedMult() {
     let mult = state.metaSpdMult * relicMods().moveSpd * bondMods().moveSpd;
-    if (state.player.inHazardSlow) mult *= 0.6;
+    if (hasMapBuff('frost')) mult *= 1.3;
+    if (state.player.chillTimer > 0) mult *= 0.65;
     if (hasRelic('abyssal_compass')) mult *= 1.18;
     const ang = state.supports.angelina;
     if (ang) mult *= 1 + (0.03 + ang.level * 0.03);
@@ -1610,7 +1552,8 @@ window.ARK.Engine = (function () {
     const rm = relicMods();
     let mult = rm.atkSpd * bondMods().atkSpd;
     const p = state.player;
-    if (p.inHaloBoost) mult *= 1.45;
+    if (hasMapBuff('halo')) mult *= 1.4;
+    if (hasMapBuff('nethersea')) mult *= 1.3;
     if (hasRelic('golden_chalice')) {
       const bonus = Math.min(0.8, Math.floor(state.ingots / 10) * 0.08);
       mult *= 1 + bonus;
@@ -1641,7 +1584,9 @@ window.ARK.Engine = (function () {
     if (hasRelic('glass_cannon')) mult *= 1.45;
     if (isSkill && hasRelic('old_fan')) mult *= 1.6;
     if (isSkill && hasRelic('black_tulip')) mult *= 2.0;
-    if (p.inYanMatch) mult *= 2.0;
+    if (hasMapBuff('ink_duality')) mult *= 1.8;
+    if (hasMapBuff('frost')) mult *= 1.4;
+    if (hasMapBuff('nethersea')) mult *= 1.35;
     if (hasRelic('blood_sapphire')) {
       mult *= 1 + Math.min(0.45, Math.floor(state.kills / 15) * 0.03);
     }
@@ -1663,7 +1608,7 @@ window.ARK.Engine = (function () {
       rate *= ptiBonus;
     }
     if (hasRelic('shattered_crown')) rate *= 1.25;
-    if (p.inHaloBoost) rate *= 1.6;
+    if (hasMapBuff('halo')) rate *= 1.6;
     if (state.metaSpMult) rate *= state.metaSpMult;
     if (state.spMult) rate *= state.spMult;
     rate *= bondMods().spMult;
@@ -2021,6 +1966,7 @@ window.ARK.Engine = (function () {
   }
 
   function addNervous(amount) {
+    if (hasMapBuff('nethersea')) return; // 【溟海共鸣】期间免疫神经损伤累积
     const p = state.player;
     const mult = hasRelic('therapy_tape') ? 0.55 : 1;
     p.nervous += amount * mult;
@@ -2948,38 +2894,60 @@ window.ARK.Engine = (function () {
     }
   }
 
+  function hasMapBuff(type) {
+    return !!(state && state.mapBuffTime > 0 && state.mapBuffType === type);
+  }
+
+  function collectMapPickup(h) {
+    const b = (state.map && state.map.mapBuff) || {};
+    const kind = state.map.hazardType;
+    const duration = b.duration || 15;
+    const wasActive = hasMapBuff(kind);
+    state.mapBuffType = kind;
+    state.mapBuffMax = duration;
+    state.mapBuffTime = Math.max(state.mapBuffTime, duration);
+    state.yanPulseTimer = 0;
+    if (kind === 'nethersea') state.player.nervous = 0;
+    state.zones.push({ type: 'ring', x: h.x, y: h.y, r: 74, life: 0.32, maxLife: 0.32, color: b.color || '#facc15' });
+    spawnBurst(h.x, h.y, b.color || '#facc15', 22, 190);
+    addToast(wasActive
+      ? `【${b.name || '地图增益'}】续时至 ${duration}s：${b.desc || ''}`
+      : `获得限时增益【${b.name || '地图增益'}】${duration}s：${b.desc || ''}`, b.color || '#facc15');
+    if (window.ARK.Audio && window.ARK.Audio.pickup) window.ARK.Audio.pickup();
+  }
+
   function updateHazards(dt) {
     const p = state.player;
     const type = state.map.hazardType;
-    p.inHazardSlow = false;
-    p.inHaloBoost = false;
-    p.inYanMatch = false;
+
+    if (p.chillTimer > 0) p.chillTimer = Math.max(0, p.chillTimer - dt);
 
     if (type === 'ink_duality') {
       state.yanTimer -= dt;
       if (state.yanTimer <= 0) {
         state.yanTimer = 15;
         state.yanMode = state.yanMode === 'bright' ? 'dark' : 'bright';
-        // 灵气翻转时，场上已有的画境也跟着换色：地形不会作废，只是匹配关系变了
-        for (let k = 0; k < state.hazards.length; k++) {
-          const hz = state.hazards[k];
-          if (hz.type === 'ink') hz.mode = state.yanMode;
-        }
         addToast(`画境灵气切换：当前为【${state.yanMode === 'bright' ? '明 · 青玉' : '晦 · 朱砂'}】`, state.yanMode === 'bright' ? '#10b981' : '#ef4444');
       }
     }
 
+    // 限时地图增益倒计时
+    if (state.mapBuffTime > 0) {
+      state.mapBuffTime = Math.max(0, state.mapBuffTime - dt);
+      if (state.mapBuffTime <= 0) {
+        const b = (state.map && state.map.mapBuff) || {};
+        state.mapBuffType = null;
+        state.mapBuffMax = 0;
+        state.yanPulseTimer = 0;
+        addToast(`限时增益【${b.name || '地图增益'}】已结束`, '#94a3b8');
+      }
+    }
+
+    // 场上只投放少量可拾取增益结晶，拾取才生效
     state.hazardSpawnTimer -= dt;
     if (state.hazardSpawnTimer <= 0) {
-      // 节奏带 ±20% 抖动，不再像节拍器一样每次间隔一模一样
-      const base = type === 'halo' ? 4.5 : 3.8;
-      state.hazardSpawnTimer = base * (0.8 + Math.random() * 0.46);
-      if (state.hazards.length < 12) {
-        if (type === 'frost') spawnFrostCrystal(p.x, p.y, 190 + Math.random() * 300);
-        else if (type === 'nethersea') spawnNetherseaPatch(p.x, p.y, 165 + Math.random() * 280);
-        else if (type === 'halo') spawnHaloZone(p.x, p.y, 160 + Math.random() * 260);
-        else if (type === 'ink_duality') spawnInkZone(p.x, p.y, 155 + Math.random() * 280, state.yanMode);
-      }
+      state.hazardSpawnTimer = 5.2 * (0.8 + Math.random() * 0.5);
+      if (state.hazards.length < 6) spawnMapPickup(p.x, p.y, 170 + Math.random() * 250);
     }
 
     for (let i = state.hazards.length - 1; i >= 0; i--) {
@@ -2987,33 +2955,37 @@ window.ARK.Engine = (function () {
       h.life -= dt;
       h.pulse += dt * 3;
       h.age = (h.age || 0) + dt;
-      // 淡入 1.2s、淡出最后 4s：地形会出现得自然、消失得也自然，不再"啪"一下没掉
-      h.alpha = Math.min(1, h.age / 1.2, h.life / 4);
+      h.alpha = Math.min(1, h.age / 0.35, h.life / 3);
       if (h.life <= 0) {
         state.hazards.splice(i, 1);
         continue;
       }
       const d = dist(p.x, p.y, h.x, h.y);
-      // 无限地图：跑远的地形直接回收，名额让给玩家身边，免得身边刷不出新地形
-      if (d > 1700) {
+      if (d > 1400) {
         state.hazards.splice(i, 1);
         continue;
       }
-      if (d < h.r) {
-        if (h.type === 'frost') p.inHazardSlow = true;
-        else if (h.type === 'nethersea') addNervous(24 * dt);
-        else if (h.type === 'halo') p.inHaloBoost = true;
-        else if (h.type === 'ink' && h.mode === state.yanMode) p.inYanMatch = true;
+      // 轻盈吸附 + 触碰拾取
+      if (d < 105 && d > 1) {
+        const pull = Math.min(d, 120 * dt);
+        h.x += ((p.x - h.x) / d) * pull;
+        h.y += ((p.y - h.y) / d) * pull;
+      }
+      if (d < p.radius + 26) {
+        collectMapPickup(h);
+        state.hazards.splice(i, 1);
       }
     }
 
-    if (p.inYanMatch) {
+    // 炎国【晦明加护】：限时期间每 1.6 秒自动墨爆
+    if (hasMapBuff('ink_duality')) {
       state.yanPulseTimer += dt;
       if (state.yanPulseTimer >= 1.6) {
         state.yanPulseTimer = 0;
         const col = state.yanMode === 'bright' ? '#10b981' : '#ef4444';
+        const pulseDmg = Math.round(60 + state.time * 0.12 + state.level * 3);
         state.zones.push({ type: 'ring', x: p.x, y: p.y, r: 150, life: 0.35, maxLife: 0.35, color: col });
-        damageEnemiesInRadius(p.x, p.y, 150, 38, 'arts');
+        damageEnemiesInRadius(p.x, p.y, 150, pulseDmg, 'arts');
       }
     }
   }
@@ -3836,12 +3808,19 @@ window.ARK.Engine = (function () {
           spawnBurst(z.x, z.y, z.color || '#f97316', 18, 170);
           if (dist(p.x, p.y, z.x, z.y) < z.r) hurtPlayer(z.dmg || 22, z.nervous || 0);
         }
+      } else if (z.type === 'nethersea_pool') {
+        // Boss 召唤的临时溟痕池：只在短时间存在并持续造成神经损伤（不再作为地图常驻地形）
+        z.tick -= dt;
+        if (z.tick <= 0) {
+          z.tick = 0.3;
+          if (dist(p.x, p.y, z.x, z.y) < z.r) addNervous(7);
+        }
       } else if (z.type === 'boss_freeze') {
         if (z.life <= 0) {
           spawnBurst(z.x, z.y, '#7dd3fc', 20, 180);
           if (dist(p.x, p.y, z.x, z.y) < z.r) {
             hurtPlayer(z.dmg || 24, 0);
-            p.inHazardSlow = true;
+            p.chillTimer = 2.2;
           }
         }
       } else if (z.type === 'holy_ritual') {
@@ -4839,9 +4818,14 @@ window.ARK.Engine = (function () {
       skillActive: p.skillTimer > 0,
       dashCd: p.dashCd,
       dashMaxCd: getDashMaxCd(),
-      inHazardSlow: p.inHazardSlow,
-      inHaloBoost: p.inHaloBoost,
-      inYanMatch: p.inYanMatch,
+      chillTimer: p.chillTimer || 0,
+      mapBuffType: state.mapBuffType,
+      mapBuffTime: Math.ceil((state.mapBuffTime || 0) * 10) / 10,
+      mapBuffMax: state.mapBuffMax || 0,
+      mapBuffName: (state.map && state.map.mapBuff && state.map.mapBuff.name) || '',
+      mapBuffDesc: (state.map && state.map.mapBuff && state.map.mapBuff.desc) || '',
+      mapBuffColor: (state.map && state.map.mapBuff && state.map.mapBuff.color) || '#facc15',
+      mapBuffIcon: (state.map && state.map.mapBuff && state.map.mapBuff.icon) || '增',
       relics: state.relics.slice(),
       supports: Object.keys(state.supports).map((id) => ({ id, level: state.supports[id].level, evolved: !!state.supports[id].evolved })),
       maxSupports: state.maxSupports || 3,
@@ -5767,12 +5751,25 @@ window.ARK.Engine = (function () {
       ctx.stroke();
     }
 
-    // Hazards
+    // 地图限时增益拾取物（小号高亮菱形标记）
     state.hazards.forEach((h) => {
-      ctx.fillStyle = h.type === 'frost' ? 'rgba(56,189,248,0.28)' : h.type === 'nethersea' ? 'rgba(168,85,247,0.34)' : h.type === 'halo' ? 'rgba(250,204,21,0.28)' : h.mode === 'bright' ? 'rgba(16,185,129,0.28)' : 'rgba(239,68,68,0.28)';
+      const mx = cx + (h.x - state.player.x) * scale;
+      const my = cy + (h.y - state.player.y) * scale;
+      const col = h.type === 'frost' ? '#38bdf8' : h.type === 'nethersea' ? '#c084fc' : h.type === 'halo' ? '#facc15' : (h.mode === 'bright' ? '#34d399' : '#f87171');
+      ctx.globalAlpha = 0.55;
+      ctx.fillStyle = col;
       ctx.beginPath();
-      ctx.arc(cx + (h.x - state.player.x) * scale, cy + (h.y - state.player.y) * scale, Math.max(2.5, h.r * scale), 0, Math.PI * 2);
+      ctx.arc(mx, my, 4.5, 0, Math.PI * 2);
       ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.moveTo(mx, my - 4); ctx.lineTo(mx + 3.2, my); ctx.lineTo(mx, my + 4); ctx.lineTo(mx - 3.2, my);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
     });
 
     // POIs
@@ -5846,249 +5843,99 @@ window.ARK.Engine = (function () {
   }
 
   function renderHazards() {
+    // 地图限时增益拾取物：小型发光浮空结晶（带光柱、底盘环与旋转光点），不再绘制大块常驻地形
     const PA = window.ARK.PixelArt;
     const frostSp = PA ? PA.getSprite('hazard_frost_crystal') : null;
-    const pylonSp = PA ? PA.getSprite('hazard_gelato_pylon') : null;
     const reefSp = PA ? PA.getSprite('hazard_nethersea_node') : null;
+    const pylonSp = PA ? PA.getSprite('hazard_gelato_pylon') : null;
     for (let i = 0; i < state.hazards.length; i++) {
       const h = state.hazards[i];
+      const a = h.alpha == null ? 1 : h.alpha;
+      if (a <= 0.01) continue;
       const pulse = 0.85 + Math.sin(h.pulse) * 0.15;
+      const col = h.type === 'frost' ? '#38bdf8' : h.type === 'nethersea' ? '#c084fc' : h.type === 'halo' ? '#facc15' : (h.mode === 'bright' ? '#34d399' : '#f87171');
       ctx.save();
       ctx.translate(h.x, h.y);
-      const hazAlpha = h.alpha == null ? 1 : h.alpha;
-      if (hazAlpha <= 0.01) { ctx.restore(); continue; }
-      ctx.globalAlpha = hazAlpha;
+      ctx.globalAlpha = a;
+      const bob = Math.sin(state.time * 3 + i * 1.7) * 3;
 
-      if (h.type === 'frost') {
-        // Authentic Arknights clustered square tactical frost-tile patch (NOT a circle!)
-        const s = Math.round(h.r * 0.78);
-        const tab = Math.round(s * 0.42);
-        const tabW = Math.round(s * 0.54);
+      // 地面投影
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.34)';
+      ctx.beginPath();
+      ctx.ellipse(0, 16, 17, 5.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 底部吸附光盘 + 呼吸外环
+      ctx.globalAlpha = a * 0.22;
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.arc(0, 4, 19, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = a * 0.85;
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 4, 19 + Math.sin(state.time * 4 + i) * 2.5, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // 向上升腾的光柱（远处也能一眼看到可拾取物）
+      const grad = ctx.createLinearGradient(0, 4, 0, -62 + bob);
+      grad.addColorStop(0, col);
+      grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.globalAlpha = a * 0.42;
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(-10, 4);
+      ctx.lineTo(-5, -62 + bob);
+      ctx.lineTo(5, -62 + bob);
+      ctx.lineTo(10, 4);
+      ctx.closePath();
+      ctx.fill();
+
+      // 中央浮空图标
+      ctx.globalAlpha = a;
+      ctx.imageSmoothingEnabled = false;
+      const bobY = -17 + bob;
+      if (h.type === 'frost' && frostSp) {
+        ctx.drawImage(frostSp, -20, bobY, 40, 40);
+      } else if (h.type === 'nethersea' && reefSp) {
+        ctx.drawImage(reefSp, -18, bobY + 2, 36, 36);
+      } else if (h.type === 'halo' && pylonSp) {
+        ctx.drawImage(pylonSp, -19, bobY + 1, 38, 38);
+      } else {
         ctx.beginPath();
-        // Stepped cross-like square tile cluster silhouette
-        ctx.moveTo(-tabW, -s - tab * 0.38);
-        ctx.lineTo(tabW, -s - tab * 0.38);
-        ctx.lineTo(tabW, -s);
-        ctx.lineTo(s, -s);
-        ctx.lineTo(s, -tabW);
-        ctx.lineTo(s + tab * 0.38, -tabW);
-        ctx.lineTo(s + tab * 0.38, tabW);
-        ctx.lineTo(s, tabW);
-        ctx.lineTo(s, s);
-        ctx.lineTo(tabW, s);
-        ctx.lineTo(tabW, s + tab * 0.38);
-        ctx.lineTo(-tabW, s + tab * 0.38);
-        ctx.lineTo(-tabW, s);
-        ctx.lineTo(-s, s);
-        ctx.lineTo(-s, tabW);
-        ctx.lineTo(-s - tab * 0.38, tabW);
-        ctx.lineTo(-s - tab * 0.38, -tabW);
-        ctx.lineTo(-s, -tabW);
-        ctx.lineTo(-s, -s);
-        ctx.lineTo(-tabW, -s);
-        ctx.closePath();
-        ctx.fillStyle = 'rgba(203, 229, 245, 0.24)';
+        ctx.arc(0, bobY + 18, 17, 0, Math.PI * 2);
+        ctx.fillStyle = h.type === 'halo' ? 'rgba(68, 64, 60, 0.92)' : 'rgba(18, 20, 22, 0.94)';
         ctx.fill();
-        ctx.strokeStyle = `rgba(224, 242, 254, ${0.78 * pulse})`;
-        ctx.lineWidth = 2.4;
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 2.6 * pulse;
         ctx.stroke();
-
-        // Crisp inner 2x2 tactical tile grid seams
-        ctx.strokeStyle = `rgba(224, 242, 254, ${0.28 * pulse})`;
-        ctx.lineWidth = 1.5;
-        ctx.strokeRect(-s + 4, -s + 4, (s - 4) * 2, (s - 4) * 2);
-        ctx.beginPath();
-        ctx.moveTo(-s + 4, 0); ctx.lineTo(s - 4, 0);
-        ctx.moveTo(0, -s + 4); ctx.lineTo(0, s - 4);
-        ctx.stroke();
-
-        // 4 corner jagged ice-spike shards
-        const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
-        for (let k = 0; k < 4; k++) {
-          const cx = corners[k][0] * (s - 6);
-          const cy = corners[k][1] * (s - 6);
-          ctx.beginPath();
-          ctx.moveTo(cx, cy - 11);
-          ctx.lineTo(cx + 6, cy + 2);
-          ctx.lineTo(cx, cy + 6);
-          ctx.lineTo(cx - 6, cy + 2);
-          ctx.closePath();
-          ctx.fillStyle = k % 2 === 0 ? '#bae6fd' : '#38bdf8';
-          ctx.fill();
-          ctx.strokeStyle = '#e0f2fe';
-          ctx.lineWidth = 1.2;
-          ctx.stroke();
-        }
-
-        // Subtle rising snow-mist pixels
-        ctx.fillStyle = `rgba(240, 249, 255, ${0.6 * pulse})`;
-        for (let k = 0; k < 4; k++) {
-          const drift = (state.time * 16 + k * 17 + i * 9) % (s * 1.2);
-          const mx = (k - 1.5) * (s * 0.48) + Math.sin(state.time * 2 + k) * 4;
-          const my = s * 0.5 - drift;
-          ctx.fillRect(mx - 1.5, my - 1.5, 3, 3);
-        }
-
-        // Dark Originium ground crack base + prominent 48x48 ice crystal monolith
-        ctx.strokeStyle = 'rgba(15, 23, 42, 0.72)';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(-18, 8); ctx.lineTo(-4, 2); ctx.lineTo(14, 10);
-        ctx.moveTo(0, -6); ctx.lineTo(6, 4); ctx.lineTo(-8, 12);
-        ctx.stroke();
-        if (frostSp) {
-          ctx.imageSmoothingEnabled = false;
-          ctx.drawImage(frostSp, -24, -30, 48, 48);
-        }
-      } else if (h.type === 'nethersea') {
-        // Tile-hugging jagged Nethersea Brand reef cluster (stepped obsidian tiles + tendrils)
-        const s = Math.round(h.r * 0.74);
-        const arm = Math.round(s * 0.48);
-        ctx.fillStyle = 'rgba(30, 16, 51, 0.72)';
-        ctx.strokeStyle = `rgba(192, 132, 252, ${0.62 * pulse})`;
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(-arm, -s - 10); ctx.lineTo(arm, -s - 10);
-        ctx.lineTo(arm, -arm); ctx.lineTo(s + 10, -arm);
-        ctx.lineTo(s + 10, arm); ctx.lineTo(arm, arm);
-        ctx.lineTo(arm, s + 10); ctx.lineTo(-arm, s + 10);
-        ctx.lineTo(-arm, arm); ctx.lineTo(-s - 10, arm);
-        ctx.lineTo(-s - 10, -arm); ctx.lineTo(-arm, -arm);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-
-        // Dark violet inner reef slab
-        ctx.fillStyle = 'rgba(59, 7, 100, 0.65)';
-        ctx.fillRect(-s * 0.76, -s * 0.76, s * 1.52, s * 1.52);
-
-        // Asymmetric serrated creeping tendrils radiating from tile edges
-        ctx.strokeStyle = `rgba(34, 211, 238, ${0.5 * pulse})`;
-        ctx.lineWidth = 1.8;
-        ctx.beginPath();
-        for (let k = 0; k < 6; k++) {
-          const a = (k * Math.PI) / 3 + (i % 3) * 0.28;
-          const sway = Math.sin(state.time * 2.2 + k + i) * 4;
-          const midR = s * 0.52;
-          const endR = s * 0.96 + (k % 2 === 0 ? 10 : 2);
-          ctx.moveTo(0, 0);
-          ctx.lineTo(Math.cos(a + 0.14) * midR + sway * 0.4, Math.sin(a + 0.14) * midR);
-          ctx.lineTo(Math.cos(a - 0.08) * endR + sway, Math.sin(a - 0.08) * endR);
-        }
-        ctx.stroke();
-
-        // Sharp violet spore diamond pips at outer tips
-        ctx.fillStyle = `rgba(103, 232, 249, ${0.72 * pulse})`;
-        for (let k = 0; k < 4; k++) {
-          const a = k * (Math.PI / 2) + Math.PI / 4;
-          const px = Math.cos(a) * (s * 0.62);
-          const py = Math.sin(a) * (s * 0.62);
-          ctx.fillRect(px - 2.5, py - 2.5, 5, 5);
-        }
-
-        if (reefSp) {
-          ctx.imageSmoothingEnabled = false;
-          ctx.drawImage(reefSp, -20, -24, 40, 40);
-        }
-      } else if (h.type === 'halo') {
-        // Square Laterano cathedral stone plaza dais (NO circle!)
-        const s = Math.round(h.r * 0.78);
-        const ch = 14;
-        ctx.beginPath();
-        ctx.moveTo(-s + ch, -s); ctx.lineTo(s - ch, -s); ctx.lineTo(s, -s + ch);
-        ctx.lineTo(s, s - ch); ctx.lineTo(s - ch, s); ctx.lineTo(-s + ch, s);
-        ctx.lineTo(-s, s - ch); ctx.lineTo(-s, -s + ch);
-        ctx.closePath();
-        ctx.fillStyle = 'rgba(245, 245, 244, 0.16)';
-        ctx.fill();
-        ctx.strokeStyle = `rgba(251, 191, 36, ${0.78 * pulse})`;
-        ctx.lineWidth = 2.4;
-        ctx.stroke();
-
-        // Inner gold-inlaid geometric cross floor lines
-        const si = s - 10;
-        ctx.strokeStyle = `rgba(254, 240, 138, ${0.42 * pulse})`;
-        ctx.lineWidth = 1.6;
-        ctx.strokeRect(-si, -si, si * 2, si * 2);
-        ctx.beginPath();
-        ctx.moveTo(-si, 0); ctx.lineTo(si, 0);
-        ctx.moveTo(0, -si); ctx.lineTo(0, si);
-        ctx.moveTo(-si * 0.52, -si * 0.52); ctx.lineTo(si * 0.52, si * 0.52);
-        ctx.moveTo(si * 0.52, -si * 0.52); ctx.lineTo(-si * 0.52, si * 0.52);
-        ctx.stroke();
-
-        // 4 corner brass bollards
-        const bCorners = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
-        for (let k = 0; k < 4; k++) {
-          const bx = bCorners[k][0] * (s - 10);
-          const by = bCorners[k][1] * (s - 10);
-          ctx.fillStyle = '#44403c';
-          ctx.fillRect(bx - 5, by - 5, 10, 10);
-          ctx.fillStyle = '#facc15';
-          ctx.fillRect(bx - 3, by - 3, 6, 6);
-        }
-
-        if (pylonSp) {
-          ctx.imageSmoothingEnabled = false;
-          ctx.drawImage(pylonSp, -22, -30, 44, 44);
-        }
-      } else if (h.type === 'ink') {
-        // Authentic Who is Real square courtyard ink-seal tile with corner fretwork (回纹)
-        const isBright = h.mode === 'bright';
-        const match = h.mode === state.yanMode;
-        const s = Math.round(h.r * 0.84);
-        const ch = 12;
-        ctx.beginPath();
-        ctx.moveTo(-s + ch, -s); ctx.lineTo(s - ch, -s); ctx.lineTo(s, -s + ch);
-        ctx.lineTo(s, s - ch); ctx.lineTo(s - ch, s); ctx.lineTo(-s + ch, s);
-        ctx.lineTo(-s, s - ch); ctx.lineTo(-s, -s + ch);
-        ctx.closePath();
-        ctx.fillStyle = isBright ? `rgba(236, 253, 245, ${match ? 0.22 : 0.08})` : `rgba(28, 25, 23, ${match ? 0.56 : 0.34})`;
-        ctx.fill();
-        ctx.strokeStyle = isBright ? '#10b981' : '#ef4444';
-        ctx.lineWidth = match ? 3.2 : 1.8;
-        ctx.stroke();
-
-        // Inner lattice border
-        const si = s - 10;
-        ctx.strokeStyle = isBright ? 'rgba(110, 231, 183, 0.5)' : 'rgba(252, 165, 165, 0.45)';
-        ctx.lineWidth = 1.4;
-        ctx.strokeRect(-si, -si, si * 2, si * 2);
-
-        // Traditional corner fretwork (回纹) brackets
-        const fCol = isBright ? '#6ee7b7' : '#f87171';
-        ctx.strokeStyle = fCol;
-        ctx.lineWidth = 2;
-        const fc = 12;
-        const fCorners = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
-        for (let k = 0; k < 4; k++) {
-          const sx = fCorners[k][0];
-          const sy = fCorners[k][1];
-          const ox = sx * si;
-          const oy = sy * si;
-          ctx.beginPath();
-          ctx.moveTo(ox, oy - sy * fc);
-          ctx.lineTo(ox - sx * fc, oy - sy * fc);
-          ctx.lineTo(ox - sx * fc, oy);
-          ctx.lineTo(ox - sx * (fc * 0.45), oy);
-          ctx.lineTo(ox - sx * (fc * 0.45), oy - sy * (fc * 0.45));
-          ctx.stroke();
-        }
-
-        // Center seal cartouche
-        ctx.fillStyle = isBright ? 'rgba(6, 78, 59, 0.9)' : 'rgba(127, 29, 29, 0.9)';
-        ctx.fillRect(-20, -20, 40, 40);
-        ctx.strokeStyle = isBright ? '#34d399' : '#f87171';
-        ctx.lineWidth = 2;
-        ctx.strokeRect(-20, -20, 40, 40);
-        ctx.strokeStyle = isBright ? 'rgba(209, 250, 229, 0.5)' : 'rgba(254, 202, 202, 0.5)';
-        ctx.lineWidth = 1;
-        ctx.strokeRect(-16, -16, 32, 32);
-        ctx.fillStyle = isBright ? '#a7f3d0' : '#fecaca';
-        ctx.font = '900 21px "Microsoft YaHei", serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(isBright ? '明' : '晦', 0, 1);
+        if (h.type === 'halo') {
+          ctx.strokeStyle = '#fef9c3';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.ellipse(0, bobY + 8, 10, 4, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.fillStyle = '#fde047';
+          ctx.font = '900 16px "Microsoft YaHei", sans-serif';
+          ctx.fillText('光', 0, bobY + 21);
+        } else {
+          ctx.fillStyle = h.mode === 'bright' ? '#a7f3d0' : '#fecaca';
+          ctx.font = '900 18px "Microsoft YaHei", serif';
+          ctx.fillText(h.mode === 'bright' ? '明' : '晦', 0, bobY + 19);
+        }
+      }
+
+      // 围绕旋转的 3 颗光点
+      ctx.globalAlpha = a * pulse;
+      ctx.fillStyle = '#ffffff';
+      for (let k = 0; k < 3; k++) {
+        const ang = state.time * 1.6 + k * ((Math.PI * 2) / 3) + i;
+        const sx = Math.cos(ang) * 25;
+        const sy = 4 + Math.sin(ang) * 9;
+        ctx.fillRect(sx - 1.5, sy - 1.5, 3, 3);
       }
       ctx.restore();
     }
@@ -6114,6 +5961,30 @@ window.ARK.Engine = (function () {
         ctx.strokeStyle = `rgba(224, 242, 254, ${(1 - rp) * 0.45 * ratio})`;
         ctx.lineWidth = 2;
         ctx.beginPath(); ctx.arc(0, 0, z.r * (0.2 + rp * 0.72), 0, Math.PI * 2); ctx.stroke();
+      } else if (z.type === 'nethersea_pool') {
+        // Boss 溟痕池：紫黑色荧光孢子池，短暂存在并持续累积神经损伤
+        const pu = 0.8 + Math.sin(state.time * 5 + i) * 0.2;
+        ctx.globalAlpha = Math.min(1, ratio * 2.2);
+        const gg = ctx.createRadialGradient(0, 0, z.r * 0.15, 0, 0, z.r);
+        gg.addColorStop(0, 'rgba(88, 28, 135, 0.68)');
+        gg.addColorStop(0.7, 'rgba(30, 16, 51, 0.55)');
+        gg.addColorStop(1, 'rgba(30, 16, 51, 0)');
+        ctx.fillStyle = gg;
+        ctx.beginPath(); ctx.arc(0, 0, z.r, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = `rgba(192, 132, 252, ${0.7 * pu})`;
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([8, 5]);
+        ctx.beginPath(); ctx.arc(0, 0, z.r - 3, 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = `rgba(216, 180, 254, ${0.55 * pu})`;
+        for (let b = 0; b < 7; b++) {
+          const ang = state.time * 0.7 + b * 0.9 + i;
+          const rr = z.r * (0.22 + 0.52 * ((state.time * 0.3 + b * 0.17) % 1));
+          ctx.beginPath();
+          ctx.arc(Math.cos(ang) * rr, Math.sin(ang) * rr, 2.5 + (b % 3), 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
       } else if (z.type === 'boss_freeze') {
         // Square Arknights frost-lock tile warning (no blue circle!)
         const s = z.r * 0.86;
@@ -6339,6 +6210,10 @@ window.ARK.Engine = (function () {
         supports: state.supports,
         yanMode: state.yanMode,
         yanTimer: state.yanTimer,
+        hazards: state.hazards.map((h) => ({ type: h.type, mode: h.mode, x: h.x, y: h.y, r: h.r, life: h.life, maxLife: h.maxLife })),
+        mapBuffType: state.mapBuffType,
+        mapBuffTime: state.mapBuffTime,
+        mapBuffMax: state.mapBuffMax,
         waveEventTimer: state.waveEventTimer,
         waveEventIdx: state.waveEventIdx,
         baseMaxHp: state.baseMaxHp || p.maxHp,
@@ -6419,6 +6294,11 @@ window.ARK.Engine = (function () {
     state.supports = s.supports || {};
     state.yanMode = s.yanMode || 'bright';
     state.yanTimer = s.yanTimer != null ? s.yanTimer : 15;
+    state.hazards = Array.isArray(s.hazards) ? s.hazards.filter((h) => h && typeof h.x === 'number' && typeof h.y === 'number').map((h) => Object.assign({ r: 24, age: 1, alpha: 1, pulse: Math.random() * Math.PI * 2 }, h)) : [];
+    state.hazardSpawnTimer = 3.0;
+    state.mapBuffType = s.mapBuffType || null;
+    state.mapBuffTime = Number(s.mapBuffTime) || 0;
+    state.mapBuffMax = Number(s.mapBuffMax) || 0;
     state.waveEventTimer = s.waveEventTimer != null ? s.waveEventTimer : 115;
     state.waveEventIdx = s.waveEventIdx || 0;
     if (s.baseMaxHp) state.baseMaxHp = Number(s.baseMaxHp) || state.baseMaxHp;

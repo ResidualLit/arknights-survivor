@@ -455,7 +455,7 @@ window.ARK = window.ARK || {};
       </div>
       <div class="briefing-grid">
         <div class="info-block" style="border-left-color:${m.accent}">
-          <b>专属地形机制 · ${m.hazardName}</b>
+          <b>专属限时增益 · ${m.hazardName}</b>
           <span>${m.hazardDesc}</span>
         </div>
         <div class="info-block talent">
@@ -646,6 +646,23 @@ window.ARK = window.ARK || {};
       })
       .join(''));
 
+    // 地图专属限时增益：拾取结晶后显示醒目的倒计时条
+    const mb = el('hud-map-buff');
+    if (mb) {
+      if (snap.mapBuffType && snap.mapBuffTime > 0) {
+        mb.classList.remove('hidden');
+        mb.style.setProperty('--buff-color', snap.mapBuffColor);
+        mb.title = `${snap.mapBuffName}：${snap.mapBuffDesc}`;
+        hudText('hud-buff-ico', snap.mapBuffIcon);
+        hudText('hud-buff-name', snap.mapBuffName);
+        hudText('hud-buff-desc', snap.mapBuffDesc);
+        hudText('hud-buff-time', `${Math.ceil(snap.mapBuffTime)}s`);
+        hudWidth('hud-buff-fill', Math.max(0, Math.min(100, (snap.mapBuffTime / (snap.mapBuffMax || 15)) * 100)));
+      } else {
+        mb.classList.add('hidden');
+      }
+    }
+
     const bossWrap = el('boss-bar-wrap');
     if (snap.boss) {
       bossWrap.classList.remove('hidden');
@@ -664,9 +681,8 @@ window.ARK = window.ARK || {};
     hudText('hud-lead-name', snap.leadName);
 
     const tags = [];
-    if (snap.inHazardSlow) tags.push('寒气减速');
-    if (snap.inHaloBoost) tags.push('光环共振+');
-    if (snap.inYanMatch) tags.push('晦明双倍伤');
+    if (snap.mapBuffType && snap.mapBuffTime > 0) tags.push(`${snap.mapBuffName} ${Math.ceil(snap.mapBuffTime)}s`);
+    if (snap.chillTimer > 0) tags.push('寒气冻缓');
     if (snap.shield > 0) tags.push(`护盾 ${snap.shield}`);
     hudText('hud-status-tags', tags.join(' · '));
 

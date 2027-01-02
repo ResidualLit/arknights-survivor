@@ -17,7 +17,8 @@ window.ARK.DATA = {
       borderColor: '#facc15',
       hazardType: 'frost',
       hazardName: '源石冰晶',
-      hazardDesc: '场地周期性浮现寒气扩散圈，踩入后移动速度降低 40%，需及时规避。',
+      hazardDesc: '场地周期浮现可拾取的「源石冰晶」，拾取后获得 15 秒【冰晶赐福】：全队伤害 +40%、移动速度 +30%。',
+      mapBuff: { name: '冰晶赐福', duration: 15, color: '#38bdf8', icon: '冰', desc: '全队伤害 +40%、移动速度 +30%' },
       // 双 Boss 随机路线：每把开局从池中随机锁定一位关底 Boss（无需信物解锁）
       bossIds: ['frostnova', 'patriot'],
       enemies: ['slug', 'soldier', 'hound_pro', 'yeti_caster', 'snow_sniper', 'shield_captain'],
@@ -49,8 +50,9 @@ window.ARK.DATA = {
       floorAccent: '#1b1433',
       borderColor: '#a855f7',
       hazardType: 'nethersea',
-      hazardName: '溟痕侵蚀',
-      hazardDesc: '荧光溟痕持续蔓延，踩踏会累积「神经损伤」(0→100)，满条爆发高额伤害并短暂眩晕。',
+      hazardName: '净海结晶',
+      hazardDesc: '场地周期浮现可拾取的「净海结晶」，拾取后获得 15 秒【溟海共鸣】：立刻清除神经损伤并免疫累积，全队伤害 +35%、攻击速度 +30%。',
+      mapBuff: { name: '溟海共鸣', duration: 15, color: '#c084fc', icon: '溟', desc: '立刻清除神经损伤并免疫累积，全队伤害 +35%、攻击速度 +30%' },
       // 双 Boss 随机路线：溟痕母体或斯图提斐拉号的大群意志，每把随机其一压阵
       bossIds: ['isharmla', 'dsdevr'],
       enemies: ['sea_runner', 'sea_born', 'sea_floater', 'deep_spitter', 'deep_stalker', 'deep_splasher'],
@@ -80,8 +82,9 @@ window.ARK.DATA = {
       floorAccent: '#292524',
       borderColor: '#f59e0b',
       hazardType: 'halo',
-      hazardName: '光环共振区',
-      hazardDesc: '场地随机刷新金色圣光圈，站入其中可获得 +45% 攻速与 +60% 技力回复加成。',
+      hazardName: '圣光符文',
+      hazardDesc: '场地周期浮现可拾取的「圣光符文」，拾取后获得 15 秒【圣光共鸣】：全队攻击速度 +40%、SP 回复速度 +60%。',
+      mapBuff: { name: '圣光共鸣', duration: 15, color: '#facc15', icon: '光', desc: '全队攻击速度 +40%、SP 回复速度 +60%' },
       // 双 Boss 随机路线：寻路者领袖或育婴圣堂的“圣徒”，每把随机其一压阵
       bossIds: ['andoain', 'pope'],
       enemies: ['path_sniper', 'candy_cart', 'path_soldier', 'path_raider', 'sanctum_knight', 'path_caster'],
@@ -110,8 +113,9 @@ window.ARK.DATA = {
       floorAccent: '#1a2926',
       borderColor: '#ef4444',
       hazardType: 'ink_duality',
-      hazardName: '晦明交替',
-      hazardDesc: '每 15 秒切换「晦(暗朱)/明(青玉)」灵气；站入当前同色区域可获双倍伤害与周期墨爆。',
+      hazardName: '画境灵墨',
+      hazardDesc: '场地周期浮现可拾取的「画境灵墨」，拾取后获得 15 秒【晦明加护】：全队伤害 +80%，并每 1.6 秒释放一次随当前晦/明变色的墨爆。',
+      mapBuff: { name: '晦明加护', duration: 15, color: '#34d399', icon: '墨', desc: '全队伤害 +80%，每 1.6 秒触发一次墨爆范围法伤' },
       // 双 Boss 随机路线：画境墨魁或岁兽阴影，每把随机其一压阵
       bossIds: ['free', 'sui'],
       // 直接刷新的只有“阿咬 / 磨砻 / 俗心”；木制瑞印、小说卷轴是磨砻 / 俗心被击倒后的分裂体，

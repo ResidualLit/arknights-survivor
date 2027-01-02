@@ -645,6 +645,7 @@ window.ARK.Engine = (function () {
       diffDef,
       challengeMode,
       endless: false,
+      endlessStartTime: 0,
       endlessBossTimer: 80,
       endlessBossCount: 0,
       metaDmgMult: 1 + (meta.atk || 0) * 0.08,
@@ -819,14 +820,34 @@ window.ARK.Engine = (function () {
   function continueEndless() {
     if (!state) return;
     state.endless = true;
+    state.endlessStartTime = state.time;
     state.ended = false;
     state.paused = false;
     state.boss = null;
     state.endlessBossTimer = 75;
     healPlayer(Math.round(state.player.maxHp * 0.45));
-    addToast('已进入无尽模式！每 75 秒将降临更强的头目。', '#facc15');
+    addToast('已进入无尽模式！小怪血量不再成长，敌方伤害随波次持续攀升；每 75 秒降临更强头目。', '#facc15');
     lastTs = performance.now();
     if (uiCallbacks.onHudUpdate) uiCallbacks.onHudUpdate(getHudSnapshot());
+  }
+
+  // 无尽模式的敌方伤害成长：进入无尽后不再增加小怪血量，只按「已击破无尽头目数 + 无尽时长」持续抬高伤害，避免后期玩家无敌
+  function endlessDamageScale(perBoss, perMinute, base) {
+    if (!state || !state.endless) return 1;
+    const t0 = state.endlessStartTime != null ? state.endlessStartTime : Math.min(state.time, 480);
+    const elapsed = Math.max(0, state.time - t0);
+    return base + (state.endlessBossCount || 0) * perBoss + (elapsed / 60) * perMinute;
+  }
+
+  // 主动结算无尽行动：走正常结算界面，战绩（时长/击破/无尽头目数/合成玉）全部入账
+  function settleEndless() {
+    if (!state || !state.endless || state.ended) return false;
+    const bosses = state.endlessBossCount || 0;
+    const mins = Math.floor(state.time / 60);
+    const secs = Math.floor(state.time % 60);
+    const tStr = `${mins}分${secs < 10 ? '0' : ''}${secs}秒`;
+    endRun(true, 'ENDLESS SETTLEMENT', '无尽行动 · 主动结算', `你主动结束了本次无尽行动：共存活 ${tStr}，击破 ${bosses} 只无尽头目。本次战绩已折算为合成玉并入档。`, null, { settled: true });
+    return true;
   }
 
   function stopRun() {
@@ -2142,7 +2163,7 @@ window.ARK.Engine = (function () {
     return Math.max(20, base);
   }
 
-  function endRun(victory, banner, endingTitle, endingDesc, defeatedBossId) {
+  function endRun(victory, banner, endingTitle, endingDesc, defeatedBossId, opts) {
     resetTouchJoy();
     clearRunSnapshot();
     window.ARK.Audio.stopBgm();
@@ -2175,6 +2196,8 @@ window.ARK.Engine = (function () {
         contractGradeName: (state.contractGrade && state.contractGrade.name) || '',
         challengeMode: state.challengeMode,
         endless: state.endless,
+        endlessBossCount: state.endlessBossCount || 0,
+        endlessSettled: !!(opts && opts.settled),
         orundumEarned: calcOrundum(victory)
       });
     }
@@ -2226,8 +2249,10 @@ window.ARK.Engine = (function () {
   // 构造敌人实体（位置由调用方给）：普通刷新、分裂体、事件投放共用同一套时间成长公式
   function makeEnemyEntity(def, x, y, isElite, eliteHpMult) {
     const dd = state.diffDef || { hpMult: 1, atkMult: 1, spdMult: 1 };
-    const hpScale = (1 + state.time / 130 + Math.pow(state.time / 330, 2)) * (dd.hpMult || 1) * (state.enemyHpMult || 1) * (state.endless ? 1.35 : 1);
-    const atkScale = (1 + state.time / 480) * (dd.atkMult || 1) * (state.enemyAtkMult || 1) * (state.endless ? 1.2 : 1);
+    // 无尽模式：小怪血量冻结在进入无尽那一刻（不再随时间/波次上涨）；伤害改由 endlessDamageScale 持续抬高
+    const hpTime = state.endless ? (state.endlessStartTime != null ? state.endlessStartTime : Math.min(state.time, 480)) : state.time;
+    const hpScale = (1 + hpTime / 130 + Math.pow(hpTime / 330, 2)) * (dd.hpMult || 1) * (state.enemyHpMult || 1) * (state.endless ? 1.35 : 1);
+    const atkScale = (1 + state.time / 480) * (dd.atkMult || 1) * (state.enemyAtkMult || 1) * (state.endless ? endlessDamageScale(0.32, 0.14, 1.25) : 1);
     const elMult = eliteHpMult || 4.2;
     return {
       id: def.id,
@@ -2364,7 +2389,7 @@ window.ARK.Engine = (function () {
     const pos = clampToWorld(p.x + Math.cos(a) * 420, p.y + Math.sin(a) * 420, 60);
     const dd = state.diffDef || { hpMult: 1, atkMult: 1, spdMult: 1 };
     const hpMult = (dd.hpMult || 1) * (state.endless ? 1 + state.endlessBossCount * 0.35 : 1);
-    const atkMult = (dd.atkMult || 1) * (state.endless ? 1 + state.endlessBossCount * 0.15 : 1);
+    const atkMult = (dd.atkMult || 1) * (state.endless ? endlessDamageScale(0.38, 0.12, 1.35) : 1);
     state.endlessBossCount++;
 
     state.boss = {
@@ -3498,45 +3523,60 @@ window.ARK.Engine = (function () {
       withDmgSource('kaltsit', () => {
       const sup = state.supports.kaltsit;
       const lv = sup.level;
+      const evolved = !!sup.evolved;
       if (!state.mon3tr) {
-        state.mon3tr = { x: p.x + 56, y: p.y, timer: 0.3, healTimer: 5 };
+        state.mon3tr = { x: p.x + 96, y: p.y, timer: 0.3, healTimer: 5 };
       }
       const m3 = state.mon3tr;
-      const target = findNearestEnemy(p.x, p.y, 260);
-      const gx = target ? target.x : p.x + Math.cos(state.time * 1.4) * 62;
-      const gy = target ? target.y : p.y + Math.sin(state.time * 1.4) * 48;
-      const md = Math.hypot(gx - m3.x, gy - m3.y) || 1;
-      if (md > 34) {
-        const mSpd = sup.evolved ? 320 : 250;
-        m3.x += ((gx - m3.x) / md) * mSpd * dt;
-        m3.y += ((gy - m3.y) / md) * mSpd * dt;
+      // 活动半径随等级/觉醒扩大：Lv1 约 348 → Lv5 约 540 → 觉醒 700；Mon3tr 会主动出击，不再只贴着主控
+      const leashR = evolved ? 700 : 300 + lv * 48;
+      const target = findNearestEnemy(p.x, p.y, leashR);
+      let gx;
+      let gy;
+      if (target) {
+        gx = target.x;
+        gy = target.y;
+      } else {
+        // 无敌人时在外圈巡逻（半径也随等级扩大），而不是缩在主控脚边
+        const orbitR = evolved ? 250 : Math.min(leashR - 70, 140 + lv * 24);
+        gx = p.x + Math.cos(state.time * 1.15) * orbitR;
+        gy = p.y + Math.sin(state.time * 1.15) * orbitR * 0.8;
       }
-      // Leash Mon3tr tightly around player so it never wanders off-screen
+      const mdx = gx - m3.x;
+      const mdy = gy - m3.y;
+      const md = Math.hypot(mdx, mdy) || 1;
+      if (md > (target ? 28 : 22)) {
+        const mSpd = evolved ? 430 : 280 + lv * 22;
+        const step = Math.min(md, mSpd * dt);
+        m3.x += (mdx / md) * step;
+        m3.y += (mdy / md) * step;
+      }
+      // 软牵引到活动半径：超出才拉回边缘，不再瞬移回主控身边
       const dp = Math.hypot(m3.x - p.x, m3.y - p.y);
-      if (dp > 460) {
-        m3.x = p.x + 56;
-        m3.y = p.y;
-      } else if (dp > 270) {
-        m3.x = p.x + ((m3.x - p.x) / dp) * 270;
-        m3.y = p.y + ((m3.y - p.y) / dp) * 270;
+      if (dp > leashR) {
+        m3.x = p.x + ((m3.x - p.x) / dp) * leashR;
+        m3.y = p.y + ((m3.y - p.y) / dp) * leashR;
       }
-      m3.timer -= dt;
-      if (target && md < 88 && m3.timer <= 0) {
-        m3.timer = (sup.evolved ? 0.55 : [1.25, 1.1, 0.95, 0.85, 0.72][Math.min(4, lv - 1)]) * cdMult;
-        const dmg = sup.evolved ? 112 : 26 + lv * 12;
-        if (sup.evolved || lv >= 4) {
-          const r = sup.evolved ? 135 : 85;
+      m3.timer -= dt * atkMult;
+      const reach = evolved ? 112 : 92;
+      const td = target ? Math.hypot(target.x - m3.x, target.y - m3.y) : Infinity;
+      if (target && td < reach && m3.timer <= 0) {
+        m3.timer = (evolved ? 0.42 : [1.0, 0.9, 0.82, 0.72, 0.62][Math.min(4, lv - 1)]) * cdMult;
+        const dmg = evolved ? 240 : 56 + lv * 28;
+        if (evolved || lv >= 4) {
+          const r = evolved ? 165 : 95 + lv * 8;
           state.zones.push({ type: 'ring', x: m3.x, y: m3.y, r, life: 0.3, maxLife: 0.3, color: '#10b981' });
           damageEnemiesInRadius(m3.x, m3.y, r, dmg, 'true');
+          healPlayer(evolved ? 8 : 5);
         } else {
           dealDamage(target, dmg, 'true');
-          healPlayer(4);
+          healPlayer(5 + lv);
         }
       }
       m3.healTimer -= dt;
       if (lv >= 3 && m3.healTimer <= 0) {
-        m3.healTimer = 5.0;
-        healPlayer(10);
+        m3.healTimer = evolved ? 3.5 : 5.0;
+        healPlayer(evolved ? 18 : 10 + lv * 2);
       }
           });
     }
@@ -6272,6 +6312,7 @@ window.ARK.Engine = (function () {
         squadId: state.squadId || null,
         contracts: (state.contracts || []).slice(),
         endless: !!state.endless,
+        endlessStartTime: state.endlessStartTime || 0,
         endlessBossTimer: state.endlessBossTimer,
         endlessBossCount: state.endlessBossCount,
         metaDmgMult: state.metaDmgMult,
@@ -6348,6 +6389,7 @@ window.ARK.Engine = (function () {
     startRun(s.mapId, s.leadId, { squadId: s.squadId, contracts: s.contracts, meta: {} });
     if (s.runBossId && D.BOSSES[s.runBossId] && (!Array.isArray(state.map.bossIds) || state.map.bossIds.indexOf(s.runBossId) >= 0 || state.map.bossId === s.runBossId)) state.runBossId = s.runBossId;
     state.endless = !!s.endless;
+    state.endlessStartTime = s.endlessStartTime != null ? s.endlessStartTime : Math.min(s.time || 0, 480);
     state.endlessBossTimer = s.endlessBossTimer != null ? s.endlessBossTimer : 80;
     state.endlessBossCount = s.endlessBossCount || 0;
     state.metaDmgMult = s.metaDmgMult || 1;
@@ -6421,6 +6463,7 @@ window.ARK.Engine = (function () {
     init,
     startRun,
     continueEndless,
+    settleEndless,
     stopRun,
     setPaused,
     toggleMouseFollow,

@@ -1171,6 +1171,7 @@ window.ARK = window.ARK || {};
       <div class="res-stat"><div class="val">${res.kills}</div><div class="lbl">击破数</div></div>
       <div class="res-stat"><div class="val">Lv.${res.level}</div><div class="lbl">最终等级</div></div>
       <div class="res-stat"><div class="val">${res.ingots}</div><div class="lbl">剩余源石锭</div></div>
+      ${res.endless ? `<div class="res-stat"><div class="val">${res.endlessBossCount || 0}</div><div class="lbl">击破无尽头目</div></div>` : ''}
     `;
     const dpsEl = el('res-dps-chart');
     if (dpsEl) {
@@ -1493,7 +1494,14 @@ window.ARK = window.ARK || {};
     }
     isPaused = !isPaused;
     Engine.setPaused(isPaused);
-    if (isPaused) renderSettingsBuild();
+    if (isPaused) {
+      renderSettingsBuild();
+      const snap = Engine.getHudSnapshot();
+      const isEndless = !!(snap && snap.endless);
+      el('endless-settle-bar').classList.toggle('hidden', !isEndless);
+      // 无尽模式下不允许无结算直接退出：把「返回部署界面」换成顶部的「结算并退出无尽模式」
+      el('btn-restart-pause').classList.toggle('hidden', isEndless);
+    }
     el('pause-modal').classList.toggle('hidden', !isPaused);
   }
 
@@ -2052,6 +2060,16 @@ window.ARK = window.ARK || {};
   };
   el('btn-result-retry').onclick = startRun;
   el('btn-result-home').onclick = returnHome;
+  el('btn-endless-settle').onclick = () => {
+    Audio.click();
+    const ok = Engine.settleEndless ? Engine.settleEndless() : false;
+    if (!ok) {
+      showToast('当前不在无尽模式，无法结算无尽行动', '#f87171');
+      return;
+    }
+    isPaused = false;
+    el('pause-modal').classList.add('hidden');
+  };
 
   showPrepStep('title');
 })();

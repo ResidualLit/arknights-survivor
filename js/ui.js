@@ -948,8 +948,13 @@ window.ARK = window.ARK || {};
       const src = Assets.getSrc(`relic_${rid}`);
       const locked = r.rarity === 'KEY';
       const sel = overflowPick === rid;
+      const effect = locked ? '剧情信物 · 不可替换（仅供收藏）' : (r.desc || '');
       return `<button type="button" class="ov-item${sel ? ' selected' : ''}${locked ? ' locked' : ''}" data-rid="${rid}" title="${r.name}：${r.desc}${locked ? '（信物不可替换）' : ''}">
-        ${src ? `<img src="${src}" alt="">` : ''}<span class="ov-name">${r.name}</span><span class="ov-rar">${r.rarity}</span>
+        <div class="ov-head">
+          ${src ? `<img src="${src}" alt="">` : '<span class="ov-icon-fallback">藏</span>'}
+          <div class="ov-title"><span class="ov-name">${r.name}</span><span class="ov-rar tag-${(r.rarity || 'R').toLowerCase()}">${r.rarity}</span></div>
+        </div>
+        <div class="ov-effect">${effect}</div>
       </button>`;
     }).join('');
     Array.prototype.forEach.call(el('overflow-owned').querySelectorAll('.ov-item'), (node) => {
@@ -969,6 +974,31 @@ window.ARK = window.ARK || {};
       };
     });
     const oldName = overflowPick && D.RELICS[overflowPick] ? D.RELICS[overflowPick].name : null;
+    // 已选旧藏品时显示新旧效果左右对照；未选时隐藏
+    const cmp = el('overflow-compare');
+    if (cmp) {
+      if (overflowPick && D.RELICS[overflowPick]) {
+        const old = D.RELICS[overflowPick];
+        const oldSrc = Assets.getSrc(`relic_${overflowPick}`);
+        const oldLocked = old.rarity === 'KEY';
+        cmp.classList.remove('hidden');
+        cmp.innerHTML = `
+          <div class="ov-cmp-col ov-cmp-old" style="--cmp:${old.color || '#8d949c'}">
+            <div class="ov-cmp-label mono">将被替换下 · ${old.rarity}${oldLocked ? ' · 不可替换' : ''}</div>
+            <div class="ov-cmp-title">${oldSrc ? `<img src="${oldSrc}" alt="">` : ''}<b>${old.name}</b></div>
+            <div class="ov-cmp-desc">${old.desc}</div>
+          </div>
+          <div class="ov-cmp-vs mono">VS</div>
+          <div class="ov-cmp-col ov-cmp-new" style="--cmp:${st.color}">
+            <div class="ov-cmp-label mono">新藏品将入栏 · ${st.rarity}</div>
+            <div class="ov-cmp-title">${incSrc ? `<img src="${incSrc}" alt="">` : ''}<b>${st.name}</b></div>
+            <div class="ov-cmp-desc">${st.desc}</div>
+          </div>`;
+      } else {
+        cmp.classList.add('hidden');
+        cmp.innerHTML = '';
+      }
+    }
     el('overflow-sel-note').textContent = oldName
       ? `将用【${st.name}】替换【${oldName}】（【${oldName}】获得时的面板加成会一并撤销）`
       : '尚未选择要替换的藏品（也可以直接分解新藏品）';

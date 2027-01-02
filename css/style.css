@@ -3462,17 +3462,18 @@ kbd {
 .overflow-hint { font-size: 12px; color: var(--muted); margin: 8px 0; line-height: 1.5; }
 .overflow-owned {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(154px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
   gap: 6px;
-  max-height: 38vh;
+  max-height: 36vh;
   overflow-y: auto;
   padding: 2px;
 }
 .overflow-owned .ov-item {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 5px 7px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  padding: 6px 8px;
   border: 1px solid var(--border);
   background: #17191c;
   cursor: pointer;
@@ -3485,10 +3486,46 @@ kbd {
 .overflow-owned .ov-item:hover { border-color: #e8eaed; background: #1d2227; }
 .overflow-owned .ov-item.selected { border-color: #38bdf8; background: #10293a; box-shadow: inset 0 0 0 1px #38bdf8; color: #fff; }
 .overflow-owned .ov-item.locked { opacity: 0.48; cursor: not-allowed; }
-.overflow-owned .ov-item img { width: 34px; height: 34px; object-fit: contain; image-rendering: pixelated; image-rendering: crisp-edges; flex-shrink: 0; }
-.overflow-owned .ov-item .ov-rar { font-size: 10px; font-weight: 900; color: var(--muted); margin-left: auto; flex-shrink: 0; }
-.overflow-owned .ov-item .ov-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.overflow-owned .ov-head { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.overflow-owned .ov-item img { width: 30px; height: 30px; object-fit: contain; image-rendering: pixelated; image-rendering: crisp-edges; flex-shrink: 0; }
+.overflow-owned .ov-icon-fallback { width: 30px; height: 30px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--border); color: var(--muted); }
+.overflow-owned .ov-title { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1; }
+.overflow-owned .ov-item .ov-rar { font-size: 9px; font-weight: 900; color: var(--muted); margin-left: auto; flex-shrink: 0; padding: 1px 4px; border: 1px solid rgba(232, 234, 237, 0.16); }
+.overflow-owned .ov-item .ov-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+.overflow-owned .ov-effect { font-size: 10.5px; font-weight: 500; line-height: 1.4; color: #9aa3ad; }
+.overflow-owned .ov-item.selected .ov-effect { color: #c9e8fa; }
+.overflow-owned .ov-item.locked .ov-effect { color: #7d858e; }
+.overflow-compare {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 8px;
+  align-items: stretch;
+  margin-top: 8px;
+  padding: 8px;
+  background: #121518;
+  border: 1px solid rgba(56, 189, 248, 0.35);
+}
+.overflow-compare.hidden { display: none; }
+.ov-cmp-col {
+  min-width: 0;
+  padding: 6px 8px;
+  background: #1a1d21;
+  border-top: 2px solid var(--cmp, #8d949c);
+}
+.ov-cmp-old { opacity: 0.9; }
+.ov-cmp-label { font-size: 9px; letter-spacing: 0.8px; color: #8d949c; font-weight: 800; }
+.ov-cmp-title { display: flex; align-items: center; gap: 6px; margin-top: 3px; min-width: 0; }
+.ov-cmp-title img { width: 26px; height: 26px; object-fit: contain; flex-shrink: 0; image-rendering: pixelated; image-rendering: crisp-edges; }
+.ov-cmp-title b { font-size: 12.5px; color: #e8eaed; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ov-cmp-new .ov-cmp-title b { color: var(--cmp, #38bdf8); }
+.ov-cmp-desc { margin-top: 4px; font-size: 11px; line-height: 1.45; color: #b7bec7; }
+.ov-cmp-vs { align-self: center; font-size: 11px; font-weight: 900; color: #64748b; letter-spacing: 1px; }
 .overflow-sel-note { font-size: 12.5px; color: #facc15; margin: 10px 0 2px; min-height: 18px; }
+@media (max-width: 640px) {
+  .overflow-owned { grid-template-columns: 1fr; max-height: 28vh; }
+  .overflow-compare { grid-template-columns: 1fr; }
+  .ov-cmp-vs { display: none; }
+}
 @media (prefers-reduced-motion: reduce) {
   .ssr-aura, .ssr-aura > img, .ssr-aura::after, .ssr-item, .ssr-item img, .rarity-tag.tag-ssr { animation: none; }
 }

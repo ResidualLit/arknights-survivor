@@ -69,7 +69,7 @@ window.ARK = window.ARK || {};
   function loadMeta() {
     const def = {
       orundum: 0,
-      upgrades: { hp: 0, atk: 0, spd: 0, ingot: 0, squad: 0, sp: 0, xp: 0, pickup: 0, reroll: 0, revive: 0 },
+      upgrades: { hp: 0, atk: 0, spd: 0, ingot: 0, squad: 0, sp: 0, xp: 0, pickup: 0, reroll: 0, slot: 0, revive: 0 },
       clearedMaps: [],
       endings: [],
       relics: [],
@@ -82,7 +82,7 @@ window.ARK = window.ARK || {};
       const parsed = JSON.parse(raw);
       return {
         orundum: Number(parsed.orundum) || 0,
-        upgrades: Object.assign({ hp: 0, atk: 0, spd: 0, ingot: 0, squad: 0, sp: 0, xp: 0, pickup: 0, reroll: 0, revive: 0 }, parsed.upgrades || {}),
+        upgrades: Object.assign({ hp: 0, atk: 0, spd: 0, ingot: 0, squad: 0, sp: 0, xp: 0, pickup: 0, reroll: 0, slot: 0, revive: 0 }, parsed.upgrades || {}),
         clearedMaps: Array.isArray(parsed.clearedMaps) ? parsed.clearedMaps : [],
         endings: Array.isArray(parsed.endings) ? parsed.endings : [],
         relics: Array.isArray(parsed.relics) ? parsed.relics : [],
@@ -111,7 +111,7 @@ window.ARK = window.ARK || {};
     const uri = Array.prototype.map.call(bin, (ch) => '%' + ('00' + ch.charCodeAt(0).toString(16)).slice(-2)).join('');
     const parsed = JSON.parse(decodeURIComponent(uri));
     if (!parsed || typeof parsed !== 'object') throw new Error('Invalid payload');
-    const cleanUpgrades = { hp: 0, atk: 0, spd: 0, ingot: 0, squad: 0, sp: 0, xp: 0, pickup: 0, reroll: 0, revive: 0 };
+    const cleanUpgrades = { hp: 0, atk: 0, spd: 0, ingot: 0, squad: 0, sp: 0, xp: 0, pickup: 0, reroll: 0, slot: 0, revive: 0 };
     const srcUp = parsed.upgrades || {};
     Object.keys(cleanUpgrades).forEach((k) => {
       const def = D.META_UPGRADES && D.META_UPGRADES[k];

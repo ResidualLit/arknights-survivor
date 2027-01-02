@@ -915,8 +915,207 @@ window.ARK.DATA = {
       price: 30,
       icon: '郁',
       desc: '全队攻速 +22%；每次释放大招消耗当前 10% 生命换取大招伤害 ×2！'
+    },
+
+    // ——— 常备物资（N）：小幅加成，数量最多，抽Card时占大头 ———
+    field_bandage: {
+      id: 'field_bandage', name: '战地绷带', rarity: 'N', color: '#4ade80', price: 16, icon: '绷',
+      desc: '受到的所有治疗效果 +12%。',
+      mods: { heal: 1.12 }
+    },
+    orirock_shard: {
+      id: 'orirock_shard', name: '源岩碎屑', rarity: 'N', color: '#94a3b8', price: 14, icon: '岩',
+      desc: '作战记录经验获取 +8%。',
+      mods: { xp: 1.08 }
+    },
+    lmd_purse: {
+      id: 'lmd_purse', name: '龙门币袋', rarity: 'N', color: '#facc15', price: 18, icon: '袋',
+      desc: '每次拾取源石锭额外 +1 锭。',
+      mods: { ingotBonus: 1 }
+    },
+    canteen_card: {
+      id: 'canteen_card', name: '食堂饭卡', rarity: 'N', color: '#fb923c', price: 16, icon: '卡',
+      desc: '最大生命值 +12。',
+      mods: { hpMax: 12 }
+    },
+    iron_ration: {
+      id: 'iron_ration', name: '压缩口粮', rarity: 'N', color: '#a3e635', price: 18, icon: '粮',
+      desc: '治疗效果 +10%，最大生命值 +8。',
+      mods: { heal: 1.10, hpMax: 8 }
+    },
+    radar_dish: {
+      id: 'radar_dish', name: '便携雷达', rarity: 'N', color: '#22d3ee', price: 15, icon: '雷',
+      desc: '战利品吸附范围 +18%。',
+      mods: { pickup: 1.18 }
+    },
+    spring_boots: {
+      id: 'spring_boots', name: '弹簧靴', rarity: 'N', color: '#38bdf8', price: 16, icon: '靴',
+      desc: '干员移动速度 +6%。',
+      mods: { moveSpd: 1.06 }
+    },
+    oil_can: {
+      id: 'oil_can', name: '润滑油罐', rarity: 'N', color: '#fbbf24', price: 17, icon: '油',
+      desc: '全队攻击速度 +6%。',
+      mods: { atkSpd: 1.06 }
+    },
+    training_dummy: {
+      id: 'training_dummy', name: '训练假人', rarity: 'N', color: '#cbd5e1', price: 16, icon: '木',
+      desc: '全队伤害 +5%。',
+      mods: { dmg: 1.05 }
+    },
+    cooling_paste: {
+      id: 'cooling_paste', name: '散热膏', rarity: 'N', color: '#7dd3fc', price: 17, icon: '膏',
+      desc: '支援干员冷却时间 -6%。',
+      mods: { supCd: 0.94 }
+    },
+    lucky_coin: {
+      id: 'lucky_coin', name: '幸运硬币', rarity: 'N', color: '#fde047', price: 15, icon: '币',
+      desc: '物理暴击率 +6%。',
+      mods: { critC: 0.06 }
+    },
+    scope_lens: {
+      id: 'scope_lens', name: '瞄准镜片', rarity: 'N', color: '#93c5fd', price: 16, icon: '镜',
+      desc: '物理暴击伤害 +12%。',
+      mods: { critD: 0.12 }
+    },
+    sp_battery: {
+      id: 'sp_battery', name: '微型电池', rarity: 'N', color: '#a78bfa', price: 17, icon: '电',
+      desc: '技力自然回复速度 +7%。',
+      mods: { spRegen: 1.07 }
+    },
+    kevlar_patch: {
+      id: 'kevlar_patch', name: '凯夫拉补丁', rarity: 'N', color: '#64748b', price: 18, icon: '补',
+      desc: '受到的伤害 -5%。',
+      mods: { dmgTaken: 0.95 }
+    },
+    medic_gloves: {
+      id: 'medic_gloves', name: '医疗手套', rarity: 'N', color: '#34d399', price: 17, icon: '套',
+      desc: '治疗效果 +15%。',
+      mods: { heal: 1.15 }
+    },
+    nomad_map: {
+      id: 'nomad_map', name: '游牧地图', rarity: 'N', color: '#d6b370', price: 16, icon: '图',
+      desc: '吸附范围 +14%，经验获取 +5%。',
+      mods: { pickup: 1.14, xp: 1.05 }
+    },
+    stone_totem: {
+      id: 'stone_totem', name: '风化石图腾', rarity: 'N', color: '#a8a29e', price: 18, icon: '碑',
+      desc: '最大生命值 +18。',
+      mods: { hpMax: 18 }
+    },
+    signal_flare: {
+      id: 'signal_flare', name: '信号弹', rarity: 'N', color: '#f87171', price: 15, icon: '焰',
+      desc: '作战记录经验获取 +10%。',
+      mods: { xp: 1.10 }
+    },
+    brass_knuckle: {
+      id: 'brass_knuckle', name: '黄铜指虎', rarity: 'N', color: '#eab308', price: 17, icon: '指',
+      desc: '全队伤害 +6%。',
+      mods: { dmg: 1.06 }
+    },
+    tin_whistle: {
+      id: 'tin_whistle', name: '铁皮哨子', rarity: 'N', color: '#94a3b8', price: 16, icon: '哨',
+      desc: '支援干员冷却时间 -8%。',
+      mods: { supCd: 0.92 }
+    },
+    steel_sole: {
+      id: 'steel_sole', name: '钢制鞋底', rarity: 'N', color: '#9ca3af', price: 18, icon: '鞋',
+      desc: '每次受到伤害固定减免 2 点（最低 1 点）。',
+      mods: { dmgFlat: 2 }
+    },
+    fibre_vest: {
+      id: 'fibre_vest', name: '纤维背心', rarity: 'N', color: '#78716c', price: 19, icon: '衣',
+      desc: '最大生命值 +10，受到的伤害 -4%。',
+      mods: { hpMax: 10, dmgTaken: 0.96 }
+    },
+
+    // ——— 精英物资（R）：中等加成 ———
+    black_market_badge: {
+      id: 'black_market_badge', name: '黑市徽章', rarity: 'R', color: '#f59e0b', price: 26, icon: '市',
+      desc: '每次拾取源石锭额外 +3 锭。',
+      mods: { ingotBonus: 3 }
+    },
+    veteran_manual: {
+      id: 'veteran_manual', name: '老兵手册', rarity: 'R', color: '#cbd5e1', price: 28, icon: '册',
+      desc: '全队伤害 +12%，经验获取 +10%。',
+      mods: { dmg: 1.12, xp: 1.10 }
+    },
+    sniper_scope: {
+      id: 'sniper_scope', name: '高倍瞄准镜', rarity: 'R', color: '#60a5fa', price: 26, icon: '狙',
+      desc: '物理暴击率 +15%，暴击伤害 +35%。',
+      mods: { critC: 0.15, critD: 0.35 }
+    },
+    riot_shield: {
+      id: 'riot_shield', name: '防暴盾板', rarity: 'R', color: '#94a3b8', price: 27, icon: '盾',
+      desc: '受到的伤害 -12%，移动速度 -4%。',
+      mods: { dmgTaken: 0.88, moveSpd: 0.96 }
+    },
+    bio_reactor: {
+      id: 'bio_reactor', name: '生物反应堆', rarity: 'R', color: '#22c55e', price: 27, icon: '堆',
+      desc: '技力自然回复速度 +18%。',
+      mods: { spRegen: 1.18 }
+    },
+    field_hospital: {
+      id: 'field_hospital', name: '战地医院', rarity: 'R', color: '#4ade80', price: 26, icon: '院',
+      desc: '受到的所有治疗效果 +30%。',
+      mods: { heal: 1.30 }
+    },
+    magnetic_coil: {
+      id: 'magnetic_coil', name: '磁力线圈', rarity: 'R', color: '#a78bfa', price: 25, icon: '磁',
+      desc: '战利品吸附范围 +40%。',
+      mods: { pickup: 1.40 }
+    },
+    turbo_gear: {
+      id: 'turbo_gear', name: '涡轮齿轮', rarity: 'R', color: '#fb923c', price: 27, icon: '轮',
+      desc: '全队攻击速度 +14%。',
+      mods: { atkSpd: 1.14 }
+    },
+    gravity_boots: {
+      id: 'gravity_boots', name: '重力靴', rarity: 'R', color: '#38bdf8', price: 26, icon: '重',
+      desc: '移动速度 +14%，闪避冷却 -15%。',
+      mods: { moveSpd: 1.14, dashCd: 0.85 }
+    },
+    command_radio: {
+      id: 'command_radio', name: '指挥电台', rarity: 'R', color: '#fbbf24', price: 28, icon: '台',
+      desc: '支援干员冷却时间 -16%。',
+      mods: { supCd: 0.84 }
+    },
+    acid_flask: {
+      id: 'acid_flask', name: '腐蚀烧瓶', rarity: 'R', color: '#22d3ee', price: 27, icon: '酸',
+      desc: '所有法术伤害 +14%。',
+      mods: { arts: 1.14 }
+    },
+    hollow_point: {
+      id: 'hollow_point', name: '空尖弹', rarity: 'R', color: '#fb7185', price: 27, icon: '弹',
+      desc: '所有物理伤害 +14%。',
+      mods: { phys: 1.14 }
+    },
+
+    // ——— 稀有物资（SR）：强力但极难抽到 ———
+    orundum_heart: {
+      id: 'orundum_heart', name: '源石之心', rarity: 'SR', color: '#f43f5e', price: 34, icon: '心',
+      desc: '全队伤害 +25%，技力回复速度 +25%。',
+      mods: { dmg: 1.25, spRegen: 1.25 }
+    },
+    prts_core: {
+      id: 'prts_core', name: 'PRTS 战术核心', rarity: 'SR', color: '#38bdf8', price: 34, icon: '核',
+      desc: '支援干员冷却时间 -25%，技力回复速度 +15%。',
+      mods: { supCd: 0.75, spRegen: 1.15 }
+    },
+    immortal_shell: {
+      id: 'immortal_shell', name: '不朽之壳', rarity: 'SR', color: '#a78bfa', price: 33, icon: '壳',
+      desc: '最大生命值 +60，受到的伤害 -15%。',
+      mods: { hpMax: 60, dmgTaken: 0.85 }
+    },
+    seraph_wing: {
+      id: 'seraph_wing', name: '炽天使之翼', rarity: 'SR', color: '#fde68a', price: 32, icon: '翼',
+      desc: '移动速度 +18%，治疗效果 +35%。',
+      mods: { moveSpd: 1.18, heal: 1.35 }
     }
   },
+
+  // 藏品抽取权重：按稀有度分档。普通物资大量铺货，稀有藏品才是真·稀有
+  RELIC_DRAW_WEIGHT: { N: 2.0, R: 1.0, SR: 0.55, KEY: 0 },
 
   EVOLUTIONS: {
     exusiai: {
@@ -1088,6 +1287,16 @@ window.ARK.DATA = {
       costStep: 95,
       color: '#c89b3c',
       icon: '刷'
+    },
+    slot: {
+      id: 'slot',
+      name: '战术位扩容',
+      desc: '藏品携带上限 +2 / 级（初始 20，最高 30）',
+      maxLv: 5,
+      baseCost: 200,
+      costStep: 180,
+      color: '#c89b3c',
+      icon: '位'
     },
     revive: {
       id: 'revive',

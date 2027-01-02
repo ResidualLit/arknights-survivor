@@ -13,11 +13,13 @@ window.ARK.Engine = (function () {
 
   // Balance knobs (see DESIGN.md §4): the run should end with a build that is strong but
   // not unkillable, so the relic pile is capped and the late wave curve stays dense.
-  // 双轨卡池：支援位 maxSupports（默认 6），战术位 RELIC_CAP（8）——两轨都满了以后
+  // 双轨卡池：支援位 maxSupports（默认 6），战术位 RELIC_CAP（20 → 局外升到 30）——两轨都满了以后
   // 升级只出属性补给，逼玩家在"要谁上场"和"要哪件藏品"之间做取舍。
-  const RELIC_CAP = 8;
+  // 战术位放宽到 20 后，单件藏品普遍给的是个位数小幅加成（普通物资），真正超模的 SR 极难抽到，
+  // 因此"多带几件"不等于"变无敌"。
+  const RELIC_CAP = 20;
 
-  // 战术位上限：基础 8，危机合约「战术紧缩」等词条可以压下来
+  // 战术位上限：基础 20 + 局外「战术位扩容」+ 危机合约「战术紧缩」等词条修正
   function relicCap() {
     const base = RELIC_CAP + ((state && state.relicSlots) || 0);
     return Math.max(2, base);
@@ -676,7 +678,9 @@ window.ARK.Engine = (function () {
       surgeCdMult: eff.surgeCd,
       surgeMult: eff.surgeMult,
       bossDelay: eff.bossDelay,
-      relicSlots: eff.relicSlots,
+      // 战术位：基础 20 + 局外「战术位扩容」（每级 +2，最高 30）+ 合约修正
+      relicSlots: (meta.slot || 0) * 2 + eff.relicSlots,
+      relicMods: null,
 
       // 四路进攻：主攻方向每 30s 轮换一次
       lanes: [0, 0, 0, 0],
@@ -1065,6 +1069,42 @@ window.ARK.Engine = (function () {
     return state.relics.indexOf(id) !== -1;
   }
 
+  // ——— 藏品通用加成（mods）———
+  // 新一批"常备物资"不再逐件写死 if，而是用一张表描述：乘区键相乘、加区键相加。
+  // 聚合结果缓存在 state.relicMods，拿到新藏品时置空重算（藏品 ≤30 件，代价可以忽略）。
+  const RELIC_NEUTRAL_MODS = {
+    dmg: 1, atkSpd: 1, spRegen: 1, moveSpd: 1, heal: 1, xp: 1, pickup: 1, dmgTaken: 1,
+    arts: 1, phys: 1, trueDmg: 1, skill: 1, supCd: 1, dashCd: 1,
+    critC: 0, critD: 0, hpMax: 0, dmgFlat: 0, ingotBonus: 0
+  };
+  const RELIC_ADD_KEYS = ['critC', 'critD', 'hpMax', 'dmgFlat', 'ingotBonus'];
+
+  function computeRelicMods() {
+    const mods = Object.assign({}, RELIC_NEUTRAL_MODS);
+    if (!state || !state.relics) return mods;
+    const D = window.ARK.DATA;
+    const list = state.relics;
+    for (let i = 0; i < list.length; i++) {
+      const def = D.RELICS[list[i]];
+      const md = def && def.mods;
+      if (!md) continue;
+      const keys = Object.keys(md);
+      for (let k = 0; k < keys.length; k++) {
+        const key = keys[k];
+        if (!(key in mods)) continue;
+        if (RELIC_ADD_KEYS.indexOf(key) !== -1) mods[key] += md[key];
+        else mods[key] *= md[key];
+      }
+    }
+    return mods;
+  }
+
+  function relicMods() {
+    if (!state) return RELIC_NEUTRAL_MODS;
+    if (!state.relicMods) state.relicMods = computeRelicMods();
+    return state.relicMods;
+  }
+
   // Enemies plus the current boss as a per-frame snapshot, without allocating a new array
   // on every bullet / support tick. Rebuilt once per update tick, so nested calls that
   // happen inside the same tick all read the same stable list.
@@ -1103,6 +1143,7 @@ window.ARK.Engine = (function () {
     state.relics.push(id);
     if (!state.relicSet) state.relicSet = new Set(state.relics);
     else state.relicSet.add(id);
+    state.relicMods = null;
     const p = state.player;
     if (id === 'kettle') {
       p.maxHp += 40;
@@ -1118,6 +1159,11 @@ window.ARK.Engine = (function () {
       healPlayer(25);
       addToast('获得信物【破碎的盾徽】· 隐藏强敌已锁定！', '#f59e0b');
     } else {
+      const md = window.ARK.DATA.RELICS[id].mods;
+      if (md && md.hpMax) {
+        p.maxHp += md.hpMax;
+        healPlayer(md.hpMax);
+      }
       addToast(`获得藏品【${window.ARK.DATA.RELICS[id].name}】`, window.ARK.DATA.RELICS[id].color);
     }
     if (uiCallbacks.onHudUpdate) uiCallbacks.onHudUpdate(getHudSnapshot());
@@ -1126,7 +1172,7 @@ window.ARK.Engine = (function () {
   function healPlayer(amt) {
     if (!state || amt <= 0) return;
     const p = state.player;
-    const mult = (hasRelic('white_flower') ? 1.4 : 1) * (state.healMult || 1);
+    const mult = (hasRelic('white_flower') ? 1.4 : 1) * relicMods().heal * (state.healMult || 1);
     const before = p.hp;
     p.hp = Math.min(p.maxHp, p.hp + amt * mult);
     const real = Math.round(p.hp - before);
@@ -1140,7 +1186,7 @@ window.ARK.Engine = (function () {
   }
 
   function getMoveSpeedMult() {
-    let mult = state.metaSpdMult;
+    let mult = state.metaSpdMult * relicMods().moveSpd;
     if (state.player.inHazardSlow) mult *= 0.6;
     if (hasRelic('abyssal_compass')) mult *= 1.18;
     const ang = state.supports.angelina;
@@ -1149,7 +1195,7 @@ window.ARK.Engine = (function () {
   }
 
   function getDashMaxCd() {
-    return hasRelic('abyssal_compass') ? 2.4 * 0.65 : 2.4;
+    return (hasRelic('abyssal_compass') ? 2.4 * 0.65 : 2.4) * relicMods().dashCd;
   }
 
   function getBlastMult() {
@@ -1157,7 +1203,7 @@ window.ARK.Engine = (function () {
   }
 
   function getAtkSpeedMult() {
-    let mult = 1;
+    let mult = relicMods().atkSpd;
     const p = state.player;
     if (p.inHaloBoost) mult *= 1.45;
     if (hasRelic('golden_chalice')) {
@@ -1177,7 +1223,9 @@ window.ARK.Engine = (function () {
   }
 
   function getDmgMult(isSkill) {
-    let mult = state.metaDmgMult * (state.dmgMult || 1);
+    const rm = relicMods();
+    let mult = state.metaDmgMult * (state.dmgMult || 1) * rm.dmg;
+    if (isSkill) mult *= rm.skill;
     const p = state.player;
     if (hasRelic('civilight')) mult *= 1.3;
     if (hasRelic('kings_spear') && p.hp / p.maxHp < 0.3) mult *= 1.25;
@@ -1198,7 +1246,7 @@ window.ARK.Engine = (function () {
 
   function getSpRegenRate() {
     const p = state.player;
-    let rate = state.leadDef.spRegen;
+    let rate = state.leadDef.spRegen * relicMods().spRegen;
     if (state.leadId === 'silverash') rate *= 1.15;
     const pti = state.supports.ptilopsis;
     if (pti) {
@@ -1213,7 +1261,7 @@ window.ARK.Engine = (function () {
   }
 
   function getSupportCdMult() {
-    let mult = 1;
+    let mult = relicMods().supCd;
     const pti = state.supports.ptilopsis;
     if (pti) {
       mult *= [0.92, 0.88, 0.84, 0.78, 0.72][Math.min(4, pti.level - 1)];
@@ -1327,8 +1375,13 @@ window.ARK.Engine = (function () {
 
   function dealDamage(target, rawDmg, dmgType, opts) {
     if (!target || target._dead || target.hp <= 0) return;
+    const rm = relicMods();
     let type = hasRelic('civilight') ? 'true' : (dmgType || 'phys');
     let dmg = rawDmg * getDmgMult(opts && opts.isSkill);
+
+    if (type === 'arts') dmg *= rm.arts;
+    else if (type === 'phys') dmg *= rm.phys;
+    else if (type === 'true') dmg *= rm.trueDmg;
 
     if (target.calcified && type === 'arts') {
       dmg *= 1.4;
@@ -1348,8 +1401,9 @@ window.ARK.Engine = (function () {
     }
 
     let isCrit = false;
-    if (type === 'phys' && hasRelic('rusty_blade') && Math.random() < 0.25) {
-      dmg *= 1.65;
+    const critChance = (hasRelic('rusty_blade') ? 0.25 : 0) + rm.critC;
+    if (type === 'phys' && critChance > 0 && Math.random() < critChance) {
+      dmg *= 1.65 + rm.critD;
       isCrit = true;
     }
 
@@ -1419,9 +1473,11 @@ window.ARK.Engine = (function () {
     const p = state.player;
     if (p.invuln > 0) return;
 
-    let dmg = rawDmg * (state.dmgTakenMult || 1);
+    const rm = relicMods();
+    let dmg = rawDmg * (state.dmgTakenMult || 1) * rm.dmgTaken;
     if (state.leadId === 'silverash' && p.skillTimer > 0) dmg *= 1.25;
     if (hasRelic('rhodes_armor')) dmg = Math.max(1, dmg - 4);
+    if (rm.dmgFlat > 0) dmg = Math.max(1, dmg - rm.dmgFlat);
 
     if (p.shield > 0) {
       const absorbed = Math.min(p.shield, dmg);
@@ -3482,7 +3538,8 @@ window.ARK.Engine = (function () {
       if (d < p.radius + 16) {
         if (pk.type === 'xp') {
           window.ARK.Audio.pickup();
-          const xpMult = (hasRelic('rhodes_medallion') ? 1.3 : 1) * (hasRelic('cursed_coin') ? 0.9 : 1) * (state.metaXpMult || 1);
+          const rm = relicMods();
+          const xpMult = (hasRelic('rhodes_medallion') ? 1.3 : 1) * (hasRelic('cursed_coin') ? 0.9 : 1) * (state.metaXpMult || 1) * rm.xp;
           state.xp += Math.round(pk.val * xpMult);
           if (state.xp >= state.xpNeed) {
             state.xp -= state.xpNeed;
@@ -3492,7 +3549,7 @@ window.ARK.Engine = (function () {
           }
         } else if (pk.type === 'ingot') {
           window.ARK.Audio.ingot();
-          const bonus = hasRelic('cursed_coin') ? 1 : 0;
+          const bonus = (hasRelic('cursed_coin') ? 1 : 0) + relicMods().ingotBonus;
           state.ingots += pk.val + bonus;
           spawnDmgNum(p.x, p.y - 24, `+${pk.val + bonus}锭`, '#facc15', false);
         } else if (pk.type === 'med') {
@@ -3647,12 +3704,16 @@ window.ARK.Engine = (function () {
   }
 
   function pickWeightedRelic(pool) {
+    const D = window.ARK.DATA;
+    const rarityW = D.RELIC_DRAW_WEIGHT || { N: 1, R: 1, SR: 1, KEY: 0 };
     let total = 0;
     const weights = pool.map((id) => {
-      const w = relicEvoWeight(id);
+      const def = D.RELICS[id];
+      const w = (rarityW[(def && def.rarity) || 'R'] || 0) * relicEvoWeight(id);
       total += w;
       return w;
     });
+    if (total <= 0) return pool[Math.floor(Math.random() * pool.length)];
     let r = Math.random() * total;
     for (let i = 0; i < pool.length; i++) {
       r -= weights[i];
@@ -3804,8 +3865,12 @@ window.ARK.Engine = (function () {
     state.paused = true;
     const D = window.ARK.DATA;
     const avail = Object.keys(D.RELICS).filter((id) => id !== 'patriot_emblem' && !hasRelic(id));
-    avail.sort(() => Math.random() - 0.5);
-    const items = avail.slice(0, 4).map((id) => D.RELICS[id]);
+    const items = [];
+    while (items.length < 4 && avail.length > 0) {
+      const rid = pickWeightedRelic(avail);
+      items.push(D.RELICS[rid]);
+      avail.splice(avail.indexOf(rid), 1);
+    }
     if (uiCallbacks.onShop) uiCallbacks.onShop(items, state.ingots);
     if (uiCallbacks.onHudUpdate) uiCallbacks.onHudUpdate(getHudSnapshot());
   }
@@ -3933,7 +3998,7 @@ window.ARK.Engine = (function () {
             color: sd.color
           });
         } else if (relicPool.length > 0) {
-          const rid = relicPool[Math.floor(Math.random() * relicPool.length)];
+          const rid = pickWeightedRelic(relicPool);
           usedRelic[rid] = true;
           const rd = D.RELICS[rid];
           rewards.push({ type: 'relic', id: rid, title: `藏品 · ${rd.name}`, desc: rd.desc, color: rd.color });
@@ -5427,6 +5492,7 @@ window.ARK.Engine = (function () {
         metaSpMult: state.metaSpMult,
         metaXpMult: state.metaXpMult,
         metaPickupMult: state.metaPickupMult,
+        relicSlots: state.relicSlots || 0,
         freeRerolls: state.freeRerolls,
         revivesLeft: state.revivesLeft,
         hadEvolution: !!state.hadEvolution,
@@ -5515,6 +5581,8 @@ window.ARK.Engine = (function () {
     state.dmgBySource = s.dmgBySource || {};
     state.relics = Array.isArray(s.relics) ? s.relics.filter((id) => !!D.RELICS[id]) : [];
     state.relicSet = new Set(state.relics);
+    state.relicSlots = Number(s.relicSlots) || 0;
+    state.relicMods = null;
     viewStamp = -1;
     state.supports = s.supports || {};
     state.yanMode = s.yanMode || 'bright';

@@ -127,9 +127,25 @@ window.ARK.Assets = (function () {
     return null;
   }
 
+  // 这个 key 是否"已登记 PNG、只是还在加载"。用于区分两种情况：
+  //  - 真的没有资源（藏品、补给图标等，靠 PixelArt 手绘）
+  //  - 有 PNG 但还没 onload（绝不能退回旧的像素小人，否则会出现"先像素后换装"的闪烁）
+  function isPending(key) {
+    let slot = null;
+    if (key in cache) slot = key;
+    else {
+      const m = /^op_([a-z0-9_]+)_(?:sprite|cutin)$/.exec(key);
+      if (m && (`op_${m[1]}_avatar`) in cache) slot = `op_${m[1]}_avatar`;
+    }
+    if (!slot) return false;
+    const img = cache[slot];
+    return !(img && img.complete && img.naturalWidth > 0);
+  }
+
   function getSrc(key) {
     const img = getImage(key);
     if (img) return img.src;
+    if (isPending(key)) return null;
     if (window.ARK.PixelArt) {
       return window.ARK.PixelArt.getDataUrl(key);
     }
@@ -138,7 +154,7 @@ window.ARK.Assets = (function () {
 
   function drawEntitySprite(ctx, key, x, y, radius, opts) {
     const img = getImage(key);
-    const pxSprite = (!img && window.ARK.PixelArt) ? window.ARK.PixelArt.getSprite(key) : null;
+    const pxSprite = (!img && !isPending(key) && window.ARK.PixelArt) ? window.ARK.PixelArt.getSprite(key) : null;
     const spriteToDraw = (img && (key.startsWith('op_') || key.startsWith('enemy_') || key.startsWith('boss_'))) ? img : pxSprite;
     const borderColor = (opts && opts.borderColor) || '#00d8ff';
     const fillColor = (opts && opts.fillColor) || '#1e293b';
@@ -268,6 +284,7 @@ window.ARK.Assets = (function () {
     clearAllCustom,
     getImage,
     getSrc,
+    isPending,
     getPreloadProgress,
     drawEntitySprite
   };

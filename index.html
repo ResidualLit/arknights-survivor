@@ -19,11 +19,22 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="assets/operators/amiya_avatar.png" />
   <title>泰拉突围：集成协议 | 明日方舟同人原型</title>
-  <link rel="stylesheet" href="css/style.css?v=myd70rx1" />
+  <link rel="stylesheet" href="css/style.css?v=mydu0kdp" />
 </head>
 <body>
   <!-- Fullscreen Canvas -->
   <canvas id="game-canvas"></canvas>
+
+  <!-- Boot Gate: 等 PRTS 素材同步完成再露出界面（否则会先看到旧的像素小人再换成 Q 版 PNG） -->
+  <div id="boot-gate" class="boot-gate">
+    <div class="boot-gate-panel">
+      <div class="boot-gate-mark mono">■ PRTS</div>
+      <div class="boot-gate-title">SYSTEM BOOT<span class="boot-gate-dots">···</span></div>
+      <div class="boot-gate-status mono" id="boot-gate-status">资源同步中 0 / 0</div>
+      <div class="boot-gate-track"><i id="boot-gate-fill"></i></div>
+      <div class="boot-gate-foot mono">TERRA BREAKOUT // INTEGRATED PROTOCOL</div>
+    </div>
+  </div>
 
   <!-- Skill Cut-in Banner -->
   <div id="skill-cutin" class="skill-cutin hidden">
@@ -551,11 +562,11 @@
     </div>
   </div>
 
-  <script src="js/data.js?v=myd70rx1"></script>
-  <script src="js/pixelart.js?v=myd70rx1"></script>
-  <script src="js/assets.js?v=myd70rx1"></script>
-  <script src="js/audio.js?v=myd70rx1"></script>
-  <script src="js/engine.js?v=myd70rx1"></script>
-  <script src="js/ui.js?v=myd70rx1"></script>
+  <script src="js/data.js?v=mydu0kdp"></script>
+  <script src="js/pixelart.js?v=mydu0kdp"></script>
+  <script src="js/assets.js?v=mydu0kdp"></script>
+  <script src="js/audio.js?v=mydu0kdp"></script>
+  <script src="js/engine.js?v=mydu0kdp"></script>
+  <script src="js/ui.js?v=mydu0kdp"></script>
 </body>
 </html>

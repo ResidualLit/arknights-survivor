@@ -2861,3 +2861,90 @@ kbd {
   object-fit: contain;
   padding: 12px;
 }
+
+/* ---- Boot Gate: 素材同步完成前遮住界面，避免像素小人先出现再换成 Q 版 PNG ---- */
+.boot-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background:
+    radial-gradient(circle at 50% 42%, rgba(0, 216, 255, 0.10), transparent 55%),
+    linear-gradient(180deg, #080b10, #0d1219);
+  transition: opacity 0.38s ease, visibility 0.38s ease;
+  opacity: 1;
+  visibility: visible;
+}
+
+.boot-gate.closing {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.boot-gate.hidden {
+  display: none;
+}
+
+.boot-gate-panel {
+  width: min(420px, 78vw);
+  text-align: left;
+  color: #cbd5e1;
+  font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+
+.boot-gate-mark {
+  font-size: 12px;
+  letter-spacing: 0.28em;
+  color: #00d8ff;
+  opacity: 0.85;
+  margin-bottom: 10px;
+}
+
+.boot-gate-title {
+  font-size: clamp(18px, 2.4vw, 26px);
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: #f1f5f9;
+}
+
+.boot-gate-dots {
+  animation: bootGateDots 1.2s steps(4, end) infinite;
+}
+
+@keyframes bootGateDots {
+  0% { opacity: 0.25; }
+  50% { opacity: 1; }
+  100% { opacity: 0.25; }
+}
+
+.boot-gate-status {
+  margin-top: 12px;
+  font-size: 12px;
+  color: #7d93a6;
+  letter-spacing: 0.08em;
+}
+
+.boot-gate-track {
+  margin-top: 10px;
+  height: 3px;
+  width: 100%;
+  background: rgba(148, 163, 184, 0.18);
+  overflow: hidden;
+}
+
+.boot-gate-track i {
+  display: block;
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #00d8ff, #facc15);
+  transition: width 0.25s ease;
+}
+
+.boot-gate-foot {
+  margin-top: 18px;
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  color: #47606f;
+}

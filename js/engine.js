@@ -3894,7 +3894,9 @@ window.ARK.Engine = (function () {
     const m = state.map;
 
     const mapImg = window.ARK.Assets.getImage(`map_${state.mapId}`);
-    const pxTile = (!mapImg && window.ARK.PixelArt) ? window.ARK.PixelArt.getMapTile(state.mapId) : null;
+    // 地图 PNG 还在加载时不要退到旧像素底图，先铺纯底色，等 onload 再重绘
+    const mapPending = window.ARK.Assets.isPending ? window.ARK.Assets.isPending(`map_${state.mapId}`) : false;
+    const pxTile = (!mapImg && !mapPending && window.ARK.PixelArt) ? window.ARK.PixelArt.getMapTile(state.mapId) : null;
     const mapSrc = mapImg || pxTile;
     // The generated pixel-art tile is fully opaque and the pattern fill below covers the
     // whole viewport, so the flat background pass is pure waste in that case (it is one

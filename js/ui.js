@@ -323,7 +323,9 @@ window.ARK = window.ARK || {};
     const m = D.MAPS[selectedMapId];
     const boss = D.BOSSES[m.bossId];
     const cleared = meta.clearedMaps.indexOf(m.id) !== -1;
-    const mapBgSrc = Assets.getSrc(`map_${m.id}`) || (window.ARK.PixelArt && window.ARK.PixelArt.getMapTile(m.id) ? window.ARK.PixelArt.getMapTile(m.id).toDataURL() : '');
+    // 地图 PNG 还在加载时先不画像素底图，免得又是"旧素材闪一下再换新图"
+    const mapPending = Assets.isPending ? Assets.isPending(`map_${m.id}`) : false;
+    const mapBgSrc = Assets.getSrc(`map_${m.id}`) || (mapPending ? '' : (window.ARK.PixelArt && window.ARK.PixelArt.getMapTile(m.id) ? window.ARK.PixelArt.getMapTile(m.id).toDataURL() : ''));
     const bossSrc = Assets.getSrc(`boss_${boss.id}`);
     const enemyChips = m.enemies.map((eid) => {
       const esrc = Assets.getSrc(`enemy_${eid}`);
@@ -1221,17 +1223,36 @@ window.ARK = window.ARK || {};
   });
   window.addEventListener('resize', checkOrientationGuard);
   window.addEventListener('orientationchange', checkOrientationGuard);
+  // Boot gate: 素材没同步完之前用启动页遮住，避免露出旧的像素小人和 Q 版 PNG 互相切换
+  let bootGateClosed = false;
+  function closeBootGate() {
+    if (bootGateClosed) return;
+    bootGateClosed = true;
+    const gate = el('boot-gate');
+    if (!gate) return;
+    gate.classList.add('closing');
+    setTimeout(() => gate.classList.add('hidden'), 460);
+  }
   function updatePreloadStatus() {
     const statusEl = el('ak-status-text');
     if (!statusEl || !Assets.getPreloadProgress) return;
     const pr = Assets.getPreloadProgress();
+    const gateStatus = el('boot-gate-status');
+    const gateFill = el('boot-gate-fill');
     if (pr.total > 0 && !pr.done) {
       statusEl.textContent = `PRTS 资源同步中 (${pr.loaded}/${pr.total})`;
+      if (gateStatus) gateStatus.textContent = `资源同步中 ${pr.loaded} / ${pr.total}`;
+      if (gateFill) gateFill.style.width = `${Math.round((pr.loaded / pr.total) * 100)}%`;
     } else {
       statusEl.textContent = 'PRTS TERMINAL v0.5 // SIGNAL STABLE';
+      if (gateStatus) gateStatus.textContent = '资源同步完成';
+      if (gateFill) gateFill.style.width = '100%';
+      closeBootGate();
     }
   }
   updatePreloadStatus();
+  // 兜底：个别环境图片事件可能不触发，最多挡 6 秒就放行
+  setTimeout(closeBootGate, 6000);
   window.addEventListener('ark-asset-updated', () => {
     updatePreloadStatus();
     if (!el('prep-screen').classList.contains('hidden')) renderPrep();

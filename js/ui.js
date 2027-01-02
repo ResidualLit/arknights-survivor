@@ -635,6 +635,17 @@ window.ARK = window.ARK || {};
       })
       .join(''));
 
+    // 已激活的阵容羁绊：按档位显示Ⅰ/Ⅱ/Ⅲ，悬停查看当前档完整效果
+    const activeBonds = (snap.bonds || []).filter((b) => b.tier > 0);
+    hudHtml('hud-bonds', activeBonds
+      .map((b) => {
+        const rom = b.tier === 1 ? 'Ⅰ' : b.tier === 2 ? 'Ⅱ' : b.tier >= 3 ? 'Ⅲ' : '';
+        const curText = (b.tiers[b.tier - 1] && b.tiers[b.tier - 1].text) || '';
+        const countTxt = b.rule === 'solo' ? '仅 1 名独行' : `${b.count} 人`;
+        return `<div class="hud-bond-chip" style="--bond:${b.color};border-color:${b.color}" title="${b.name}${rom ? ' ' + rom : ''}（${countTxt}）：${curText}"><i>${b.icon}</i><span>${b.name}</span><em>${rom || b.count}</em></div>`;
+      })
+      .join(''));
+
     const bossWrap = el('boss-bar-wrap');
     if (snap.boss) {
       bossWrap.classList.remove('hidden');
@@ -753,6 +764,15 @@ window.ARK = window.ARK || {};
           const hasRel = snap && snap.relics && snap.relics.indexOf(sd.evoRelic) !== -1;
           hintHtml = `<div class="evo-hint-badge">★ ${hasRel ? '已持有' : '模组：'}【${D.RELICS[sd.evoRelic].name}】→ ${sd.evoName}</div>`;
         }
+        // 羁绊预览：这张支援牌会让哪些盟约激活 / 升级，或令【独行】失效
+        const bondChanges = Engine.previewBondChanges ? Engine.previewBondChanges(c.id) : [];
+        bondChanges.forEach((ch) => {
+          if (ch.lost) {
+            hintHtml += `<div class="evo-hint-badge bond-hint-badge" style="border-color:#64748b;color:#94a3b8">⚠ 羁绊失效【${ch.name}】：${ch.text}</div>`;
+          } else {
+            hintHtml += `<div class="evo-hint-badge bond-hint-badge" style="border-color:${ch.color};color:${ch.color}">◆ 羁绊${ch.tierBefore === 0 ? '激活' : '升级'}【${ch.name}】${ch.countBefore}→${ch.countAfter}</div>`;
+          }
+        });
       } else if (c.kind === 'relic') {
         const rd = D.RELICS[c.id];
         iconSrc = Assets.getSrc(`relic_${c.id}`);
@@ -1241,6 +1261,13 @@ window.ARK = window.ARK || {};
         </div>`;
     }).join('');
 
+    const bondCodexHtml = Object.values(D.BONDS || {}).map((b) => {
+      const kindLabel = b.kind === 'core' ? '核心盟约' : '附加盟约';
+      const tags = b.rule === 'solo' ? ' · 唯一生效' : b.auto === 'elite' ? ' · 精二/觉醒自动计数' : '';
+      const lines = b.tiers.map((t) => `<p>${b.tiers.length > 1 ? `${t.need}${b.rule === 'solo' ? ' 名' : ' 人'}：` : ''}${t.text}</p>`).join('');
+      return `<div class="codex-bond-item" style="--bond:${b.color}"><span class="codex-bond-icon">${b.icon}</span><div class="codex-bond-text"><b>${b.name}<span>${kindLabel}${tags}</span></b><p style="color:#7d858e">${b.desc}</p>${lines}</div></div>`;
+    }).join('');
+
     el('meta-archive-body').innerHTML = `
       <div class="archive-stats">
         <div class="res-stat"><div class="val">${meta.clearedMaps.length} / ${Object.keys(D.MAPS).length}</div><div class="lbl">已通关地图</div></div>
@@ -1249,6 +1276,8 @@ window.ARK = window.ARK || {};
         <div class="res-stat"><div class="val">${meta.medals.length} / ${(D.MEDALS || []).length}</div><div class="lbl">蚀刻章</div></div>
       </div>
       <div class="archive-endings">${endingChips}</div>
+      <div class="codex-section-title mono">COVENANT CODEX // 阵容羁绊图鉴（${Object.keys(D.BONDS || {}).length} 项 · 核心盟约按阵营、附加盟约按职能）</div>
+      <div class="codex-bond-grid">${bondCodexHtml}</div>
       <div class="codex-section-title mono">PRTS MEDALS // 蚀刻章陈列</div>
       <div class="medal-grid">${medalHtml}</div>
       <div class="codex-section-title mono">RELIC CODEX // 战略藏品图鉴（${meta.relics.length} / ${totalRelics}）</div>
@@ -1390,9 +1419,28 @@ window.ARK = window.ARK || {};
         (snap.contracts.length > 10 ? `<span class="chip-chip" style="border-color:#6d747c;color:#9aa1a9">+${snap.contracts.length - 10} 条</span>` : '')
       : '<span class="build-empty">未签危机合约</span>';
 
+    const bondsHtml = (snap.bonds || []).map((b) => {
+      const active = b.tier > 0;
+      const rom = b.tier === 1 ? 'Ⅰ' : b.tier === 2 ? 'Ⅱ' : b.tier >= 3 ? 'Ⅲ' : '';
+      const curText = active ? ((b.tiers[b.tier - 1] && b.tiers[b.tier - 1].text) || '') : '';
+      const firstText = (b.tiers[0] && b.tiers[0].text) || '';
+      const countLabel = b.rule === 'solo' ? `${b.count}/1` : (b.nextNeed != null ? `${b.count}/${b.nextNeed}` : `${b.count}`);
+      let line;
+      if (active) {
+        line = curText + (b.nextNeed != null && b.rule !== 'solo' ? `（下一档 ${b.nextNeed} 人）` : '');
+      } else if (b.rule === 'solo') {
+        line = b.count > 1 ? `多名独行干员互相排斥，仅可编入 1 名` : `未激活：${firstText}`;
+      } else {
+        line = `未激活（需 ${b.nextNeed || '?'} 人）：${firstText}`;
+      }
+      return `<div class="build-bond-row ${active ? 'active' : ''}" style="--bond:${b.color}" title="${b.desc}"><span class="build-bond-icon" style="border-color:${active ? b.color : '#3a4048'};color:${active ? b.color : '#7d858e'}">${b.icon}</span><div class="build-bond-meta"><b>${b.name}${active && rom ? ` <em>${rom}</em>` : ''}</b><span>${line}</span></div><span class="build-bond-count mono" style="color:${active ? b.color : '#7d858e'}">${countLabel}</span></div>`;
+    }).join('');
+
     box.innerHTML = `
       <div class="build-sub-head mono">SQUAD DOCTRINE // 开局分队${snap.squadName ? `（${snap.squadName}）` : ''}</div>
       <div class="build-contract-row">${contractHtml}</div>
+      <div class="build-sub-head mono">COVENANTS // 阵容羁绊（已激活 ${(snap.bonds || []).filter((b) => b.tier > 0).length} 项）</div>
+      <div class="build-bond-list">${bondsHtml}</div>
       <div class="build-sub-head mono">CURRENT SQUAD // 支援编队（${snap.supports.length} / ${maxSup}）</div>
       <div class="build-op-list">${opsHtml}</div>
       ${evoHints ? `<div class="build-sub-head mono">MODULE AWAKENING // 觉醒进度</div><div class="evo-track-list">${evoHints}</div>` : ''}

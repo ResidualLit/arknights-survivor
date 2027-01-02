@@ -433,6 +433,155 @@ window.ARK.DATA = {
     }
   },
 
+  // 阵容羁绊（参考卫戍协议「盟约」）：核心盟约按干员所属势力/阵营计数，附加盟约按战斗职能计数。
+  // 每名干员可同时拥有 1 个核心盟约 + 1~2 个附加盟约；支援位入队/升阶后立即重算。
+  // 每个 tiers[i].mods 是该档位的完整数值（不与该盟约低档叠加），引擎读取 mods 结算，UI 读取 text 展示。
+  BONDS: {
+    rhodes: {
+      id: 'rhodes', name: '罗德岛', kind: 'core', icon: '岛', color: '#38bdf8',
+      desc: '罗德岛干员的协同调度：加快技能周转与支援节奏。',
+      tiers: [
+        { need: 2, text: '全队 SP 回复 +12%，支援冷却 -6%', mods: { spMult: 0.12, supCdMult: -0.06 } },
+        { need: 4, text: '全队 SP 回复 +24%，支援冷却 -12%', mods: { spMult: 0.24, supCdMult: -0.12 } },
+        { need: 6, text: '全队 SP 回复 +36%，支援冷却 -18%，技能伤害 +15%', mods: { spMult: 0.36, supCdMult: -0.18, skillDmg: 0.15 } }
+      ]
+    },
+    rhine: {
+      id: 'rhine', name: '莱茵生命', kind: 'core', icon: '莱', color: '#84cc16',
+      desc: '莱茵生命的科研与医疗体系：强化法术输出与治疗。',
+      tiers: [
+        { need: 2, text: '全队法术伤害 +12%，治疗效果 +15%', mods: { artsDmg: 0.12, healMult: 0.15 } },
+        { need: 3, text: '全队法术伤害 +25%，治疗效果 +30%，受到伤害 -8%', mods: { artsDmg: 0.25, healMult: 0.30, dmgTaken: -0.08 } }
+      ]
+    },
+    penguin: {
+      id: 'penguin', name: '企鹅物流', kind: 'core', icon: '企', color: '#fbbf24',
+      desc: '企鹅物流的疾速配送：跑得快、打得快、闪得快。',
+      tiers: [
+        { need: 2, text: '全队移速 +12%，攻击速度 +12%，闪避冷却 -18%', mods: { moveSpd: 0.12, atkSpd: 0.12, dashCd: -0.18 } }
+      ]
+    },
+    lungmen: {
+      id: 'lungmen', name: '龙门', kind: 'core', icon: '龙', color: '#f87171',
+      desc: '龙门近卫局的执法防线：减伤并周期性获得护盾。',
+      tiers: [
+        { need: 2, text: '全队受到伤害 -12%，每 8 秒获得 6 点护盾（上限为生命上限的 50%）', mods: { dmgTaken: -0.12, lungmenShieldAmt: 6, lungmenShieldCd: 8 } }
+      ]
+    },
+    siracusa: {
+      id: 'siracusa', name: '叙拉古', kind: 'core', icon: '叙', color: '#a855f7',
+      desc: '叙拉古的荒野猎手：强化物理伤害与暴击。',
+      tiers: [
+        { need: 2, text: '全队物理伤害 +16%，暴击率 +10%，暴击伤害 +15%', mods: { physDmg: 0.16, critC: 0.10, critD: 0.15 } }
+      ]
+    },
+    victoria: {
+      id: 'victoria', name: '维多利亚', kind: 'core', icon: '维', color: '#dc2626',
+      desc: '维多利亚的蒸汽与密探：强化支援干员的输出与调度。',
+      tiers: [
+        { need: 2, text: '支援位伤害 +18%，支援冷却 -10%', mods: { supDmg: 0.18, supCdMult: -0.10 } }
+      ]
+    },
+    solo: {
+      id: 'solo', name: '独行', kind: 'core', icon: '独', color: '#e2e8f0', rule: 'solo',
+      desc: '仅编入 1 名【独行】干员时生效；编入 2 名及以上【独行】干员时失效。',
+      tiers: [
+        { need: 1, text: '该【独行】干员伤害 +60%；若为主控，最大生命 +60% 且初始 SP +15', mods: { soloDmg: 0.60 } }
+      ]
+    },
+    bulwark: {
+      id: 'bulwark', name: '坚守', kind: 'additional', icon: '守', color: '#22c55e',
+      desc: '重装干员构筑的铁壁阵线。',
+      tiers: [
+        { need: 2, text: '全队受到伤害 -12%', mods: { dmgTaken: -0.12 } },
+        { need: 3, text: '全队受到伤害 -22%，每 6 秒获得 8 点护盾（上限为生命上限的 50%）', mods: { dmgTaken: -0.22, bulwarkShieldAmt: 8, bulwarkShieldCd: 6 } }
+      ]
+    },
+    arts: {
+      id: 'arts', name: '奥术', kind: 'additional', icon: '奥', color: '#22d3ee',
+      desc: '术师与法伤干员的范围压制。',
+      tiers: [
+        { need: 2, text: '全队法术伤害 +15%', mods: { artsDmg: 0.15 } },
+        { need: 4, text: '全队法术伤害 +30%；法术命中削减敌人 1 点法抗（最多 15 层）', mods: { artsDmg: 0.30, resShredStep: 1, resShredCap: 15 } },
+        { need: 5, text: '全队法术伤害 +45%；法术命中削减敌人 2 点法抗（最多 20 层）', mods: { artsDmg: 0.45, resShredStep: 2, resShredCap: 20 } }
+      ]
+    },
+    assault: {
+      id: 'assault', name: '突袭', kind: 'additional', icon: '突', color: '#f97316',
+      desc: '近卫干员组成的近身突击集群。',
+      tiers: [
+        { need: 2, text: '全队物理伤害 +12%', mods: { physDmg: 0.12 } },
+        { need: 4, text: '全队物理伤害 +22%，攻击速度 +10%', mods: { physDmg: 0.22, atkSpd: 0.10 } },
+        { need: 5, text: '全队物理伤害 +35%，攻击速度 +18%，暴击率 +15%', mods: { physDmg: 0.35, atkSpd: 0.18, critC: 0.15 } }
+      ]
+    },
+    precision: {
+      id: 'precision', name: '精准', kind: 'additional', icon: '精', color: '#facc15',
+      desc: '狙击与远程射手：强化【精准】干员的点杀能力。',
+      tiers: [
+        { need: 2, text: '【精准】干员伤害 +18%', mods: { preciseDmg: 0.18 } },
+        { need: 3, text: '【精准】干员伤害 +32%，暴击率 +12%，暴击伤害 +20%', mods: { preciseDmg: 0.32, preciseCritC: 0.12, preciseCritD: 0.20 } }
+      ]
+    },
+    aggregate: {
+      id: 'aggregate', name: '聚合', kind: 'additional', icon: '聚', color: '#4ade80',
+      desc: '医疗与辅助干员的持续恢复体系。',
+      tiers: [
+        { need: 2, text: '每 6 秒回复 2% 最大生命，受到治疗效果 +15%', mods: { healTickInt: 6, healTickPct: 0.02, healMult: 0.15 } },
+        { need: 4, text: '每 5 秒回复 3% 最大生命，受到治疗效果 +30%', mods: { healTickInt: 5, healTickPct: 0.03, healMult: 0.30 } },
+        { need: 6, text: '每 4 秒回复 4% 最大生命，受到治疗效果 +45%', mods: { healTickInt: 4, healTickPct: 0.04, healMult: 0.45 } }
+      ]
+    },
+    swift: {
+      id: 'swift', name: '迅捷', kind: 'additional', icon: '迅', color: '#a78bfa',
+      desc: '先锋、特种与机动干员：提速、减闪避冷却，闪避后强化伤害。',
+      tiers: [
+        { need: 2, text: '全队移速 +10%，闪避冷却 -18%', mods: { moveSpd: 0.10, dashCd: -0.18 } },
+        { need: 3, text: '全队移速 +16%，闪避冷却 -30%，主控闪避后 2 秒内伤害 +25%', mods: { moveSpd: 0.16, dashCd: -0.30, swiftDur: 2.0, swiftDmg: 0.25 } },
+        { need: 4, text: '全队移速 +22%，闪避冷却 -42%，主控闪避后 2.5 秒内伤害 +40%', mods: { moveSpd: 0.22, dashCd: -0.42, swiftDur: 2.5, swiftDmg: 0.40 } }
+      ]
+    },
+    elite: {
+      id: 'elite', name: '绝技', kind: 'additional', icon: '绝', color: '#fde047', auto: 'elite',
+      desc: '精二（或觉醒）的支援干员数量达到要求时激活，无需额外标签。',
+      tiers: [
+        { need: 2, text: '精二/觉醒支援位伤害 +25%', mods: { eliteSupDmg: 0.25 } },
+        { need: 4, text: '精二/觉醒支援位伤害 +45%，全队支援冷却 -10%', mods: { eliteSupDmg: 0.45, supCdMult: -0.10 } }
+      ]
+    }
+  },
+
+  // 每名干员（6 主控 + 19 支援）的羁绊标签：核心盟约按官方所属势力/阵营，附加盟约按战斗职能。
+  // 独行 = 出身单一阵营的孤高强者（谢拉格/莱塔尼亚/阿戈尔/伊比利亚/卡西米尔）；其余按官方势力归类。
+  BOND_MEMBERS: {
+    silverash: ['solo', 'assault'],
+    amiya: ['rhodes', 'arts'],
+    chen: ['lungmen', 'precision'],
+    surtr: ['rhodes', 'assault', 'arts'],
+    wisadel: ['rhodes', 'precision'],
+    entelechia: ['rhodes', 'assault', 'swift'],
+
+    exusiai: ['penguin', 'precision'],
+    eyja: ['solo', 'arts'],
+    hoshiguma: ['lungmen', 'bulwark'],
+    saria: ['rhine', 'bulwark', 'aggregate'],
+    texas: ['penguin', 'swift'],
+    ptilopsis: ['rhine', 'aggregate'],
+    goldenglow: ['victoria', 'arts'],
+    skalter: ['solo', 'aggregate'],
+    lappland: ['siracusa', 'assault', 'arts'],
+    mudrock: ['rhodes', 'bulwark'],
+    suzuran: ['rhodes', 'aggregate'],
+    ifrit: ['rhine', 'arts'],
+    kaltsit: ['rhodes', 'aggregate'],
+    angelina: ['siracusa', 'swift', 'aggregate'],
+    mountain: ['rhodes', 'assault', 'swift'],
+    blaze: ['rhodes', 'assault'],
+    thorns: ['solo', 'precision'],
+    phantom: ['victoria', 'swift'],
+    mlynar: ['solo', 'assault']
+  },
+
   LEADS: {
     silverash: {
       id: 'silverash',

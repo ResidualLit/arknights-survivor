@@ -685,6 +685,10 @@ window.ARK.Engine = (function () {
       // 战术位：基础 20 + 局外「战术位扩容」（每级 +2，最高 30）+ 合约修正
       relicSlots: (meta.slot || 0) * 2 + eff.relicSlots,
       relicMods: null,
+      baseMaxHp: maxHp,
+      bondHealTimer: 0,
+      bondLungmenTimer: 0,
+      bondBulwarkTimer: 0,
 
       // 四路进攻：主攻方向每 30s 轮换一次
       lanes: [0, 0, 0, 0],
@@ -741,7 +745,8 @@ window.ARK.Engine = (function () {
         dashCd: 0,
         dashMaxCd: 2.4,
         dashDx: 1,
-        dashDy: 0
+        dashDy: 0,
+        swiftBuffTimer: 0
       },
 
       cam: { x: 0, y: 0 },
@@ -790,6 +795,14 @@ window.ARK.Engine = (function () {
       waveEventTimer: 115,
       waveEventIdx: 0
     };
+
+    // 开局羁绊：主控若为【独行】且队中暂无第二名独行干员，立即结算生命上限 +60% 与初始 SP +15
+    state._bondSig = null;
+    state._bondInfo = null;
+    syncBondHp();
+    if (bondTier('solo') > 0 && bondMemberIds(leadId).indexOf('solo') !== -1) {
+      state.player.sp = Math.min(state.player.spMax, state.player.sp + 15);
+    }
 
     seedInitialHazards();
     seedWorldPOIs();
@@ -1116,6 +1129,267 @@ window.ARK.Engine = (function () {
     return state.relicMods;
   }
 
+  // ——— 阵容羁绊（参考卫戍协议「盟约」）———
+  // 核心盟约按干员所属势力/阵营计数，附加盟约按战斗职能计数；「绝技」自动统计精二/觉醒支援位。
+  // 入队、升阶、觉醒后调用 invalidateBonds() 重算；每个盟约只取当前最高档位的 mods（不与低档叠加）。
+  const BOND_NEUTRAL_MODS = {
+    spMult: 1, supCdMult: 1, skillDmg: 1, artsDmg: 1, physDmg: 1, healMult: 1, dmgTaken: 1,
+    moveSpd: 1, atkSpd: 1, dashCd: 1, supDmg: 1, eliteSupDmg: 1, preciseDmg: 1, eliteTargetDmg: 1, soloDmg: 1,
+    critC: 0, critD: 0, preciseCritC: 0, preciseCritD: 0,
+    resShredStep: 0, resShredCap: 0,
+    lungmenShieldAmt: 0, lungmenShieldCd: 8, bulwarkShieldAmt: 0, bulwarkShieldCd: 6,
+    healTickInt: 0, healTickPct: 0, swiftDur: 0, swiftDmg: 0
+  };
+  const BOND_MULT_KEYS = [
+    'spMult', 'supCdMult', 'skillDmg', 'artsDmg', 'physDmg', 'healMult', 'dmgTaken',
+    'moveSpd', 'atkSpd', 'dashCd', 'supDmg', 'eliteSupDmg', 'preciseDmg', 'eliteTargetDmg', 'soloDmg'
+  ];
+  const BOND_ADD_KEYS = ['critC', 'critD', 'preciseCritC', 'preciseCritD'];
+
+  function bondMemberIds(opId) {
+    const D = window.ARK.DATA;
+    return (D.BOND_MEMBERS && D.BOND_MEMBERS[opId]) || [];
+  }
+
+  function bondTierFor(def, count) {
+    if (!def) return 0;
+    if (def.rule === 'solo') return count === 1 ? 1 : 0;
+    let tier = 0;
+    const tiers = def.tiers || [];
+    for (let i = 0; i < tiers.length; i++) {
+      if (count >= tiers[i].need) tier++;
+    }
+    return tier;
+  }
+
+  function invalidateBonds() {
+    if (!state) return;
+    state._bondSig = null;
+    state._bondInfo = null;
+  }
+
+  function getBondInfo() {
+    if (!state) return null;
+    const D = window.ARK.DATA;
+    const defs = D.BONDS || {};
+    const supIds = Object.keys(state.supports);
+    let sig = state.leadId;
+    for (let i = 0; i < supIds.length; i++) {
+      const s = state.supports[supIds[i]];
+      sig += '|' + supIds[i] + ':' + (s.level || 1) + (s.evolved ? 'E' : '');
+    }
+    if (state._bondSig === sig && state._bondInfo) return state._bondInfo;
+
+    const counts = {};
+    const bondIds = Object.keys(defs);
+    for (let i = 0; i < bondIds.length; i++) counts[bondIds[i]] = 0;
+    bondMemberIds(state.leadId).forEach((bid) => {
+      if (counts[bid] != null) counts[bid]++;
+    });
+    for (let i = 0; i < supIds.length; i++) {
+      const sid = supIds[i];
+      bondMemberIds(sid).forEach((bid) => {
+        if (counts[bid] != null) counts[bid]++;
+      });
+      const s = state.supports[sid];
+      if (defs.elite && s && (s.level >= 5 || s.evolved)) counts.elite++;
+    }
+
+    const entries = [];
+    const tiersById = {};
+    for (let i = 0; i < bondIds.length; i++) {
+      const id = bondIds[i];
+      const def = defs[id];
+      const count = counts[id] || 0;
+      const tier = bondTierFor(def, count);
+      tiersById[id] = tier;
+      const tiers = def.tiers || [];
+      let nextNeed = null;
+      if (def.rule === 'solo') nextNeed = count === 0 ? 1 : null;
+      else if (tier < tiers.length) nextNeed = tiers[tier].need;
+      entries.push({
+        id, name: def.name, kind: def.kind, icon: def.icon, color: def.color, desc: def.desc || '',
+        rule: def.rule || null, auto: def.auto || null,
+        count, tier, maxTier: tiers.length, nextNeed,
+        tiers: tiers.map((t) => ({ need: t.need, text: t.text }))
+      });
+    }
+
+    const mods = Object.assign({}, BOND_NEUTRAL_MODS);
+    for (let i = 0; i < entries.length; i++) {
+      const e = entries[i];
+      if (e.tier <= 0) continue;
+      const md = ((defs[e.id].tiers || [])[e.tier - 1] || {}).mods || {};
+      const keys = Object.keys(md);
+      for (let k = 0; k < keys.length; k++) {
+        const key = keys[k];
+        const val = md[key];
+        if (!(key in mods)) continue;
+        if (BOND_MULT_KEYS.indexOf(key) !== -1) mods[key] *= 1 + val;
+        else if (BOND_ADD_KEYS.indexOf(key) !== -1) mods[key] += val;
+        else mods[key] = val;
+      }
+    }
+    mods.supCdMult = Math.max(0.35, mods.supCdMult);
+    mods.dashCd = Math.max(0.3, mods.dashCd);
+    mods.dmgTaken = Math.max(0.25, mods.dmgTaken);
+
+    const info = { sig, counts, tiers: tiersById, entries, mods };
+    state._bondSig = sig;
+    state._bondInfo = info;
+    return info;
+  }
+
+  function bondMods() {
+    const info = getBondInfo();
+    return info ? info.mods : BOND_NEUTRAL_MODS;
+  }
+
+  function bondTier(id) {
+    const info = getBondInfo();
+    return info && info.tiers[id] ? info.tiers[id] : 0;
+  }
+
+  function sourceHasBond(srcKey, bondId) {
+    if (!state) return false;
+    const opId = srcKey === 'lead' ? state.leadId : srcKey;
+    return bondMemberIds(opId).indexOf(bondId) !== -1;
+  }
+
+  // 独行：仅当全队恰好 1 名【独行】干员时生效
+  function activeSoloMember() {
+    if (!state) return null;
+    const info = getBondInfo();
+    if (!info || info.tiers.solo <= 0) return null;
+    if (bondMemberIds(state.leadId).indexOf('solo') !== -1) return 'lead';
+    const ids = Object.keys(state.supports);
+    for (let i = 0; i < ids.length; i++) {
+      if (bondMemberIds(ids[i]).indexOf('solo') !== -1) return ids[i];
+    }
+    return null;
+  }
+
+  // 主控【独行】最大生命 +60%（动态同步：后续再编入第二名独行干员时立即恢复基础上限）
+  function syncBondHp() {
+    if (!state || !state.player) return;
+    const p = state.player;
+    if (!state.baseMaxHp) state.baseMaxHp = p.maxHp;
+    const soloLead = bondTier('solo') > 0 && bondMemberIds(state.leadId).indexOf('solo') !== -1;
+    const target = Math.round(state.baseMaxHp * (soloLead ? 1.6 : 1));
+    if (target !== p.maxHp) {
+      const delta = target - p.maxHp;
+      p.maxHp = target;
+      if (delta > 0) p.hp = Math.min(target, p.hp + delta);
+      else p.hp = Math.min(target, p.hp);
+    }
+  }
+
+  function currentBondTiers() {
+    const info = getBondInfo();
+    if (!info) return {};
+    return Object.assign({}, info.tiers);
+  }
+
+  function romanTier(tier) {
+    return tier === 1 ? 'Ⅰ' : tier === 2 ? 'Ⅱ' : tier >= 3 ? 'Ⅲ' : '';
+  }
+
+  function announceBondChanges(beforeTiers) {
+    const info = getBondInfo();
+    if (!info) return;
+    info.entries.forEach((e) => {
+      const before = beforeTiers && beforeTiers[e.id] != null ? beforeTiers[e.id] : 0;
+      if (e.tier > before) {
+        const txt = (e.tiers[e.tier - 1] && e.tiers[e.tier - 1].text) || '';
+        addToast(`羁绊${before === 0 ? '激活' : '升级'}【${e.name}】${e.maxTier > 1 ? romanTier(e.tier) : ''}：${txt}`, e.color || '#facc15');
+      } else if (before > 0 && e.tier < before) {
+        addToast(`羁绊失效【${e.name}】${e.rule === 'solo' ? '（编入了多名独行干员）' : '（人数不再满足）'}`, '#94a3b8');
+      }
+    });
+  }
+
+  // 升级草稿卡预览：这次选择会让哪些羁绊激活/升级
+  function previewBondChanges(supportId) {
+    if (!state) return [];
+    const D = window.ARK.DATA;
+    const sup = D.SUPPORTS[supportId];
+    if (!sup || !D.BONDS) return [];
+    const info = getBondInfo();
+    const cur = state.supports[supportId];
+    const out = [];
+    const test = (bid, countAfter) => {
+      const def = D.BONDS[bid];
+      if (!def) return;
+      const before = info.tiers[bid] || 0;
+      const after = bondTierFor(def, countAfter);
+      if (after > before) {
+        const tierDef = (def.tiers || [])[after - 1];
+        out.push({
+          id: bid, name: def.name, color: def.color, icon: def.icon,
+          countBefore: info.counts[bid] || 0, countAfter,
+          tierBefore: before, tierAfter: after,
+          text: tierDef ? tierDef.text : ''
+        });
+      } else if (before > 0 && after < before) {
+        out.push({
+          id: bid, name: def.name, color: '#94a3b8', icon: def.icon,
+          countBefore: info.counts[bid] || 0, countAfter,
+          tierBefore: before, tierAfter: after,
+          lost: true,
+          text: def.rule === 'solo' ? '编入 2 名及以上【独行】干员时失效' : ''
+        });
+      }
+    };
+    if (!cur) {
+      bondMemberIds(supportId).forEach((bid) => test(bid, (info.counts[bid] || 0) + 1));
+    } else if (cur.level < 5 && D.BONDS.elite && cur.level + 1 >= 5) {
+      test('elite', (info.counts.elite || 0) + 1);
+    }
+    return out;
+  }
+
+  function addBondShield(amt, color) {
+    const p = state.player;
+    const cap = Math.round(p.maxHp * 0.5);
+    if (p.shield >= cap) return;
+    const add = Math.min(amt, cap - p.shield);
+    p.shield += add;
+    spawnDmgNum(p.x, p.y - 26, `+${Math.round(add)} 护盾`, color || '#38bdf8', false);
+  }
+
+  function updateBondPassives(dt) {
+    const p = state.player;
+    const bm = bondMods();
+    if (p.swiftBuffTimer > 0) p.swiftBuffTimer = Math.max(0, p.swiftBuffTimer - dt);
+    if (bm.healTickInt > 0 && bm.healTickPct > 0) {
+      state.bondHealTimer = (state.bondHealTimer || 0) + dt;
+      if (state.bondHealTimer >= bm.healTickInt) {
+        state.bondHealTimer -= bm.healTickInt;
+        healPlayer(Math.max(1, p.maxHp * bm.healTickPct));
+      }
+    } else {
+      state.bondHealTimer = 0;
+    }
+    if (bm.lungmenShieldAmt > 0) {
+      state.bondLungmenTimer = (state.bondLungmenTimer || 0) + dt;
+      if (state.bondLungmenTimer >= bm.lungmenShieldCd) {
+        state.bondLungmenTimer = 0;
+        addBondShield(bm.lungmenShieldAmt, '#f87171');
+      }
+    } else {
+      state.bondLungmenTimer = 0;
+    }
+    if (bm.bulwarkShieldAmt > 0) {
+      state.bondBulwarkTimer = (state.bondBulwarkTimer || 0) + dt;
+      if (state.bondBulwarkTimer >= bm.bulwarkShieldCd) {
+        state.bondBulwarkTimer = 0;
+        addBondShield(bm.bulwarkShieldAmt, '#22c55e');
+      }
+    } else {
+      state.bondBulwarkTimer = 0;
+    }
+  }
+
   // Enemies plus the current boss as a per-frame snapshot, without allocating a new array
   // on every bullet / support tick. Rebuilt once per update tick, so nested calls that
   // happen inside the same tick all read the same stable list.
@@ -1281,7 +1555,7 @@ window.ARK.Engine = (function () {
   function healPlayer(amt) {
     if (!state || amt <= 0) return;
     const p = state.player;
-    const mult = (hasRelic('white_flower') ? 1.4 : 1) * relicMods().heal * (state.healMult || 1);
+    const mult = (hasRelic('white_flower') ? 1.4 : 1) * relicMods().heal * bondMods().healMult * (state.healMult || 1);
     const before = p.hp;
     p.hp = Math.min(p.maxHp, p.hp + amt * mult);
     const real = Math.round(p.hp - before);
@@ -1295,7 +1569,7 @@ window.ARK.Engine = (function () {
   }
 
   function getMoveSpeedMult() {
-    let mult = state.metaSpdMult * relicMods().moveSpd;
+    let mult = state.metaSpdMult * relicMods().moveSpd * bondMods().moveSpd;
     if (state.player.inHazardSlow) mult *= 0.6;
     if (hasRelic('abyssal_compass')) mult *= 1.18;
     const ang = state.supports.angelina;
@@ -1304,7 +1578,7 @@ window.ARK.Engine = (function () {
   }
 
   function getDashMaxCd() {
-    return (hasRelic('abyssal_compass') ? 2.4 * 0.65 : 2.4) * relicMods().dashCd;
+    return (hasRelic('abyssal_compass') ? 2.4 * 0.65 : 2.4) * relicMods().dashCd * bondMods().dashCd;
   }
 
   function getBlastMult() {
@@ -1313,7 +1587,7 @@ window.ARK.Engine = (function () {
 
   function getAtkSpeedMult() {
     const rm = relicMods();
-    let mult = rm.atkSpd;
+    let mult = rm.atkSpd * bondMods().atkSpd;
     const p = state.player;
     if (p.inHaloBoost) mult *= 1.45;
     if (hasRelic('golden_chalice')) {
@@ -1339,7 +1613,7 @@ window.ARK.Engine = (function () {
   function getDmgMult(isSkill) {
     const rm = relicMods();
     let mult = state.metaDmgMult * (state.dmgMult || 1) * rm.dmg;
-    if (isSkill) mult *= rm.skill;
+    if (isSkill) mult *= rm.skill * bondMods().skillDmg;
     const p = state.player;
     if (hasRelic('civilight')) mult *= 1.3;
     if (hasRelic('kings_spear') && p.hp / p.maxHp < 0.3) mult *= 1.25;
@@ -1371,11 +1645,12 @@ window.ARK.Engine = (function () {
     if (p.inHaloBoost) rate *= 1.6;
     if (state.metaSpMult) rate *= state.metaSpMult;
     if (state.spMult) rate *= state.spMult;
+    rate *= bondMods().spMult;
     return rate;
   }
 
   function getSupportCdMult() {
-    let mult = relicMods().supCd;
+    let mult = relicMods().supCd * bondMods().supCdMult;
     const pti = state.supports.ptilopsis;
     if (pti) {
       mult *= [0.92, 0.88, 0.84, 0.78, 0.72][Math.min(4, pti.level - 1)];
@@ -1413,6 +1688,9 @@ window.ARK.Engine = (function () {
 
     window.ARK.Audio.dash();
     spawnBurst(p.x, p.y, '#00d8ff', 10, 150);
+    // 迅捷 Ⅱ/Ⅲ：闪避后短时间强化伤害
+    const swMods = bondMods();
+    if (swMods.swiftDur > 0) p.swiftBuffTimer = swMods.swiftDur;
 
     if (hasRelic('shattered_crown')) {
       state.zones.push({ type: 'ring', x: p.x, y: p.y, r: 125, life: 0.32, maxLife: 0.32, color: '#eab308' });
@@ -1490,11 +1768,13 @@ window.ARK.Engine = (function () {
   function dealDamage(target, rawDmg, dmgType, opts) {
     if (!target || target._dead || target.hp <= 0) return;
     const rm = relicMods();
+    const bm = bondMods();
+    const srcKey = (opts && opts.src) || currentDmgSource || 'lead';
     let type = hasRelic('civilight') ? 'true' : (dmgType || 'phys');
     let dmg = rawDmg * getDmgMult(opts && opts.isSkill);
 
-    if (type === 'arts') dmg *= rm.arts;
-    else if (type === 'phys') dmg *= rm.phys;
+    if (type === 'arts') dmg *= rm.arts * bm.artsDmg;
+    else if (type === 'phys') dmg *= rm.phys * bm.physDmg;
     else if (type === 'true') dmg *= rm.trueDmg;
 
     if (target.calcified && type === 'arts') {
@@ -1513,23 +1793,47 @@ window.ARK.Engine = (function () {
     if (hasRelic('venom_vial') && isDebuffed) {
       dmg *= 1.25;
     }
-    // SSR「虹彩棱镜」：所有支援位伤害 +10%（只作用于支援干员打出的伤害：弹道带 src / 即时伤害处于支援的 withDmgSource 内）
-    if (rm.supDmg !== 1) {
-      const srcKey = (opts && opts.src) || currentDmgSource || 'lead';
-      if (state.supports && state.supports[srcKey]) dmg *= rm.supDmg;
+    if (bm.eliteTargetDmg !== 1 && (target.isElite || target.isBoss)) {
+      dmg *= bm.eliteTargetDmg;
+    }
+    // 支援位增伤：藏品「虹彩棱镜」+ 维多利亚盟约；「绝技」额外强化精二/觉醒支援位
+    const supState = state.supports ? state.supports[srcKey] : null;
+    if (supState) {
+      if (rm.supDmg !== 1) dmg *= rm.supDmg;
+      if (bm.supDmg !== 1) dmg *= bm.supDmg;
+      if (bm.eliteSupDmg !== 1 && (supState.level >= 5 || supState.evolved)) dmg *= bm.eliteSupDmg;
+    }
+    // 精准：只强化带【精准】标签的干员（主控或支援位）
+    const isPrecise = sourceHasBond(srcKey, 'precision');
+    if (isPrecise && bm.preciseDmg !== 1) dmg *= bm.preciseDmg;
+    // 独行：仅全队唯一一名【独行】干员获得增伤
+    const soloMember = activeSoloMember();
+    if (soloMember && soloMember === srcKey && bm.soloDmg !== 1) dmg *= 1 + (bm.soloDmg - 1);
+    // 迅捷：主控闪避后的短时增伤
+    if (srcKey === 'lead' && state.player.swiftBuffTimer > 0 && bm.swiftDmg > 0) {
+      dmg *= 1 + bm.swiftDmg;
     }
 
     let isCrit = false;
-    const critChance = (hasRelic('rusty_blade') ? 0.25 : 0) + rm.critC;
+    let critChance = (hasRelic('rusty_blade') ? 0.25 : 0) + rm.critC + bm.critC;
+    let critD = rm.critD + bm.critD;
+    if (isPrecise) {
+      critChance += bm.preciseCritC;
+      critD += bm.preciseCritD;
+    }
     if (type === 'phys' && critChance > 0 && Math.random() < critChance) {
-      dmg *= 1.65 + rm.critD;
+      dmg *= 1.65 + critD;
       isCrit = true;
     }
 
     if (type === 'phys') {
       dmg = Math.max(dmg * 0.12, dmg - (target.def || 0));
     } else if (type === 'arts') {
-      let res = Math.max(0, (target.res || 0) - (target.resShred || 0));
+      // 奥术 Ⅱ/Ⅲ：法术命中逐层削减法抗
+      if (bm.resShredStep > 0) {
+        target.bondResShred = Math.min(bm.resShredCap, (target.bondResShred || 0) + bm.resShredStep);
+      }
+      let res = Math.max(0, (target.res || 0) - (target.resShred || 0) - (target.bondResShred || 0));
       if (state.leadId === 'surtr') res = Math.max(0, res - 15);
       dmg = Math.max(dmg * 0.1, dmg * (1 - res / 100));
     }
@@ -1538,7 +1842,6 @@ window.ARK.Engine = (function () {
     target.hp -= dmg;
     target.flash = 0.7;
     if (state && state.dmgBySource) {
-      const srcKey = (opts && opts.src) || currentDmgSource || 'lead';
       state.dmgBySource[srcKey] = (state.dmgBySource[srcKey] || 0) + dmg;
     }
 
@@ -1573,7 +1876,7 @@ window.ARK.Engine = (function () {
       for (let i = 0; i < enemies.length; i++) {
         const other = enemies[i];
         if (other !== target && dist(other.x, other.y, target.x, target.y) < 75) {
-          dealDamage(other, rawDmg * 0.4, 'phys', { noSplash: true });
+          dealDamage(other, rawDmg * 0.4, 'phys', { noSplash: true, src: srcKey });
         }
       }
     }
@@ -1593,7 +1896,7 @@ window.ARK.Engine = (function () {
     if (p.invuln > 0) return;
 
     const rm = relicMods();
-    let dmg = rawDmg * (state.dmgTakenMult || 1) * rm.dmgTaken;
+    let dmg = rawDmg * (state.dmgTakenMult || 1) * rm.dmgTaken * bondMods().dmgTaken;
     if (state.leadId === 'silverash' && p.skillTimer > 0) dmg *= 1.25;
     if (hasRelic('rhodes_armor')) dmg = Math.max(1, dmg - 4);
     if (rm.dmgFlat > 0) dmg = Math.max(1, dmg - rm.dmgFlat);
@@ -2407,6 +2710,7 @@ window.ARK.Engine = (function () {
     if (autoSkill && p.skillTimer <= 0 && p.sp >= p.spMax) {
       tryCastSkill();
     }
+    updateBondPassives(dt);
 
     withDmgSource('lead', () => updateLeadCombat(dt));
     withDmgSource('lead', () => updateTurrets(dt));
@@ -4160,10 +4464,14 @@ window.ARK.Engine = (function () {
   function applyLevelChoice(choice) {
     if (!state) return;
     if (choice.kind === 'support') {
+      const beforeTiers = currentBondTiers();
       const cur = state.supports[choice.id];
       if (!cur) state.supports[choice.id] = { level: 1, timer: 0.4, x: state.player.x, y: state.player.y, evolved: false };
       else cur.level = Math.min(5, cur.level + 1);
       if (choice.nextLv === 5) addToast(`【${window.ARK.DATA.SUPPORTS[choice.id].name}】晋升精英二阶！`, '#facc15');
+      invalidateBonds();
+      syncBondHp();
+      announceBondChanges(beforeTiers);
     } else if (choice.kind === 'relic') {
       addRelic(choice.id);
     } else if (choice.id === 'xp') {
@@ -4239,11 +4547,15 @@ window.ARK.Engine = (function () {
     if (pool.length === 0) return null;
     state.ingots -= 16;
     const sid = pool[Math.floor(Math.random() * pool.length)];
+    const beforeTiers = currentBondTiers();
     const cur = state.supports[sid];
     if (!cur) state.supports[sid] = { level: 1, timer: 0.4, x: state.player.x, y: state.player.y, evolved: false };
     else cur.level = Math.min(5, cur.level + 1);
     const lv = state.supports[sid].level;
     addToast(`招募成功：【${D.SUPPORTS[sid].name}】Lv.${lv}`, D.SUPPORTS[sid].color);
+    invalidateBonds();
+    syncBondHp();
+    announceBondChanges(beforeTiers);
     if (uiCallbacks.onHudUpdate) uiCallbacks.onHudUpdate(getHudSnapshot());
     return { id: sid, name: D.SUPPORTS[sid].name, level: lv };
   }
@@ -4298,6 +4610,8 @@ window.ARK.Engine = (function () {
       state.hadEvolution = true;
       tierLabel = '★ 模组觉醒进化宝箱 ★';
       state.supports[readyEvo.supportId].evolved = true;
+      invalidateBonds();
+      syncBondHp();
       const supName = D.SUPPORTS[readyEvo.supportId].name;
       if (uiCallbacks.onEvoCutin) {
         uiCallbacks.onEvoCutin({
@@ -4383,7 +4697,11 @@ window.ARK.Engine = (function () {
     if (c.type === 'support') {
       const sup = state.supports[c.id];
       if (sup && sup.level < 5) {
+        const beforeTiers = currentBondTiers();
         sup.level++;
+        invalidateBonds();
+        syncBondHp();
+        announceBondChanges(beforeTiers);
         const sd = D.SUPPORTS[c.id];
         return Object.assign({}, c, { title: `${sd.name} Lv.${sup.level}`, desc: sd.levels[sup.level - 1] });
       }
@@ -4487,6 +4805,8 @@ window.ARK.Engine = (function () {
       relics: state.relics.slice(),
       supports: Object.keys(state.supports).map((id) => ({ id, level: state.supports[id].level, evolved: !!state.supports[id].evolved })),
       maxSupports: state.maxSupports || 3,
+      bonds: getBondInfo().entries,
+      bondMods: Object.assign({}, getBondInfo().mods),
       revivesLeft: state.revivesLeft || 0,
       boss: state.boss ? {
         id: state.boss.id, name: state.boss.name, title: state.boss.title,
@@ -5980,6 +6300,7 @@ window.ARK.Engine = (function () {
         yanTimer: state.yanTimer,
         waveEventTimer: state.waveEventTimer,
         waveEventIdx: state.waveEventIdx,
+        baseMaxHp: state.baseMaxHp || p.maxHp,
         player: {
           x: p.x, y: p.y, hp: p.hp, maxHp: p.maxHp,
           shield: p.shield, sp: p.sp, spMax: p.spMax, nervous: p.nervous
@@ -6058,6 +6379,7 @@ window.ARK.Engine = (function () {
     state.yanTimer = s.yanTimer != null ? s.yanTimer : 15;
     state.waveEventTimer = s.waveEventTimer != null ? s.waveEventTimer : 115;
     state.waveEventIdx = s.waveEventIdx || 0;
+    if (s.baseMaxHp) state.baseMaxHp = Number(s.baseMaxHp) || state.baseMaxHp;
     if (s.player) {
       state.player.x = Number(s.player.x) || 0;
       state.player.y = Number(s.player.y) || 0;
@@ -6068,6 +6390,9 @@ window.ARK.Engine = (function () {
       state.player.sp = Number(s.player.sp) || 0;
       state.player.nervous = Number(s.player.nervous) || 0;
     }
+    // 读档后按恢复的支援位重算羁绊，并校正【独行】主控动态生命上限
+    invalidateBonds();
+    syncBondHp();
     state.player.invuln = 1.5;
     state.cam.x = state.player.x;
     state.cam.y = state.player.y;
@@ -6129,6 +6454,7 @@ window.ARK.Engine = (function () {
     getPerfStats,
     getBlockingModalIds: () => BLOCKING_MODAL_IDS.slice(),
     getHudSnapshot,
+    previewBondChanges,
     // 只读调试入口：自动化测试用来检查当前波次 / 刷怪池，游戏逻辑不依赖它
     getDebugState: () => state
   };

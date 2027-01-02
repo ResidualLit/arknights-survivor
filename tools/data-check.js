@@ -24,6 +24,7 @@ const counts = {
   BOSSES: Object.keys(D.BOSSES || {}).length,
   LEADS: Object.keys(D.LEADS || {}).length,
   SUPPORTS: Object.keys(D.SUPPORTS || {}).length,
+  BONDS: Object.keys(D.BONDS || {}).length,
   RELICS: Object.keys(D.RELICS || {}).length,
   EVOLUTIONS: Object.keys(D.EVOLUTIONS || {}).length,
   META_UPGRADES: list(D.META_UPGRADES).length,
@@ -212,6 +213,70 @@ list(D.MEDALS).forEach((m) => {
     if (r.rarity === 'SSR' && !r.mods) problems.push(`relic ${id}: SSR relic without mods`);
   });
   if (!ssr) problems.push('relics: expected at least one SSR relic');
+})();
+
+// 阵容羁绊：结构、标签引用与档位可达性校验（1 主控 + 最多支援位）
+(function checkBonds() {
+  const bonds = D.BONDS || {};
+  const members = D.BOND_MEMBERS || {};
+  const bondIds = Object.keys(bonds);
+  if (bondIds.length < 8) problems.push('bonds: expected at least 8 bonds');
+  const allOpIds = [...Object.keys(D.LEADS || {}), ...Object.keys(D.SUPPORTS || {})];
+  const memberCount = {};
+  bondIds.forEach((id) => { memberCount[id] = 0; });
+  // 每名干员（主控 + 支援）都必须有合法标签、不得重复
+  allOpIds.forEach((opId) => {
+    const tags = members[opId];
+    if (!Array.isArray(tags) || !tags.length) {
+      problems.push(`bond member ${opId}: missing BOND_MEMBERS tags`);
+      return;
+    }
+    if (new Set(tags).size !== tags.length) problems.push(`bond member ${opId}: duplicate tags`);
+    tags.forEach((bid) => {
+      if (!has(bonds, bid)) problems.push(`bond member ${opId}: unknown bond "${bid}"`);
+      else memberCount[bid]++;
+    });
+  });
+  Object.keys(members).forEach((opId) => {
+    if (!has(D.LEADS, opId) && !has(D.SUPPORTS, opId)) problems.push(`BOND_MEMBERS: unknown operator "${opId}"`);
+  });
+  // 同一时间只能上阵 1 名主控，因此某盟约可达上限 = 支援位成员数 + (主控中有人带该标签 ? 1 : 0)
+  const reachMax = {};
+  bondIds.forEach((id) => { reachMax[id] = 0; });
+  Object.keys(D.SUPPORTS || {}).forEach((sid) => {
+    (members[sid] || []).forEach((bid) => { if (bid in reachMax) reachMax[bid]++; });
+  });
+  Object.keys(D.LEADS || {}).forEach((lid) => {
+    const seen = new Set();
+    (members[lid] || []).forEach((bid) => { if (bid in reachMax && !seen.has(bid)) { reachMax[bid]++; seen.add(bid); } });
+  });
+  // 「绝技」按精二/觉醒支援位自动计数，最多等于可拥有支援位上限（基础 3 + 局外扩充 3 + SSR 3 = 9）
+  reachMax.elite = 9;
+  bondIds.forEach((id) => {
+    const b = bonds[id];
+    if (b.id !== id) problems.push(`bond ${id}: id field "${b.id}" mismatch`);
+    if (!b.name) problems.push(`bond ${id}: missing name`);
+    if (b.kind !== 'core' && b.kind !== 'additional') problems.push(`bond ${id}: invalid kind "${b.kind}"`);
+    if (!Array.isArray(b.tiers) || !b.tiers.length) { problems.push(`bond ${id}: missing tiers`); return; }
+    if (!b.auto && memberCount[id] === 0) problems.push(`bond ${id}: no operator tagged with this bond`);
+    let lastNeed = 0;
+    b.tiers.forEach((t, i) => {
+      if (!(t.need > lastNeed)) problems.push(`bond ${id}: tier ${i} need must strictly increase`);
+      lastNeed = t.need;
+      if (!t.text) problems.push(`bond ${id}: tier ${i} missing text`);
+      if (!t.mods || !Object.keys(t.mods).length) problems.push(`bond ${id}: tier ${i} missing mods`);
+    });
+    if (b.rule === 'solo') {
+      if (b.tiers[0].need !== 1) problems.push(`bond ${id}: solo rule expects need 1`);
+    } else if (lastNeed > (reachMax[id] || 0)) {
+      problems.push(`bond ${id}: top tier needs ${lastNeed} but squad can reach at most ${reachMax[id] || 0}`);
+    }
+    if (b.auto && b.auto !== 'elite') problems.push(`bond ${id}: unknown auto rule "${b.auto}"`);
+  });
+  // 独行干员至少 2 名才有"多带失效"的取舍空间
+  if ((members && Object.values(members).filter((tags) => (tags || []).indexOf('solo') !== -1).length) < 2) {
+    problems.push('bonds: solo bond needs at least 2 tagged operators');
+  }
 })();
 
 console.log('counts:', JSON.stringify(counts));

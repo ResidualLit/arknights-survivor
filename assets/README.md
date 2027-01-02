@@ -43,8 +43,10 @@
 | 伊比利亚精锐 | `deep_tracer.png` 钵海收割者 · `sea_reefer.png` 囊海爬行者 · `reef_alpha.png` 始海穿刺者 · `tide_caller.png` 首言者 |
 | 拉特兰常规 | `path_sniper.png` 寻路者狙击手 · `candy_cart.png` 糖果车 · `path_soldier.png` 寻路者战士 · `path_raider.png` 寻路者突击手 · `sanctum_knight.png` 圣堂剑士 · `path_caster.png` 寻路者术师 |
 | 拉特兰精锐 | `path_confectioner.png` 寻路者甜品商 · `sanctum_preacher.png` 圣堂布道员 · `path_envoy.png` 寻路者信使 · `path_saboteur.png` 寻路者阵地破坏者 |
-| 炎国常规 | `ink_spirit.png` “阿咬” · `vessel_ghost.png` 木制瑞印 · `scroll.png` 磨砻 · `celadon_teapot.png` 俗心 · `free_phantom.png` 小说卷轴 · `rock_crab.png` 磐蟹 |
+| 炎国常规（直接刷新） | `ink_spirit.png` “阿咬” · `scroll.png` 磨砻（击倒后分裂 2 个木制瑞印） · `celadon_teapot.png` 俗心（击倒后分裂 3 个小说卷轴） |
+| 炎国常规（分裂体，不直接刷新） | `vessel_ghost.png` 木制瑞印 · `free_phantom.png` 小说卷轴 |
 | 炎国精锐 | `ink_wave.png` 身观 · `ink_porcelain.png` 青花 · `ink_surge.png` 墨浪 · `ink_wrath.png` “盛怒” |
+| 预留（暂未投放） | `rock_crab.png` 磐蟹（通用感染生物，不是炎国怪；已从炎国波次移出，数据与立绘保留给以后的地图） |
 | 卡西米尔预留（暂未开放地图） | `kz_gunner.png` · `kz_breacher.png` · `kz_drone_promo.png` · `kz_knight_free.png` · `kz_knight_shield.png` · `kz_knight_blood.png` · `kz_armorless_squad.png` · `kz_knight_helm.png` · `kz_nightmare.png` · `kz_bloodknight.png`（Boss 血骑士狄开俄波利斯） |
 
 > 精锐位只放方舟图鉴 `enemyLevel=ELITE` 的兵种，常规位只放 `NORMAL`；全部 64×64 透明 PNG，由官方 spine 模型离线渲染，一怪一张、不换色。

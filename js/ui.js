@@ -417,10 +417,17 @@ window.ARK = window.ARK || {};
     // 地图 PNG 还在加载时先不画像素底图，免得又是"旧素材闪一下再换新图"
     const mapPending = Assets.isPending ? Assets.isPending(`map_${m.id}`) : false;
     const mapBgSrc = Assets.getSrc(`map_${m.id}`) || (mapPending ? '' : (window.ARK.PixelArt && window.ARK.PixelArt.getMapTile(m.id) ? window.ARK.PixelArt.getMapTile(m.id).toDataURL() : ''));
-    const bossSrc = Assets.getSrc(`boss_${boss.id}`);
+    const bossSrc = Assets.getSrc(`boss_${boss.id}`) || `assets/enemies/${boss.id}.png`;
+    // 敌人图统一尺寸的固定框：立绘未加载完也保留同样的 28px 图标位（img 直接指向资源路径，
+    // 加载完成后浏览器自己补上画面；加载失败才显示首字占位），避免"有时候没有立绘、框随名字长短变形"
     const chipHtml = (ids, elite) => (ids || []).map((eid) => {
-      const esrc = Assets.getSrc(`enemy_${eid}`);
-      return `<span class="enemy-chip${elite ? ' elite' : ''}">${esrc ? `<img src="${esrc}" alt="">` : ''}<span>${D.ENEMIES[eid].name}</span>${elite ? '<em>精锐</em>' : ''}</span>`;
+      const def = D.ENEMIES[eid];
+      const esrc = Assets.getSrc(`enemy_${eid}`) || `assets/enemies/${eid}.png`;
+      const splitOnly = !!def.summonedOnly;
+      const badge = elite ? '<em>精锐</em>' : splitOnly ? '<em class="split">分裂</em>' : '';
+      return `<span class="enemy-chip${elite ? ' elite' : splitOnly ? ' split' : ''}" title="${def.name}${splitOnly ? '（被击倒后分裂出现，不直接刷新）' : ''}">`
+        + `<span class="enemy-chip-icon"><img src="${esrc}" alt="" onerror="this.style.display='none';this.parentNode.classList.add('missing')"><i>${def.icon || def.name.slice(0, 1)}</i></span>`
+        + `<span class="enemy-chip-name">${def.name}</span>${badge}</span>`;
     }).join('');
     const enemyChips = chipHtml(m.enemies, false) + chipHtml(m.elites, true);
 
@@ -435,7 +442,7 @@ window.ARK = window.ARK || {};
             ${cleared ? '<span class="briefing-badge cleared">✓ 已通关</span>' : ''}
           </div>
         </div>
-        ${bossSrc ? `<div class="briefing-boss-box" style="border-color:${boss.color}"><img class="briefing-boss-img" src="${bossSrc}" alt="${boss.name}"></div>` : ''}
+        <div class="briefing-boss-box" style="border-color:${boss.color}"><img class="briefing-boss-img" src="${bossSrc}" alt="${boss.name}" onerror="this.style.visibility='hidden'"></div>
       </div>
       <div class="briefing-grid">
         <div class="info-block" style="border-left-color:${m.accent}">

@@ -65,6 +65,20 @@ Object.entries(D.ENEMIES || {}).forEach(([id, e]) => {
   if (e.sprite && !has(D.ENEMIES, e.sprite)) problems.push(`enemy ${id}: unknown sprite base "${e.sprite}"`);
   if (!e.tier) problems.push(`enemy ${id}: missing tier`);
 });
+// 被击倒后分裂（splitOnDeath）：目标必须存在、数量 1~4、目标本身必须是 summonedOnly 且不能再分裂（禁止无限套娃）
+Object.entries(D.ENEMIES || {}).forEach(([id, e]) => {
+  const sp = e.splitOnDeath;
+  if (!sp) return;
+  if (!has(D.ENEMIES, sp.id)) {
+    problems.push(`enemy ${id}: splitOnDeath target "${sp.id}" does not exist`);
+    return;
+  }
+  if (sp.id === id) problems.push(`enemy ${id}: splitOnDeath cannot point to itself`);
+  if (!(Number.isInteger(sp.count) && sp.count >= 1 && sp.count <= 4)) problems.push(`enemy ${id}: splitOnDeath.count must be 1..4, got ${sp.count}`);
+  const target = D.ENEMIES[sp.id];
+  if (!target.summonedOnly) problems.push(`enemy ${id}: splitOnDeath target "${sp.id}" must be marked summonedOnly`);
+  if (target.splitOnDeath) problems.push(`enemy ${id}: splitOnDeath target "${sp.id}" must not split again`);
+});
 // 相同立绘 / 相同名字被两只不同敌人复用，说明又走回“换色/换名复用同一张图”的老路
 (function checkEnemyUniqueness() {
   const byName = {};
@@ -84,6 +98,19 @@ Object.entries(D.MAPS || {}).forEach(([mid, map]) => {
   });
   const elites = map.elites || [];
   if (elites.length && elites.length < 2) problems.push(`map ${mid}: expected at least 2 elites, got ${elites.length}`);
+  // 分裂体（summonedOnly）不能出现在直接刷新池里：只能由别的敌人被击倒后分裂产生
+  const splitIds = new Set(Object.values(D.ENEMIES || {}).filter((e) => e.splitOnDeath).map((e) => e.splitOnDeath.id));
+  (map.enemies || []).forEach((e) => {
+    const def = D.ENEMIES[e];
+    if (def && def.summonedOnly && !splitIds.has(e)) problems.push(`map ${mid}: summonedOnly enemy "${e}" has no parent enemy splitting into it`);
+  });
+  (map.phases || []).forEach((ph, i) => {
+    (ph.pool || []).forEach((e) => {
+      const def = D.ENEMIES[e];
+      if (def && def.summonedOnly) problems.push(`map ${mid} phase ${i}: summonedOnly enemy "${e}" must not be directly spawned by a wave pool`);
+      if (def && (map.enemies || []).indexOf(e) < 0) problems.push(`map ${mid} phase ${i}: "${e}" is not listed in map.enemies`);
+    });
+  });
 });
 // 预留阵营（卡西米尔等）：必须自带前缀、不能和现役敌人 / BOSS 重名，精锐列表必须存在且 tier=elite
 (function checkReserved() {

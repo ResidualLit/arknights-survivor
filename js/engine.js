@@ -751,6 +751,7 @@ window.ARK.Engine = (function () {
       enemyView: [], // reusable "enemies + boss" scratch list, rebuilt once per frame
 
       enemies: [],
+      pendingSplits: [], // 被击倒后延迟分裂出来的敌人（磨砻→木制瑞印、俗心→小说卷轴）
       boss: null,
       playerProjs: [],
       enemyProjs: [],
@@ -1740,6 +1741,7 @@ window.ARK.Engine = (function () {
       healPlayer(Math.round(state.player.maxHp * 0.2));
     }
     spawnBurst(e.x, e.y, e.color, 9, 130);
+    queueSplitSpawns(e);
 
     state.pickups.push({
       type: 'xp',
@@ -1914,22 +1916,17 @@ window.ARK.Engine = (function () {
     }
   }
 
-  function spawnEnemy(defId, isElite, eliteHpMult) {
-    const def = window.ARK.DATA.ENEMIES[defId];
-    if (!def) return;
-    const p = state.player;
-    const a = pickSpawnAngle();
-    const d = 520 + Math.random() * 140;
-    const pos = clampToWorld(p.x + Math.cos(a) * d, p.y + Math.sin(a) * d, 40);
+  // 构造敌人实体（位置由调用方给）：普通刷新、分裂体、事件投放共用同一套时间成长公式
+  function makeEnemyEntity(def, x, y, isElite, eliteHpMult) {
     const dd = state.diffDef || { hpMult: 1, atkMult: 1, spdMult: 1 };
     const hpScale = (1 + state.time / 130 + Math.pow(state.time / 330, 2)) * (dd.hpMult || 1) * (state.enemyHpMult || 1) * (state.endless ? 1.35 : 1);
     const atkScale = (1 + state.time / 480) * (dd.atkMult || 1) * (state.enemyAtkMult || 1) * (state.endless ? 1.2 : 1);
     const elMult = eliteHpMult || 4.2;
-    const e = {
+    return {
       id: def.id,
       name: eliteHpMult >= 10 ? `中期强敌·${def.name}` : def.name,
-      x: pos.x,
-      y: pos.y,
+      x: x,
+      y: y,
       hp: Math.round(def.hp * hpScale * (isElite ? elMult : 1)),
       maxHp: Math.round(def.hp * hpScale * (isElite ? elMult : 1)),
       atk: Math.round(def.atk * atkScale * (isElite ? 1.35 : 1)),
@@ -1958,7 +1955,36 @@ window.ARK.Engine = (function () {
       burnTimer: 0,
       burnDps: 0
     };
-    state.enemies.push(e);
+  }
+
+  function spawnEnemy(defId, isElite, eliteHpMult) {
+    const def = window.ARK.DATA.ENEMIES[defId];
+    if (!def) return;
+    const p = state.player;
+    const a = pickSpawnAngle();
+    const d = 520 + Math.random() * 140;
+    const pos = clampToWorld(p.x + Math.cos(a) * d, p.y + Math.sin(a) * d, 40);
+    state.enemies.push(makeEnemyEntity(def, pos.x, pos.y, isElite, eliteHpMult));
+  }
+
+  // 被击倒后分裂（如 磨砻 → 2 个木制瑞印、俗心 → 3 个小说卷轴）：
+  // 不像刷怪那样从屏幕外走进来，而是稍后在倒下的位置原地冒出来（官方 0.7s 左右延迟）
+  function queueSplitSpawns(e) {
+    const def = window.ARK.DATA.ENEMIES[e.id];
+    const sp = def && def.splitOnDeath;
+    if (!sp || !window.ARK.DATA.ENEMIES[sp.id]) return;
+    if (!state.pendingSplits) state.pendingSplits = [];
+    const count = Math.max(1, sp.count || 1);
+    for (let i = 0; i < count; i++) {
+      const a = (i / count) * Math.PI * 2 + Math.random() * 0.9;
+      const rad = count > 1 ? 18 + Math.random() * 14 : 0;
+      state.pendingSplits.push({
+        id: sp.id,
+        x: e.x + Math.cos(a) * rad,
+        y: e.y + Math.sin(a) * rad,
+        timer: 0.35 + Math.random() * 0.3
+      });
+    }
   }
 
   // 精锐波次专用池：MAPS.elites 决定"这一关的精锐长什么样"，
@@ -3479,6 +3505,21 @@ window.ARK.Engine = (function () {
 
   function updateEnemies(dt) {
     const p = state.player;
+    // 分裂体落地：倒计时结束后在死亡位置周围生成（带微量延迟，避免与击杀特效挤在同一帧）
+    if (state.pendingSplits && state.pendingSplits.length) {
+      for (let i = state.pendingSplits.length - 1; i >= 0; i--) {
+        const sp = state.pendingSplits[i];
+        sp.timer -= dt;
+        if (sp.timer > 0) continue;
+        state.pendingSplits.splice(i, 1);
+        const sdef = window.ARK.DATA.ENEMIES[sp.id];
+        if (!sdef) continue;
+        if (state.enemies.length >= 220) continue;
+        const spos = clampToWorld(sp.x, sp.y, sdef.radius + 4);
+        state.enemies.push(makeEnemyEntity(sdef, spos.x, spos.y, false));
+        spawnBurst(spos.x, spos.y, sdef.color, 6, 90);
+      }
+    }
     for (let i = state.enemies.length - 1; i >= 0; i--) {
       const e = state.enemies[i];
       if (e.hp <= 0) {

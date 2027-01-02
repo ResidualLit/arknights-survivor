@@ -112,15 +112,17 @@ window.ARK.DATA = {
       hazardName: '晦明交替',
       hazardDesc: '每 15 秒切换「晦(暗朱)/明(青玉)」灵气；站入当前同色区域可获双倍伤害与周期墨爆。',
       bossId: 'free',
-      enemies: ['ink_spirit', 'vessel_ghost', 'scroll', 'celadon_teapot', 'free_phantom', 'rock_crab'],
+      // 直接刷新的只有“阿咬 / 磨砻 / 俗心”；木制瑞印、小说卷轴是磨砻 / 俗心被击倒后的分裂体，
+      // 列在这里只用于简报「区域敌人生态」展示与无阶段波次的兜底（带 summonedOnly 标记，不进任何 phase 池）
+      enemies: ['ink_spirit', 'scroll', 'celadon_teapot', 'vessel_ghost', 'free_phantom'],
       elites: ['ink_wave', 'ink_porcelain', 'ink_surge', 'ink_wrath'],
       phases: [
         { at: 0, name: '墨魉群聚', pool: ['ink_spirit'], batch: 1, elites: 0, note: '墨魉“阿咬”从画卷里蹦出来' },
-        { at: 45, name: '木制瑞印出匣', pool: ['ink_spirit', 'vessel_ghost'], batch: 1, elites: 0, note: '木制瑞印吐着墨弹飘出来' },
-        { at: 95, name: '磨砻入画', pool: ['ink_spirit', 'vessel_ghost', 'scroll'], batch: 2, elites: 0, note: '磨砻滚动碾压，远程火力成形' },
-        { at: 145, name: '器伥成潮', pool: ['vessel_ghost', 'scroll', 'celadon_teapot', 'free_phantom'], batch: 2, elites: 0, note: '俗心与小说卷轴入画' },
-        { at: 200, name: '磐蟹镇场', pool: ['free_phantom', 'celadon_teapot', 'rock_crab'], batch: 3, elites: 1, note: '重甲磐蟹镇场，精锐单位登场' },
-        { at: 300, name: '墨尽天明', pool: ['ink_spirit', 'vessel_ghost', 'scroll', 'celadon_teapot', 'free_phantom', 'rock_crab'], batch: 4, elites: 2, note: '画中百灶全军压上，精锐成对' }
+        { at: 45, name: '磨砻入画', pool: ['ink_spirit', 'scroll'], batch: 1, elites: 0, note: '磨砻登场：击倒后会分裂出 2 个木制瑞印' },
+        { at: 95, name: '俗心成伥', pool: ['ink_spirit', 'scroll', 'celadon_teapot'], batch: 2, elites: 0, note: '俗心登场：击倒后会分裂出 3 个小说卷轴' },
+        { at: 145, name: '器伥成潮', pool: ['ink_spirit', 'scroll', 'celadon_teapot'], batch: 2, elites: 0, note: '磨砻与俗心成片倒下，分裂体铺满画卷' },
+        { at: 200, name: '精锐入画', pool: ['ink_spirit', 'scroll', 'celadon_teapot'], batch: 3, elites: 1, note: '精锐器伥入画，精英单位登场' },
+        { at: 300, name: '墨尽天明', pool: ['ink_spirit', 'scroll', 'celadon_teapot'], batch: 4, elites: 2, note: '画中百灶全军压上，精锐成对' }
       ],
       summary: '笔墨丹青构筑的画境世界，掌握晦明节拍即可反客为主清扫群怪。'
     }
@@ -229,18 +231,24 @@ window.ARK.DATA = {
     },
 
     // ===== 炎国 · 画中百灶（墨魉 + 岁相器伥，出自「画中人」）=====
+    // 官方机制：磨砻被击倒后生成 2 个【木制瑞印】，俗心被击倒后生成 3 个【小说卷轴】。
+    // 所以木制瑞印 / 小说卷轴是分裂体（summonedOnly），不进任何直接刷新池。
     ink_spirit: { id: 'ink_spirit', name: '“阿咬”', tier: 'fodder', hp: 40, atk: 10, speed: 108, radius: 13, color: '#34d399', xp: 11, res: 10, def: 0, icon: '咬' },
-    vessel_ghost: { id: 'vessel_ghost', name: '木制瑞印', tier: 'ranged', hp: 78, atk: 12, speed: 56, radius: 15, color: '#ef4444', xp: 22, res: 25, def: 5, ranged: true, shootCd: 2.4, projSpeed: 200, projColor: '#fca5a5', icon: '器' },
+    vessel_ghost: { id: 'vessel_ghost', name: '木制瑞印', tier: 'ranged', hp: 78, atk: 12, speed: 56, radius: 15, color: '#ef4444', xp: 22, res: 25, def: 5, ranged: true, shootCd: 2.4, projSpeed: 200, projColor: '#fca5a5', icon: '器', summonedOnly: true },
     scroll: {
       id: 'scroll', name: '磨砻', tier: 'normal',
       hp: 108, atk: 14, speed: 60, radius: 17, color: '#f5d0a9', xp: 27, res: 22, def: 8,
-      ranged: true, shootCd: 2.2, projSpeed: 200, projColor: '#f5d0a9', icon: '磨'
+      ranged: true, shootCd: 2.2, projSpeed: 200, projColor: '#f5d0a9', icon: '磨',
+      splitOnDeath: { id: 'vessel_ghost', count: 2 }
     },
     celadon_teapot: {
       id: 'celadon_teapot', name: '俗心', tier: 'tank',
-      hp: 170, atk: 16, speed: 52, radius: 20, color: '#7dd3fc', xp: 32, res: 12, def: 28, ingotChance: 0.45, icon: '俗'
+      hp: 170, atk: 16, speed: 52, radius: 20, color: '#7dd3fc', xp: 32, res: 12, def: 28, ingotChance: 0.45, icon: '俗',
+      splitOnDeath: { id: 'free_phantom', count: 3 }
     },
-    free_phantom: { id: 'free_phantom', name: '小说卷轴', tier: 'normal', hp: 105, atk: 15, speed: 78, radius: 17, color: '#f8fafc', xp: 28, res: 25, def: 10, icon: '卷' },
+    free_phantom: { id: 'free_phantom', name: '小说卷轴', tier: 'normal', hp: 105, atk: 15, speed: 78, radius: 17, color: '#f8fafc', xp: 28, res: 25, def: 10, icon: '卷', summonedOnly: true },
+    // 磐蟹不是炎国怪（通用感染生物，出场于主线 2-8 / 火蓝之心 / 多索雷斯等）：
+    // 已从炎国波次移除，数据与官方立绘保留，留给以后对应的地图，不进任何现役波次。
     rock_crab: { id: 'rock_crab', name: '磐蟹', tier: 'tank', hp: 195, atk: 17, speed: 44, radius: 21, color: '#34d399', xp: 35, res: 10, def: 36, ingotChance: 0.5, icon: '磐' },
     // 四只官方 ELITE：身观 / 青花 / 墨浪 / “盛怒”（磨砻原本只是 NORMAL，已降回常规位）
     ink_wave: {

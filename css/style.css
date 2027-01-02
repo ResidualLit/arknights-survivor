@@ -2866,36 +2866,78 @@ kbd {
   grid-template-columns: 1.2fr 1fr;
   gap: 12px;
 }
-.enemy-chips {
-  display: flex;
+/* 需要压过前面的 `.info-block span { display:block; font-size:12px; ... }`（它的优先级高于单独一个 .enemy-chip），
+   所以这里统一加 `.info-block` 前缀：固定 178×36 的等宽格，不随名字长短变形、立绘永远有同样的 28px 图标位 */
+.info-block .enemy-chips {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 178px);
   gap: 8px;
-  flex-wrap: wrap;
   margin-top: 8px;
 }
-.enemy-chip {
-  display: inline-flex;
+.info-block .enemy-chip {
+  display: flex;
   align-items: center;
   gap: 6px;
+  width: 178px;
+  height: 36px;
+  box-sizing: border-box;
+  overflow: hidden;
   font-size: 11px;
   font-weight: 700;
-  padding: 3px 10px 3px 5px;
+  line-height: 1.2;
+  padding: 0 8px 0 4px;
   background: #22262b;
   border: 1px solid rgba(232, 234, 237, 0.16);
   color: #d6dae0;
+  white-space: nowrap;
 }
-.enemy-chip img {
+.info-block .enemy-chip-icon {
+  flex: 0 0 28px;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.28);
+  overflow: hidden;
+}
+.info-block .enemy-chip-icon img {
   width: 28px;
   height: 28px;
   object-fit: contain;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
+  display: block;
 }
-.enemy-chip.elite {
+.info-block .enemy-chip-icon i {
+  display: none;
+  font-style: normal;
+  font-size: 13px;
+  font-weight: 900;
+  color: #cfd6de;
+}
+.info-block .enemy-chip-icon.missing i { display: block; }
+.info-block .enemy-chip-name {
+  display: block;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: inherit;
+}
+.info-block .enemy-chip.elite {
   border-color: rgba(250, 204, 21, 0.55);
   background: #2a2314;
   color: #fde68a;
 }
-.enemy-chip em {
+.info-block .enemy-chip.split {
+  border-color: rgba(16, 185, 129, 0.4);
+}
+.info-block .enemy-chip em {
+  flex: 0 0 auto;
   font-style: normal;
   font-size: 9px;
   font-weight: 900;
@@ -2903,6 +2945,11 @@ kbd {
   padding: 1px 4px;
   color: #1c1917;
   background: #facc15;
+}
+.info-block .enemy-chip em.split {
+  color: #d1fae5;
+  background: rgba(16, 185, 129, 0.24);
+  border: 1px solid rgba(16, 185, 129, 0.45);
 }
 
 .step-footer {

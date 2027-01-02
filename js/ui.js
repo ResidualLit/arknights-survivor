@@ -415,10 +415,11 @@ window.ARK = window.ARK || {};
     const mapPending = Assets.isPending ? Assets.isPending(`map_${m.id}`) : false;
     const mapBgSrc = Assets.getSrc(`map_${m.id}`) || (mapPending ? '' : (window.ARK.PixelArt && window.ARK.PixelArt.getMapTile(m.id) ? window.ARK.PixelArt.getMapTile(m.id).toDataURL() : ''));
     const bossSrc = Assets.getSrc(`boss_${boss.id}`);
-    const enemyChips = m.enemies.map((eid) => {
+    const chipHtml = (ids, elite) => (ids || []).map((eid) => {
       const esrc = Assets.getSrc(`enemy_${eid}`);
-      return `<span class="enemy-chip">${esrc ? `<img src="${esrc}" alt="">` : ''}<span>${D.ENEMIES[eid].name}</span></span>`;
+      return `<span class="enemy-chip${elite ? ' elite' : ''}">${esrc ? `<img src="${esrc}" alt="">` : ''}<span>${D.ENEMIES[eid].name}</span>${elite ? '<em>精锐</em>' : ''}</span>`;
     }).join('');
+    const enemyChips = chipHtml(m.enemies, false) + chipHtml(m.elites, true);
 
     el('map-briefing').innerHTML = `
       <div class="briefing-banner" style="background-image: linear-gradient(90deg, rgba(9,13,22,0.88) 0%, rgba(9,13,22,0.58) 60%, rgba(9,13,22,0.82) 100%), url('${mapBgSrc}'); background-size: cover, 128px 128px; image-rendering: pixelated;">

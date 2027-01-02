@@ -40,9 +40,17 @@ Object.entries(D.MAPS || {}).forEach(([id, map]) => {
   (map.enemies || []).forEach((e) => {
     if (!has(D.ENEMIES, e)) problems.push(`map ${id}: unknown enemy "${e}"`);
   });
+  (map.elites || []).forEach((e) => {
+    if (!has(D.ENEMIES, e)) problems.push(`map ${id}: unknown elite "${e}"`);
+    else if (D.ENEMIES[e].tier !== 'elite') problems.push(`map ${id}: elite "${e}" is not tier=elite`);
+  });
   if (map.boss && !has(D.BOSSES, map.boss)) problems.push(`map ${id}: unknown boss "${map.boss}"`);
   if (map.hiddenBoss && !has(D.BOSSES, map.hiddenBoss)) problems.push(`map ${id}: unknown hiddenBoss "${map.hiddenBoss}"`);
   if (!map.bg) problems.push(`map ${id}: missing bg colour`);
+});
+Object.entries(D.ENEMIES || {}).forEach(([id, e]) => {
+  if (e.sprite && !has(D.ENEMIES, e.sprite)) problems.push(`enemy ${id}: unknown sprite base "${e.sprite}"`);
+  if (!e.tier) problems.push(`enemy ${id}: missing tier`);
 });
 
 // Support level tables + evolution recipes

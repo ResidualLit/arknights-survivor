@@ -2886,6 +2886,20 @@ kbd {
   image-rendering: pixelated;
   image-rendering: crisp-edges;
 }
+.enemy-chip.elite {
+  border-color: rgba(250, 204, 21, 0.55);
+  background: #2a2314;
+  color: #fde68a;
+}
+.enemy-chip em {
+  font-style: normal;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  padding: 1px 4px;
+  color: #1c1917;
+  background: #facc15;
+}
 
 .step-footer {
   display: flex;

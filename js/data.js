@@ -21,7 +21,8 @@ window.ARK.DATA = {
       bossId: 'frostnova',
       hiddenBossId: 'patriot',
       hiddenReqRelic: 'patriot_emblem',
-      enemies: ['slug', 'soldier', 'yeti_caster', 'heavy_defender'],
+      enemies: ['slug', 'soldier', 'originium_hound', 'yeti_caster', 'frost_archer', 'heavy_defender'],
+      elites: ['shield_guard', 'yeti_berserker'],
       summary: '整合运动徘徊的废墟雪原。可在此线通过「不期而遇」获取信物挑战隐藏强敌【爱国者】。'
     },
     iberia: {
@@ -42,7 +43,8 @@ window.ARK.DATA = {
       hazardName: '溟痕侵蚀',
       hazardDesc: '荧光溟痕持续蔓延，踩踏会累积「神经损伤」(0→100)，满条爆发高额伤害并短暂眩晕。',
       bossId: 'isharmla',
-      enemies: ['sea_runner', 'sea_floater', 'sea_reefer', 'sea_born'],
+      enemies: ['sea_runner', 'tide_crawler', 'sea_born', 'sea_floater', 'deep_chanter', 'sea_reefer'],
+      elites: ['abyss_herald', 'reef_tyrant'],
       summary: '被海嗣与溟痕吞噬的潮湿礁岸，擅长高速突袭与精神损伤压制。'
     },
     laterano: {
@@ -63,7 +65,8 @@ window.ARK.DATA = {
       hazardName: '光环共振区',
       hazardDesc: '场地随机刷新金色圣光圈，站入其中可获得 +45% 攻速与 +60% 技力回复加成。',
       bossId: 'andoain',
-      enemies: ['gunner', 'dessert_cart', 'notarial_knight', 'artillery_sankta'],
+      enemies: ['gunner', 'dessert_cart', 'sankta_sharpshooter', 'bell_acolyte', 'notarial_knight', 'artillery_sankta'],
+      elites: ['inquisitor_blade', 'cathedral_bishop'],
       summary: '大理石与光环交织的萨科塔圣城，敌方火力密集且擅长远程炮击。'
     },
     yan: {
@@ -83,35 +86,109 @@ window.ARK.DATA = {
       hazardName: '晦明交替',
       hazardDesc: '每 15 秒切换「晦(暗朱)/明(青玉)」灵气；站入当前同色区域可获双倍伤害与周期墨爆。',
       bossId: 'free',
-      enemies: ['ink_spirit', 'vessel_ghost', 'rock_crab', 'free_phantom'],
+      enemies: ['ink_spirit', 'paper_wraith', 'vessel_ghost', 'lantern_wisp', 'free_phantom', 'rock_crab'],
+      elites: ['stone_sentinel', 'ink_dragon'],
       summary: '笔墨丹青构筑的画境世界，掌握晦明节拍即可反客为主清扫群怪。'
     }
   },
 
+  // tier：fodder 杂兵 / normal 常规 / ranged 远程 / tank 重甲 / elite 精锐
+  // sprite：复用同阵营的方舟 Q 版小人底图（缺省用自身 id）；tint 给底图叠阵营色，flip 镜像
+  // 每张图的 MAPS.enemies 由弱到强排序（前段只放杂兵，后段才出重甲/远程），MAPS.elites 只给精锐波次抽
   ENEMIES: {
-    // Chernobog
-    slug: { id: 'slug', name: '源石虫', hp: 32, atk: 8, speed: 92, radius: 13, color: '#eab308', xp: 10, res: 0, def: 0, icon: '虫' },
-    soldier: { id: 'soldier', name: '整合运动士兵', hp: 62, atk: 12, speed: 70, radius: 15, color: '#94a3b8', xp: 15, res: 0, def: 5, icon: '兵' },
-    yeti_caster: { id: 'yeti_caster', name: '雪怪术师', hp: 85, atk: 13, speed: 54, radius: 16, color: '#38bdf8', xp: 24, res: 25, def: 4, ranged: true, shootCd: 2.6, projSpeed: 210, projColor: '#7dd3fc', icon: '术' },
-    heavy_defender: { id: 'heavy_defender', name: '重装防御者', hp: 185, atk: 18, speed: 44, radius: 21, color: '#64748b', xp: 34, res: 0, def: 32, ingotChance: 0.45, icon: '盾' },
+    // ===== 切尔诺伯格 · 冻土废墟（整合运动 / 雪怪小队）=====
+    slug: { id: 'slug', name: '源石虫', tier: 'fodder', hp: 32, atk: 8, speed: 92, radius: 13, color: '#eab308', xp: 10, res: 0, def: 0, icon: '虫' },
+    soldier: { id: 'soldier', name: '整合运动士兵', tier: 'normal', hp: 62, atk: 12, speed: 70, radius: 15, color: '#94a3b8', xp: 15, res: 0, def: 5, icon: '兵' },
+    originium_hound: {
+      id: 'originium_hound', name: '畸变源石犬', tier: 'fodder', sprite: 'slug', tint: '#ef4444', tintAmount: 0.55, flip: true,
+      hp: 44, atk: 10, speed: 134, radius: 12, color: '#ef4444', xp: 12, res: 0, def: 0, icon: '犬'
+    },
+    yeti_caster: { id: 'yeti_caster', name: '雪怪术师', tier: 'ranged', hp: 85, atk: 13, speed: 54, radius: 16, color: '#38bdf8', xp: 24, res: 25, def: 4, ranged: true, shootCd: 2.6, projSpeed: 210, projColor: '#7dd3fc', icon: '术' },
+    frost_archer: {
+      id: 'frost_archer', name: '雪怪狙击手', tier: 'ranged', sprite: 'yeti_caster', tint: '#22d3ee', tintAmount: 0.5,
+      hp: 70, atk: 11, speed: 62, radius: 14, color: '#22d3ee', xp: 22, res: 15, def: 4,
+      ranged: true, shootCd: 1.45, projSpeed: 330, projColor: '#67e8f9', icon: '狙'
+    },
+    heavy_defender: { id: 'heavy_defender', name: '重装防御者', tier: 'tank', hp: 185, atk: 18, speed: 44, radius: 21, color: '#64748b', xp: 34, res: 0, def: 32, ingotChance: 0.45, icon: '盾' },
+    shield_guard: {
+      id: 'shield_guard', name: '整合运动盾卫', tier: 'elite', sprite: 'heavy_defender', tint: '#38bdf8', tintAmount: 0.45,
+      hp: 200, atk: 22, speed: 40, radius: 23, color: '#38bdf8', xp: 42, res: 10, def: 46, ingotChance: 0.55, icon: '卫'
+    },
+    yeti_berserker: {
+      id: 'yeti_berserker', name: '雪怪狂战', tier: 'elite', sprite: 'yeti_caster', tint: '#f472b6', tintAmount: 0.45, flip: true,
+      hp: 170, atk: 27, speed: 88, radius: 19, color: '#f472b6', xp: 40, res: 20, def: 12, ingotChance: 0.5, icon: '狂'
+    },
 
-    // Iberia
-    sea_runner: { id: 'sea_runner', name: '深溟猎食者', hp: 46, atk: 11, speed: 120, radius: 14, color: '#c084fc', xp: 14, res: 10, def: 0, nervousHit: 10, icon: '猎' },
-    sea_floater: { id: 'sea_floater', name: '深海浮游者', hp: 74, atk: 12, speed: 58, radius: 15, color: '#22d3ee', xp: 22, res: 20, def: 5, ranged: true, homing: true, shootCd: 2.9, projSpeed: 150, projColor: '#a855f7', nervousHit: 14, icon: '浮' },
-    sea_reefer: { id: 'sea_reefer', name: '裂礁者', hp: 205, atk: 19, speed: 48, radius: 22, color: '#7e22ce', xp: 36, res: 20, def: 18, ingotChance: 0.45, icon: '礁' },
-    sea_born: { id: 'sea_born', name: '拟态溟生体', hp: 110, atk: 14, speed: 82, radius: 17, color: '#d8b4fe', xp: 26, res: 15, def: 8, nervousHit: 18, icon: '溟' },
+    // ===== 伊比利亚 · 溟痕海岸（海嗣）=====
+    sea_runner: { id: 'sea_runner', name: '深溟猎食者', tier: 'fodder', hp: 46, atk: 11, speed: 120, radius: 14, color: '#c084fc', xp: 14, res: 10, def: 0, nervousHit: 10, icon: '猎' },
+    tide_crawler: {
+      id: 'tide_crawler', name: '潮汐爬行体', tier: 'fodder', sprite: 'sea_runner', tint: '#22d3ee', tintAmount: 0.5, flip: true,
+      hp: 58, atk: 10, speed: 96, radius: 13, color: '#22d3ee', xp: 13, res: 8, def: 2, nervousHit: 8, icon: '潮'
+    },
+    sea_born: { id: 'sea_born', name: '拟态溟生体', tier: 'normal', hp: 110, atk: 14, speed: 82, radius: 17, color: '#d8b4fe', xp: 26, res: 15, def: 8, nervousHit: 18, icon: '溟' },
+    sea_floater: { id: 'sea_floater', name: '深海浮游者', tier: 'ranged', hp: 74, atk: 12, speed: 58, radius: 15, color: '#22d3ee', xp: 22, res: 20, def: 5, ranged: true, homing: true, shootCd: 2.9, projSpeed: 150, projColor: '#a855f7', nervousHit: 14, icon: '浮' },
+    deep_chanter: {
+      id: 'deep_chanter', name: '深海咏唱者', tier: 'ranged', sprite: 'sea_floater', tint: '#f472b6', tintAmount: 0.45,
+      hp: 96, atk: 14, speed: 52, radius: 16, color: '#f472b6', xp: 28, res: 22, def: 6,
+      ranged: true, homing: true, shootCd: 2.4, projSpeed: 175, projColor: '#e879f9', nervousHit: 18, icon: '咏'
+    },
+    sea_reefer: { id: 'sea_reefer', name: '裂礁者', tier: 'tank', hp: 205, atk: 19, speed: 48, radius: 22, color: '#7e22ce', xp: 36, res: 20, def: 18, ingotChance: 0.45, icon: '礁' },
+    abyss_herald: {
+      id: 'abyss_herald', name: '溟痕使徒', tier: 'elite', sprite: 'sea_born', tint: '#a3e635', tintAmount: 0.42,
+      hp: 190, atk: 20, speed: 74, radius: 20, color: '#a3e635', xp: 42, res: 30, def: 10, nervousHit: 22, ingotChance: 0.55, icon: '徒'
+    },
+    reef_tyrant: {
+      id: 'reef_tyrant', name: '礁岩暴君', tier: 'elite', sprite: 'sea_reefer', tint: '#fb923c', tintAmount: 0.42,
+      hp: 240, atk: 24, speed: 44, radius: 24, color: '#fb923c', xp: 46, res: 24, def: 30, ingotChance: 0.6, icon: '暴'
+    },
 
-    // Laterano
-    gunner: { id: 'gunner', name: '拉特兰铳手', hp: 64, atk: 11, speed: 64, radius: 15, color: '#fbbf24', xp: 18, res: 5, def: 5, ranged: true, shootCd: 2.1, projSpeed: 310, projColor: '#fde047', icon: '铳' },
-    dessert_cart: { id: 'dessert_cart', name: '甜点爆破车', hp: 42, atk: 24, speed: 132, radius: 14, color: '#fb7185', xp: 16, res: 0, def: 0, explodeOnHit: true, icon: '车' },
-    notarial_knight: { id: 'notarial_knight', name: '公证所骑士', hp: 170, atk: 17, speed: 58, radius: 20, color: '#f59e0b', xp: 32, res: 15, def: 20, ingotChance: 0.45, icon: '骑' },
-    artillery_sankta: { id: 'artillery_sankta', name: '重炮萨科塔', hp: 115, atk: 22, speed: 42, radius: 18, color: '#f97316', xp: 30, res: 10, def: 10, mortar: true, shootCd: 3.4, icon: '炮' },
+    // ===== 拉特兰 · 圣城回廊（萨科塔圣城守军）=====
+    gunner: { id: 'gunner', name: '拉特兰铳手', tier: 'fodder', hp: 64, atk: 11, speed: 64, radius: 15, color: '#fbbf24', xp: 18, res: 5, def: 5, ranged: true, shootCd: 2.1, projSpeed: 310, projColor: '#fde047', icon: '铳' },
+    dessert_cart: { id: 'dessert_cart', name: '甜点爆破车', tier: 'normal', hp: 42, atk: 24, speed: 132, radius: 14, color: '#fb7185', xp: 16, res: 0, def: 0, explodeOnHit: true, icon: '车' },
+    sankta_sharpshooter: {
+      id: 'sankta_sharpshooter', name: '圣城速射手', tier: 'ranged', sprite: 'gunner', tint: '#22d3ee', tintAmount: 0.45,
+      hp: 58, atk: 10, speed: 70, radius: 14, color: '#22d3ee', xp: 20, res: 8, def: 4,
+      ranged: true, shootCd: 1.15, projSpeed: 345, projColor: '#67e8f9', icon: '速'
+    },
+    bell_acolyte: {
+      id: 'bell_acolyte', name: '圣钟侍从', tier: 'ranged', sprite: 'artillery_sankta', tint: '#a78bfa', tintAmount: 0.45,
+      hp: 100, atk: 16, speed: 50, radius: 17, color: '#a78bfa', xp: 27, res: 18, def: 8,
+      ranged: true, shootCd: 2.6, projSpeed: 240, projColor: '#c4b5fd', icon: '钟'
+    },
+    notarial_knight: { id: 'notarial_knight', name: '公证所骑士', tier: 'normal', hp: 170, atk: 17, speed: 58, radius: 20, color: '#f59e0b', xp: 32, res: 15, def: 20, ingotChance: 0.45, icon: '骑' },
+    artillery_sankta: { id: 'artillery_sankta', name: '重炮萨科塔', tier: 'tank', hp: 115, atk: 22, speed: 42, radius: 18, color: '#f97316', xp: 30, res: 10, def: 10, mortar: true, shootCd: 3.4, icon: '炮' },
+    inquisitor_blade: {
+      id: 'inquisitor_blade', name: '审判庭剑士', tier: 'elite', sprite: 'notarial_knight', tint: '#ef4444', tintAmount: 0.45,
+      hp: 190, atk: 24, speed: 80, radius: 20, color: '#ef4444', xp: 44, res: 16, def: 26, ingotChance: 0.55, icon: '审'
+    },
+    cathedral_bishop: {
+      id: 'cathedral_bishop', name: '圣堂主教', tier: 'elite', sprite: 'artillery_sankta', tint: '#a855f7', tintAmount: 0.45,
+      hp: 160, atk: 28, speed: 38, radius: 21, color: '#a855f7', xp: 46, res: 20, def: 14,
+      mortar: true, shootCd: 3.0, ingotChance: 0.55, icon: '主'
+    },
 
-    // Yan
-    ink_spirit: { id: 'ink_spirit', name: '墨魉', hp: 38, atk: 9, speed: 104, radius: 13, color: '#10b981', xp: 11, res: 10, def: 0, icon: '墨' },
-    vessel_ghost: { id: 'vessel_ghost', name: '器鬼', hp: 78, atk: 12, speed: 56, radius: 15, color: '#ef4444', xp: 22, res: 25, def: 5, ranged: true, shootCd: 2.4, projSpeed: 200, projColor: '#fca5a5', icon: '器' },
-    rock_crab: { id: 'rock_crab', name: '磐蟹', hp: 195, atk: 17, speed: 44, radius: 21, color: '#34d399', xp: 35, res: 10, def: 36, ingotChance: 0.5, icon: '磐' },
-    free_phantom: { id: 'free_phantom', name: '自在幻影', hp: 105, atk: 15, speed: 78, radius: 17, color: '#f8fafc', xp: 28, res: 25, def: 10, icon: '幻' }
+    // ===== 炎国 · 画中百灶（画境妖魔）=====
+    ink_spirit: { id: 'ink_spirit', name: '墨魉', tier: 'fodder', hp: 38, atk: 9, speed: 104, radius: 13, color: '#10b981', xp: 11, res: 10, def: 0, icon: '墨' },
+    paper_wraith: {
+      id: 'paper_wraith', name: '纸傀', tier: 'fodder', sprite: 'vessel_ghost', tint: '#f8fafc', tintAmount: 0.5, flip: true,
+      hp: 60, atk: 10, speed: 88, radius: 14, color: '#f8fafc', xp: 15, res: 12, def: 4, icon: '纸'
+    },
+    vessel_ghost: { id: 'vessel_ghost', name: '器鬼', tier: 'ranged', hp: 78, atk: 12, speed: 56, radius: 15, color: '#ef4444', xp: 22, res: 25, def: 5, ranged: true, shootCd: 2.4, projSpeed: 200, projColor: '#fca5a5', icon: '器' },
+    lantern_wisp: {
+      id: 'lantern_wisp', name: '灯魉', tier: 'ranged', sprite: 'ink_spirit', tint: '#fbbf24', tintAmount: 0.5,
+      hp: 66, atk: 11, speed: 64, radius: 14, color: '#fbbf24', xp: 21, res: 18, def: 2,
+      ranged: true, shootCd: 2.2, projSpeed: 230, projColor: '#fcd34d', icon: '灯'
+    },
+    free_phantom: { id: 'free_phantom', name: '自在幻影', tier: 'normal', hp: 105, atk: 15, speed: 78, radius: 17, color: '#f8fafc', xp: 28, res: 25, def: 10, icon: '幻' },
+    rock_crab: { id: 'rock_crab', name: '磐蟹', tier: 'tank', hp: 195, atk: 17, speed: 44, radius: 21, color: '#34d399', xp: 35, res: 10, def: 36, ingotChance: 0.5, icon: '磐' },
+    stone_sentinel: {
+      id: 'stone_sentinel', name: '石俑', tier: 'elite', sprite: 'rock_crab', tint: '#94a3b8', tintAmount: 0.45,
+      hp: 220, atk: 26, speed: 40, radius: 24, color: '#94a3b8', xp: 46, res: 24, def: 42, ingotChance: 0.6, icon: '俑'
+    },
+    ink_dragon: {
+      id: 'ink_dragon', name: '墨龙', tier: 'elite', sprite: 'free_phantom', tint: '#10b981', tintAmount: 0.45,
+      hp: 180, atk: 22, speed: 92, radius: 19, color: '#10b981', xp: 44, res: 28, def: 14, ingotChance: 0.55, icon: '龙'
+    }
   },
 
   BOSSES: {

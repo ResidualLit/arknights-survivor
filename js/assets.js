@@ -64,7 +64,9 @@ window.ARK.Assets = (function () {
       registerSlot(`boss_${id}`, `assets/enemies/${id}.png`);
     });
     Object.keys(D.ENEMIES).forEach((id) => {
-      registerSlot(`enemy_${id}`, `assets/enemies/${id}.png`);
+      const def = D.ENEMIES[id] || {};
+      // 变体敌人（tint / flip 的同阵营兵种）直接复用底图 PNG，避免为每个配色再放一份文件
+      registerSlot(`enemy_${id}`, `assets/enemies/${def.sprite || id}.png`);
     });
     registerSlot('enemy_mon3tr', 'assets/enemies/mon3tr.png');
     Object.keys(D.MAPS).forEach((id) => {
@@ -152,6 +154,34 @@ window.ARK.Assets = (function () {
     return null;
   }
 
+  // 阵营配色变体：把 Q 版小人底图整体染成同一阵营色，保留像素明暗层次。
+  // 结果按 (图源, 颜色, 浓度) 缓存，一局里只算一次。
+  const tintCache = new Map();
+  function tintedSprite(img, color, amount) {
+    const key = `${img.src}|${color}|${amount}`;
+    const hit = tintCache.get(key);
+    if (hit) return hit;
+    const w = img.naturalWidth || img.width;
+    const h = img.naturalHeight || img.height;
+    if (!w || !h) return img;
+    const cv = document.createElement('canvas');
+    cv.width = w;
+    cv.height = h;
+    const cx = cv.getContext('2d');
+    cx.imageSmoothingEnabled = false;
+    cx.drawImage(img, 0, 0, w, h);
+    cx.globalCompositeOperation = 'color';
+    cx.globalAlpha = amount;
+    cx.fillStyle = color;
+    cx.fillRect(0, 0, w, h);
+    // 混合模式会把透明区域一起填上，用原图 alpha 裁回去
+    cx.globalAlpha = 1;
+    cx.globalCompositeOperation = 'destination-in';
+    cx.drawImage(img, 0, 0, w, h);
+    tintCache.set(key, cv);
+    return cv;
+  }
+
   function drawEntitySprite(ctx, key, x, y, radius, opts) {
     const img = getImage(key);
     const pxSprite = (!img && !isPending(key) && window.ARK.PixelArt) ? window.ARK.PixelArt.getSprite(key) : null;
@@ -162,6 +192,9 @@ window.ARK.Assets = (function () {
     const isBoss = !!(opts && opts.isBoss);
     const flash = (opts && opts.flash) || 0;
     const bob = (opts && opts.bob) || 0;
+    const tintColor = (opts && opts.tint) || null;
+    const tintAmount = (opts && opts.tintAmount) || 0;
+    const flip = !!(opts && opts.flip);
 
     if (spriteToDraw) {
       ctx.save();
@@ -202,7 +235,11 @@ window.ARK.Assets = (function () {
         yLift = 0.22;
       }
       const drawSize = radius * drawMult;
-      ctx.drawImage(spriteToDraw, -drawSize / 2, -drawSize / 2 + bob - radius * yLift, drawSize, drawSize);
+      const sprite = (tintColor && tintAmount > 0) ? tintedSprite(spriteToDraw, tintColor, tintAmount) : spriteToDraw;
+      ctx.save();
+      if (flip) ctx.scale(-1, 1);
+      ctx.drawImage(sprite, -drawSize / 2, -drawSize / 2 + bob - radius * yLift, drawSize, drawSize);
+      ctx.restore();
 
       if (flash > 0) {
         ctx.fillStyle = `rgba(255,255,255,${Math.min(0.45, flash * 0.6)})`;

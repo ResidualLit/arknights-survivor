@@ -1840,6 +1840,9 @@ window.ARK.Engine = (function () {
       radius: def.radius + (eliteHpMult >= 10 ? 12 : isElite ? 7 : 0),
       color: isElite ? '#facc15' : def.color,
       icon: def.icon,
+      tint: def.tint || null,
+      tintAmount: def.tintAmount || 0,
+      flip: !!def.flip,
       xp: def.xp * (isElite ? 4 : 1),
       res: def.res || 0,
       def: def.def || 0,
@@ -1862,6 +1865,21 @@ window.ARK.Engine = (function () {
       burnDps: 0
     };
     state.enemies.push(e);
+  }
+
+  // 精锐波次专用池：MAPS.elites 决定"这一关的精锐长什么样"，
+  // 没有配置时退回旧行为（取普通池最后一个，即最硬的那只）
+  function elitePool() {
+    const m = state.map;
+    if (m && Array.isArray(m.elites) && m.elites.length > 0 && window.ARK.DATA.ENEMIES[m.elites[0]]) return m.elites;
+    const pool = (m && m.enemies) || [];
+    return pool.length ? [pool[pool.length - 1]] : [];
+  }
+
+  function pickElite(strongest) {
+    const pool = elitePool();
+    if (pool.length === 0) return null;
+    return strongest ? pool[pool.length - 1] : pool[Math.floor(Math.random() * pool.length)];
   }
 
   function getActiveBossDef() {
@@ -2101,7 +2119,8 @@ window.ARK.Engine = (function () {
       if (!state.timelineDone.midBoss && state.time >= TIMELINE.midBoss) {
         state.timelineDone.midBoss = true;
         const pool = state.map.enemies;
-        spawnEnemy(pool[pool.length - 1], true, 12);
+        const eliteId = pickElite(true) || pool[pool.length - 1];
+        spawnEnemy(eliteId, true, 12);
         addToast('警告：中期精英强敌降临！击破必掉精英宝箱！', '#f59e0b');
         window.ARK.Audio.bossWarn();
       }
@@ -2253,7 +2272,7 @@ window.ARK.Engine = (function () {
           addToast('战术空投：附近出现额外精英补给箱！', '#9ab3c2');
           window.ARK.Audio.pickup();
         } else {
-          const eid = state.map.enemies[state.map.enemies.length - 1];
+          const eid = pickElite(false) || state.map.enemies[state.map.enemies.length - 1];
           spawnEnemy(eid, true, 1.35);
           spawnEnemy(eid, true, 1.35);
           addToast('高压警戒：2 名精英敌方先遣单位已切入战场！', '#c94a44');
@@ -2296,11 +2315,11 @@ window.ARK.Engine = (function () {
       state.eliteTimer -= dt;
       if (state.eliteTimer <= 0) {
         state.eliteTimer = (state.endless ? 24 : state.time > 240 ? 32 : 42) * (state.eliteGapMult || 1);
-        const pool = state.map.enemies;
-        spawnEnemy(pool[pool.length - 1], true);
+        const eliteId = pickElite(false) || state.map.enemies[state.map.enemies.length - 1];
+        spawnEnemy(eliteId, true);
         // Deep into the run a single elite is not a threat any more
-        if (state.time > (state.eliteDoubleEarly ? 180 : 300) || state.endless) spawnEnemy(pool[pool.length - 1], true);
-        addToast('精英敌方单位已出现，击破掉落精英宝箱！', '#facc15');
+        if (state.time > (state.eliteDoubleEarly ? 180 : 300) || state.endless) spawnEnemy(eliteId, true);
+        addToast(`精英敌方单位【${window.ARK.DATA.ENEMIES[eliteId].name}】已出现，击破掉落精英宝箱！`, '#facc15');
       }
       // Surge waves: a steady trickle reads as "no pressure" even when the numbers are
       // high, so every ~80-105s the whole ring closes in at once.
@@ -3948,7 +3967,7 @@ window.ARK.Engine = (function () {
   function robKannott(items) {
     state.robbedKannott = true;
     (items || []).slice(0, 2).forEach((it) => addRelic(it.id));
-    for (let i = 0; i < 3; i++) spawnEnemy(state.map.enemies[state.map.enemies.length - 1], true);
+    for (let i = 0; i < 3; i++) spawnEnemy(pickElite(false) || state.map.enemies[state.map.enemies.length - 1], true);
     addToast('你抢劫了诡意行商坎诺特！精英伏击已降临！', '#ef4444');
     resumeAfterModal();
   }
@@ -4405,6 +4424,18 @@ window.ARK.Engine = (function () {
         ctx.imageSmoothingEnabled = false;
         const sz = pk.type === 'chest' ? 32 : pk.type === 'magnet' || pk.type === 'nuke' ? 26 : pk.type === 'med' ? 22 : 18;
         const bobY = Math.sin(state.time * 6 + i) * 2;
+        if (pk.type === 'xp') {
+          // 落地感：一枚压在地面的暗影 + 呼吸式青柠光晕，跟"在空中飞的弹幕"彻底二分
+          const pulse = 0.55 + 0.45 * Math.sin(state.time * 7 + i * 1.7);
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.34)';
+          ctx.beginPath();
+          ctx.ellipse(pk.x, pk.y + 7, 7, 2.6, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = `rgba(163, 230, 53, ${0.12 + 0.1 * pulse})`;
+          ctx.beginPath();
+          ctx.arc(pk.x, pk.y + bobY * 0.3, 12 + pulse * 3, 0, Math.PI * 2);
+          ctx.fill();
+        }
         ctx.drawImage(pSp, pk.x - sz / 2, pk.y - sz / 2 + bobY, sz, sz);
       } else if (pk.type === 'xp') {
         ctx.fillStyle = '#38bdf8';
@@ -4553,6 +4584,9 @@ window.ARK.Engine = (function () {
         borderColor: e.isElite ? '#facc15' : e.silenceTimer > 0 ? '#cbd5e1' : e.color,
         fillColor: e.isElite ? '#422006' : '#1e293b',
         icon: e.icon,
+        tint: e.tint,
+        tintAmount: e.tintAmount,
+        flip: e.flip,
         flash: e.flash,
         bob: Math.sin(state.time * 9 + i) * 2
       });
@@ -4789,27 +4823,54 @@ window.ARK.Engine = (function () {
       ctx.restore();
     }
 
-    // Enemy projectiles (oriented sharp crystal shards with dark outline)
+    // 敌方弹幕：冷色自旋六角晶体 + 后拖残影，与地面经验结晶（青柠菱形 + 地面光斑）刻意拉开
     for (let i = 0; i < state.enemyProjs.length; i++) {
       const ep = state.enemyProjs[i];
       const ang = Math.atan2(ep.vy || 0, ep.vx || 1);
       const r = ep.r;
+      const spin = state.time * 9 + i * 1.7;
       ctx.save();
       ctx.translate(ep.x, ep.y);
       ctx.rotate(ang);
+      // 飞行尾焰：沿反方向的三层渐隐椭圆，静止的目标不会带尾巴
+      for (let k = 1; k <= 3; k++) {
+        ctx.globalAlpha = 0.32 / k;
+        ctx.fillStyle = ep.color;
+        ctx.beginPath();
+        ctx.ellipse(-r * (0.8 + k * 1.15), 0, r * (1.05 - k * 0.18), r * (0.6 - k * 0.1), 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      ctx.rotate(spin);
+      // 暗底六角晶体外壳
       ctx.beginPath();
-      ctx.moveTo(r * 1.55, 0);
-      ctx.lineTo(-r * 0.2, -r * 0.9);
-      ctx.lineTo(-r * 1.25, 0);
-      ctx.lineTo(-r * 0.2, r * 0.9);
+      for (let s = 0; s < 6; s++) {
+        const aa = (Math.PI * 2 * s) / 6;
+        const rr = r * 1.5;
+        if (s === 0) ctx.moveTo(Math.cos(aa) * rr, Math.sin(aa) * rr);
+        else ctx.lineTo(Math.cos(aa) * rr, Math.sin(aa) * rr);
+      }
       ctx.closePath();
-      ctx.fillStyle = ep.color;
+      ctx.fillStyle = 'rgba(9, 13, 20, 0.9)';
       ctx.fill();
-      ctx.strokeStyle = '#090d14';
+      ctx.strokeStyle = ep.color;
       ctx.lineWidth = 2;
       ctx.stroke();
+      // 晶体内核 + 高光点
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.62, 0, Math.PI * 2);
+      ctx.fillStyle = ep.color;
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.26, 0, Math.PI * 2);
       ctx.fillStyle = '#ffffff';
-      ctx.beginPath(); ctx.arc(r * 0.2, 0, Math.max(1.5, r * 0.32), 0, Math.PI * 2); ctx.fill();
+      ctx.fill();
+      // 自转高光弧：一眼看出"这东西在飞"
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.7)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 1.16, spin * 0.6, spin * 0.6 + 1.9);
+      ctx.stroke();
       ctx.restore();
     }
 

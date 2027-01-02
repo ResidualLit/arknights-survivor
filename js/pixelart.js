@@ -191,9 +191,18 @@ window.ARK.PixelArt = (function () {
     const c = mkCanvas(16, 16);
     const ctx = c.getContext('2d');
     if (kind === 'pickup_xp') {
-      px(ctx, 7, 3, 2, 10, '#0284c7');
-      px(ctx, 5, 5, 6, 6, '#38bdf8');
-      px(ctx, 7, 6, 2, 4, '#e0f2fe');
+      // 地面掉落的经验：亮青柠菱形结晶 + 近黑描边，明确"落地物资"的语义。
+      // 敌方弹幕是冷色自旋六角晶体，形状、色系、描边都刻意岔开，扫一眼就能分辨。
+      const rows = [
+        [1, 7, 2], [2, 6, 4], [3, 5, 6], [4, 4, 8], [5, 3, 10],
+        [6, 2, 12], [7, 2, 12], [8, 2, 12], [9, 2, 12],
+        [10, 3, 10], [11, 4, 8], [12, 5, 6], [13, 6, 4], [14, 7, 2]
+      ];
+      rows.forEach(([y, x, w]) => px(ctx, x, y, w, 1, '#0b1220'));
+      rows.forEach(([y, x, w]) => { if (w > 2) px(ctx, x + 1, y, w - 2, 1, '#84cc16'); });
+      px(ctx, 5, 6, 3, 1, '#d9f99d');
+      px(ctx, 4, 7, 2, 3, '#bef264');
+      px(ctx, 7, 8, 2, 3, '#65a30d');
     } else if (kind === 'pickup_ingot') {
       px(ctx, 4, 5, 8, 6, '#ca8a04');
       px(ctx, 5, 4, 6, 6, '#facc15');

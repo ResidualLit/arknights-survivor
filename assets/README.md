@@ -34,10 +34,12 @@
 | :--- | :--- |
 | 霜星（切尔诺伯格 Boss 之一，随机池） | `frostnova.png` |
 | 爱国者（切尔诺伯格 Boss 之一，随机池） | `patriot.png` |
-| 伊莎玛拉投影（伊比利亚 Boss） | `isharmla.png` |
+| 伊莎玛拉投影 / 盐风主教昆图斯（伊比利亚 Boss 之一，随机池） | `isharmla.png` |
+| “屠谕者”，大群意志（伊比利亚 Boss 之一，随机池，官方 spine `1529_dsdevr`） | `dsdevr.png` |
 | “殉道者”，安多恩（拉特兰 Boss 之一，随机池） | `andoain.png` |
 | “圣徒”（拉特兰 Boss 之一，随机池，官方 spine `1567_pope`） | `pope.png` |
-| “自在”（炎国 Boss） | `free.png` |
+| “自在”（炎国 Boss 之一，随机池） | `free.png` |
+| 岁相（炎国 Boss 之一，随机池，官方 spine `1526_sfsui`） | `sui.png` |
 | 切尔诺伯格常规 | `slug.png` 源石虫 · `soldier.png` 士兵 · `hound_pro.png` 猎狗 · `yeti_caster.png` 雪怪术师 · `snow_sniper.png` 雪怪狙击手 · `shield_captain.png` 机动盾兵 |
 | 切尔诺伯格精锐 | `heavy_defender.png` 重装防御者 · `elite_caster.png` 高阶术师 |
 | 伊比利亚常规 | `sea_runner.png` 壳海狂奔者 · `sea_born.png` 底海滑动者 · `sea_floater.png` 浮海飘航者 · `deep_spitter.png` 脊海喷吐者 · `deep_stalker.png` 深溟猎食者 · `deep_splasher.png` 深溟喷溅者 |

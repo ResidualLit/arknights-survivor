@@ -51,7 +51,8 @@ window.ARK.DATA = {
       hazardType: 'nethersea',
       hazardName: '溟痕侵蚀',
       hazardDesc: '荧光溟痕持续蔓延，踩踏会累积「神经损伤」(0→100)，满条爆发高额伤害并短暂眩晕。',
-      bossId: 'isharmla',
+      // 双 Boss 随机路线：溟痕母体或斯图提斐拉号的大群意志，每把随机其一压阵
+      bossIds: ['isharmla', 'dsdevr'],
       enemies: ['sea_runner', 'sea_born', 'sea_floater', 'deep_spitter', 'deep_stalker', 'deep_splasher'],
       elites: ['deep_tracer', 'sea_reefer', 'reef_alpha', 'tide_caller'],
       phases: [
@@ -62,7 +63,7 @@ window.ARK.DATA = {
         { at: 200, name: '深溟喷溅', pool: ['sea_floater', 'deep_spitter', 'deep_stalker', 'deep_splasher'], batch: 3, elites: 1, note: '深溟喷溅者铺开孢子，精锐单位出现' },
         { at: 300, name: '海嗣倾巢', pool: ['sea_runner', 'sea_born', 'sea_floater', 'deep_spitter', 'deep_stalker', 'deep_splasher'], batch: 4, elites: 2, note: '海嗣全线涌岸，精锐成对' }
       ],
-      summary: '被海嗣与溟痕吞噬的潮湿礁岸，擅长高速突袭与精神损伤压制。'
+      summary: '被海嗣与溟痕吞噬的潮湿礁岸，擅长高速突袭与精神损伤压制。关底强敌每把随机：【盐风主教昆图斯】或【“屠谕者”，大群意志】。'
     },
     laterano: {
       id: 'laterano',
@@ -111,7 +112,8 @@ window.ARK.DATA = {
       hazardType: 'ink_duality',
       hazardName: '晦明交替',
       hazardDesc: '每 15 秒切换「晦(暗朱)/明(青玉)」灵气；站入当前同色区域可获双倍伤害与周期墨爆。',
-      bossId: 'free',
+      // 双 Boss 随机路线：画境墨魁或岁兽阴影，每把随机其一压阵
+      bossIds: ['free', 'sui'],
       // 直接刷新的只有“阿咬 / 磨砻 / 俗心”；木制瑞印、小说卷轴是磨砻 / 俗心被击倒后的分裂体，
       // 列在这里只用于简报「区域敌人生态」展示与无阶段波次的兜底（带 summonedOnly 标记，不进任何 phase 池）
       enemies: ['ink_spirit', 'scroll', 'celadon_teapot', 'vessel_ghost', 'free_phantom'],
@@ -124,7 +126,7 @@ window.ARK.DATA = {
         { at: 200, name: '精锐入画', pool: ['ink_spirit', 'scroll', 'celadon_teapot'], batch: 3, elites: 1, note: '精锐器伥入画，精英单位登场' },
         { at: 300, name: '墨尽天明', pool: ['ink_spirit', 'scroll', 'celadon_teapot'], batch: 4, elites: 2, note: '画中百灶全军压上，精锐成对' }
       ],
-      summary: '笔墨丹青构筑的画境世界，掌握晦明节拍即可反客为主清扫群怪。'
+      summary: '笔墨丹青构筑的画境世界，掌握晦明节拍即可反客为主清扫群怪。关底强敌每把随机：【“自在”】或岁兽阴影【岁相】。'
     }
   },
 
@@ -354,6 +356,21 @@ window.ARK.DATA = {
       endingTitle: '海岸结局 · 静谧的潮汐',
       endingDesc: '荧光溟痕暂且退去，伊比利亚海岸的灯塔再次映亮了漆黑的海面。'
     },
+    dsdevr: {
+      id: 'dsdevr',
+      name: '“屠谕者”，大群意志',
+      title: '斯图提斐拉号 · 大群意志',
+      hp: 11800,
+      atk: 28,
+      speed: 58,
+      radius: 36,
+      color: '#3b82f6',
+      res: 34,
+      def: 22,
+      icon: '屠',
+      endingTitle: '海岸结局 · 大群低语',
+      endingDesc: '斯图提斐拉号的甲板上，屠谕者在海潮退去前完成了最后一次蜕变，深蓝的海面重归寂静。'
+    },
     andoain: {
       id: 'andoain',
       name: '“殉道者”，安多恩',
@@ -398,6 +415,21 @@ window.ARK.DATA = {
       icon: '自',
       endingTitle: '画境结局 · 墨尽天明',
       endingDesc: '随着最后一笔朱砂消散，画中百灶的晦明流转重归山水长卷。'
+    },
+    sui: {
+      id: 'sui',
+      name: '岁相',
+      title: '岁兽阴影 · 古奥巍峨',
+      hp: 13200,
+      atk: 30,
+      speed: 48,
+      radius: 40,
+      color: '#eab308',
+      res: 38,
+      def: 30,
+      icon: '岁',
+      endingTitle: '画境结局 · 远山惊雷',
+      endingDesc: '岁兽的阴影在画中散去，百灶的墨色重归清明，唯余远山雷声渐息。'
     }
   },
 

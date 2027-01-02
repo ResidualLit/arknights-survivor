@@ -3685,6 +3685,25 @@ window.ARK.Engine = (function () {
           const ang = (k * Math.PI * 2) / 3 + state.time * 0.3;
           state.zones.push({ type: 'holy_ritual', x: p.x + Math.cos(ang) * 96, y: p.y + Math.sin(ang) * 96, r: 88, life: 3.0, maxLife: 3.0, dmg: 7, tick: 0.35, color: '#fde047' });
         }
+      } else if (b.id === 'dsdevr') {
+        addToast('【“屠谕者” · 二阶段】“捕食蜕变！”——海嗣残骸汇聚，定向进化展开！', '#60a5fa');
+        fireRing(b.x, b.y, 18, 205, '#60a5fa', 15, 16);
+        // 捕食大群：原地召来 2 只深溟猎食者（不占波次刷新名额）
+        const stalkerDef = window.ARK.DATA.ENEMIES.deep_stalker;
+        if (stalkerDef) {
+          for (let k = 0; k < 2 && state.enemies.length < 200; k++) {
+            const ang = Math.PI / 2 + k * Math.PI;
+            state.enemies.push(makeEnemyEntity(stalkerDef, b.x + Math.cos(ang) * 90, b.y + Math.sin(ang) * 90, false));
+          }
+        }
+        spawnNetherseaPatch(p.x, p.y, 60);
+        spawnNetherseaPatch(p.x, p.y, 60);
+      } else if (b.id === 'sui') {
+        addToast('【岁相 · 二阶段】“远山惊雷！”——天雷与墨焰覆盖战场！', '#facc15');
+        fireRing(b.x, b.y, 16, 200, '#fbbf24', 16);
+        for (let k = 0; k < 4; k++) {
+          state.zones.push({ type: 'mortar', x: p.x + (k === 0 ? 0 : (Math.random() - 0.5) * 240), y: p.y + (k === 0 ? 0 : (Math.random() - 0.5) * 240), r: 86, life: 1.15, maxLife: 1.15, dmg: 28, color: '#facc15' });
+        }
       } else if (b.id === 'free') {
         state.yanMode = state.yanMode === 'bright' ? 'dark' : 'bright';
         addToast(`【自在 · 二阶段】“晦明颠倒！”——阵势切换为【${state.yanMode === 'bright' ? '明' : '晦'}】！`, '#e8eaed');
@@ -3708,7 +3727,7 @@ window.ARK.Engine = (function () {
     }
 
     if (d < b.radius + p.radius) {
-      hurtPlayer(b.atk, b.id === 'isharmla' ? 18 : 0);
+      hurtPlayer(b.atk, (b.id === 'isharmla' || b.id === 'dsdevr') ? 18 : 0);
     }
 
     b.skillTimer -= dt * (b.silenceTimer > 0 ? 0.6 : 1);
@@ -3766,6 +3785,39 @@ window.ARK.Engine = (function () {
         } else {
           fireRing(b.x, b.y, b.phase === 2 ? 22 : 14, 205, '#fde68a', 15);
           if (b.phase === 2) fireRing(b.x, b.y, 14, 150, '#ffffff', 14);
+        }
+      } else if (b.id === 'dsdevr') {
+        if (b.patternIdx === 0) {
+          // 捕食撕咬：高速窄扇水刃，附带神经损伤
+          fireAimedFan(b.x, b.y, p.x, p.y, b.phase === 2 ? 7 : 5, 0.16, 330, '#60a5fa', 17, 15);
+        } else if (b.patternIdx === 1) {
+          // 溟痕蔓延 + 环涌
+          spawnNetherseaPatch(p.x, p.y, 70);
+          fireRing(b.x, b.y, b.phase === 2 ? 18 : 12, 200, '#3b82f6', 15, 14);
+        } else {
+          // 定向进化：二阶段瞬时突进 + 宽扇水弹
+          fireAimedFan(b.x, b.y, p.x, p.y, b.phase === 2 ? 9 : 6, 0.22, 250, '#22d3ee', 16, 18);
+          if (b.phase === 2) {
+            b.x += (p.x - b.x) * 0.12;
+            b.y += (p.y - b.y) * 0.12;
+          }
+        }
+      } else if (b.id === 'sui') {
+        if (b.patternIdx === 0) {
+          // 远山惊雷：玩家脚下与周边降下落雷（延迟落点区）
+          const n = b.phase === 2 ? 4 : 3;
+          for (let k = 0; k < n; k++) {
+            state.zones.push({ type: 'mortar', x: p.x + (k === 0 ? 0 : (Math.random() - 0.5) * 200), y: p.y + (k === 0 ? 0 : (Math.random() - 0.5) * 200), r: 84, life: 1.1, maxLife: 1.1, dmg: 26, color: '#facc15' });
+          }
+        } else if (b.patternIdx === 1) {
+          // 天坠：多段金色坠击弹，二阶段追加第三段
+          fireAimedFan(b.x, b.y, p.x, p.y, 3, 0.14, 380, '#fb923c', 18);
+          fireAimedFan(b.x, b.y, p.x, p.y, 3, 0.14, 300, '#fde68a', 16);
+          if (b.phase === 2) fireAimedFan(b.x, b.y, p.x, p.y, 3, 0.14, 240, '#fca5a5', 14);
+        } else {
+          // 十方吐纳：大环墨焰，二阶段追加反向慢环
+          fireRing(b.x, b.y, b.phase === 2 ? 22 : 14, 210, '#fbbf24', 16);
+          if (b.phase === 2) fireRing(b.x, b.y, 14, 155, '#dc2626', 15);
         }
       } else if (b.id === 'free') {
         const col1 = b.patternIdx % 2 === 0 ? '#10b981' : '#ef4444';

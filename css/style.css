@@ -524,9 +524,10 @@ kbd {
   font-size: 10px;
   color: var(--cyan);
   font-weight: 800;
-  max-width: 110px;
+  max-width: 268px;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
   display: none;
 }
 @media (min-width: 1020px) { .tele-map { display: inline; } }

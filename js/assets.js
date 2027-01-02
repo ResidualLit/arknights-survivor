@@ -128,8 +128,8 @@ window.ARK.Assets = (function () {
   }
 
   // 这个 key 是否"已登记 PNG、只是还在加载"。用于区分两种情况：
-  //  - 真的没有资源（藏品、补给图标等，靠 PixelArt 手绘）
-  //  - 有 PNG 但还没 onload（绝不能退回旧的像素小人，否则会出现"先像素后换装"的闪烁）
+  //  - 真的没有资源（藏品、补给图标、地图瓦片等，靠 PixelArt 手绘）
+  //  - 有 PNG 但还没 onload（一律先留空 / 画文字徽记，绝不画任何占位角色，否则会出现"先占位后换装"的闪烁）
   function isPending(key) {
     let slot = null;
     if (key in cache) slot = key;

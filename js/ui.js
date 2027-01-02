@@ -223,7 +223,9 @@ window.ARK = window.ARK || {};
         <div class="showcase-head">
           <div class="showcase-name">${ld.name}</div>
           <div class="showcase-role" style="border-left-color:${ld.color};color:${ld.color}">${ld.role}</div>
+          ${ld.atkMode ? `<span class="atk-mode ${ld.atkMode}">${ld.atkMode === 'melee' ? '近战' : '远程'}</span>` : ''}
         </div>
+        ${ld.atkModeNote ? `<div class="atk-mode-note">攻击方式：${ld.atkModeNote}</div>` : ''}
         ${ld.quote ? `<div class="showcase-quote">“${ld.quote}”</div>` : ''}
         <div class="stat-bars">
           <div class="stat-bar-item">

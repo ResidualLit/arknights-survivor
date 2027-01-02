@@ -1840,9 +1840,6 @@ window.ARK.Engine = (function () {
       radius: def.radius + (eliteHpMult >= 10 ? 12 : isElite ? 7 : 0),
       color: isElite ? '#facc15' : def.color,
       icon: def.icon,
-      tint: def.tint || null,
-      tintAmount: def.tintAmount || 0,
-      flip: !!def.flip,
       xp: def.xp * (isElite ? 4 : 1),
       res: def.res || 0,
       def: def.def || 0,
@@ -2555,12 +2552,12 @@ window.ARK.Engine = (function () {
           damageEnemiesInRadius(bx, by, 108, 76, 'phys', { isSkill: true, slow: 2.2, big: true });
           window.ARK.Audio.explosion();
         } else if (state.leadId === 'surtr') {
-          p.skillTick = 0.44;
+          p.skillTick = 0.40;
           const target = findNearestEnemy(p.x, p.y, 640);
           const ang = target ? Math.atan2(target.y - p.y, target.x - p.x) : p.facing;
           p.facing = ang;
-          const range = 310;
-          const halfCone = (75 * Math.PI) / 180;
+          const range = 275;
+          const halfCone = (78 * Math.PI) / 180;
           state.slashArcs.push({ x: p.x, y: p.y, ang, range, halfCone, life: 0.32, maxLife: 0.32, color: '#fb923c', stroke: '#ef4444' });
           state.shake = Math.max(state.shake, 5);
           damageEnemiesInCone(p.x, p.y, ang, range, halfCone, 96, 'arts', { isSkill: true, big: true, burn: true });
@@ -2599,9 +2596,11 @@ window.ARK.Engine = (function () {
     }
 
     // Basic auto-attack
+    // 近战领队（术战者/收割者）普攻只打近身单位，不产生远程弹道
+    const meleeLead = lead.atkMode === 'melee';
     p.atkTimer -= dt * atkMult;
     if (p.atkTimer <= 0) {
-      const target = findNearestEnemy(p.x, p.y, 640);
+      const target = findNearestEnemy(p.x, p.y, meleeLead ? 185 : 640);
       if (target) {
         p.atkTimer = lead.atkCd;
         const ang = Math.atan2(target.y - p.y, target.x - p.x);
@@ -2632,11 +2631,12 @@ window.ARK.Engine = (function () {
             }
           }
         } else if (state.leadId === 'surtr') {
-          state.playerProjs.push({
-            x: p.x, y: p.y,
-            vx: Math.cos(ang) * 440, vy: Math.sin(ang) * 440,
-            r: 14, dmg: lead.atk, type: 'arts', color: '#fb923c', life: 0.72, pierce: 2, shape: 'crescent', ang, burn: true
-          });
+          // 术战者贴身炽焰斩：范围只有一格多，不再发射远程火波
+          const range = 168;
+          const halfCone = (64 * Math.PI) / 180;
+          state.slashArcs.push({ x: p.x, y: p.y, ang, range, halfCone, life: 0.2, maxLife: 0.2, color: '#fb923c', stroke: '#fecaca' });
+          const hits = damageEnemiesInCone(p.x, p.y, ang, range, halfCone, lead.atk, 'arts', { burn: true });
+          if (hits > 0) spawnBurst(target.x, target.y, '#fdba74', 6, 120);
         } else if (state.leadId === 'wisadel') {
           state.playerProjs.push({
             x: p.x, y: p.y,
@@ -4584,9 +4584,6 @@ window.ARK.Engine = (function () {
         borderColor: e.isElite ? '#facc15' : e.silenceTimer > 0 ? '#cbd5e1' : e.color,
         fillColor: e.isElite ? '#422006' : '#1e293b',
         icon: e.icon,
-        tint: e.tint,
-        tintAmount: e.tintAmount,
-        flip: e.flip,
         flash: e.flash,
         bob: Math.sin(state.time * 9 + i) * 2
       });

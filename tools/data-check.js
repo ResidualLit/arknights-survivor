@@ -47,6 +47,19 @@ Object.entries(D.MAPS || {}).forEach(([id, map]) => {
   if (map.boss && !has(D.BOSSES, map.boss)) problems.push(`map ${id}: unknown boss "${map.boss}"`);
   if (map.hiddenBoss && !has(D.BOSSES, map.hiddenBoss)) problems.push(`map ${id}: unknown hiddenBoss "${map.hiddenBoss}"`);
   if (!map.bg) problems.push(`map ${id}: missing bg colour`);
+  // 分阶段波次：时间必须递增、池子里的兵种必须存在、且不能包含精锐
+  let lastAt = -1;
+  (map.phases || []).forEach((ph, i) => {
+    if (typeof ph.at !== 'number') problems.push(`map ${id} phase ${i}: missing numeric at`);
+    else if (ph.at <= lastAt) problems.push(`map ${id} phase ${i}: at ${ph.at} not increasing`);
+    else lastAt = ph.at;
+    if (!ph.name) problems.push(`map ${id} phase ${i}: missing name`);
+    if (!Array.isArray(ph.pool) || !ph.pool.length) problems.push(`map ${id} phase ${i}: empty pool`);
+    (ph.pool || []).forEach((e) => {
+      if (!has(D.ENEMIES, e)) problems.push(`map ${id} phase ${i}: unknown enemy "${e}"`);
+      else if (D.ENEMIES[e].tier === 'elite') problems.push(`map ${id} phase ${i}: elite "${e}" must not appear in pool`);
+    });
+  });
 });
 Object.entries(D.ENEMIES || {}).forEach(([id, e]) => {
   if (e.sprite && !has(D.ENEMIES, e.sprite)) problems.push(`enemy ${id}: unknown sprite base "${e.sprite}"`);

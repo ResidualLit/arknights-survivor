@@ -1879,6 +1879,41 @@ window.ARK.Engine = (function () {
     return strongest ? pool[pool.length - 1] : pool[Math.floor(Math.random() * pool.length)];
   }
 
+  // ===== 分阶段波次（吸血鬼幸存者式）：时间到了才解锁下一批兵种 =====
+  function currentPhaseIndex() {
+    const ph = state.map && state.map.phases;
+    if (!ph || !ph.length) return -1;
+    let idx = 0;
+    for (let i = 0; i < ph.length; i++) if (state.time >= ph[i].at) idx = i;
+    return idx;
+  }
+
+  function currentPhase() {
+    const idx = currentPhaseIndex();
+    if (idx < 0) return null;
+    return state.map.phases[idx];
+  }
+
+  function phasePool() {
+    const ph = currentPhase();
+    if (ph && ph.pool && ph.pool.length) return ph.pool;
+    return state.map.enemies;
+  }
+
+  function announcePhase(idx) {
+    const ph = state.map.phases[idx];
+    if (!ph) return;
+    const prev = idx > 0 ? state.map.phases[idx - 1].pool : [];
+    const fresh = (ph.pool || []).filter((id) => prev.indexOf(id) < 0);
+    const freshNames = fresh.map((id) => (window.ARK.DATA.ENEMIES[id] || {}).name).filter(Boolean);
+    const head = `第 ${idx + 1} 波 · ${ph.name}`;
+    addToast(freshNames.length ? `${head}：新敌人【${freshNames.join(' / ')}】出现！` : head, fresh.length ? '#f97316' : '#38bdf8');
+    if (ph.elites > 0 && (!state.map.phases[idx - 1] || !state.map.phases[idx - 1].elites)) {
+      addToast('精锐敌方单位即将加入战场，击破必掉精英宝箱！', '#facc15');
+    }
+    if (fresh.length || ph.elites > 0) window.ARK.Audio.bossWarn();
+  }
+
   function getActiveBossDef() {
     const map = state.map;
     if (state.endless) {
@@ -2285,15 +2320,28 @@ window.ARK.Engine = (function () {
     updateLanes(dt);
 
     if (!state.boss) {
+      if (state.map.phases && state.map.phases.length) {
+        const pi = currentPhaseIndex();
+        if (state.phaseIdx == null) {
+          state.phaseIdx = pi;
+          if (pi >= 0) announcePhase(pi);
+        } else if (pi !== state.phaseIdx) {
+          state.phaseIdx = pi;
+          announcePhase(pi);
+        }
+      }
       state.spawnTimer -= dt;
       const spMult = ((state.diffDef && state.diffDef.spawnMult) || 1) * (state.spawnMulContract || 1);
       const enemyCap = (state.endless ? 160 : 135) + (state.enemyCapBonus || 0);
       const spawnInterval = Math.max(0.16, (1.10 - state.time / 430) / spMult) * (state.endless ? 0.75 : 1);
       if (state.spawnTimer <= 0 && state.enemies.length < enemyCap) {
         state.spawnTimer = spawnInterval;
-        const pool = state.map.enemies;
+        const pool = phasePool();
+        const ph = currentPhase();
         const batch = state.endless
           ? 5
+          : ph
+          ? Math.max(1, ph.batch + (state.time > 360 ? 1 : 0))
           : state.time > 360
           ? 5
           : state.time > 240
@@ -2303,28 +2351,33 @@ window.ARK.Engine = (function () {
           : state.time > 60
           ? 2
           : 1;
-        const tier = state.time > 240 ? pool.length : state.time > 100 ? Math.min(3, pool.length) : Math.min(2, pool.length);
+        const tier = ph ? pool.length : state.time > 240 ? pool.length : state.time > 100 ? Math.min(3, pool.length) : Math.min(2, pool.length);
         for (let i = 0; i < batch; i++) {
           const idx = Math.floor(Math.random() * tier);
           spawnEnemy(pool[idx], false);
         }
       }
       state.eliteTimer -= dt;
-      if (state.eliteTimer <= 0) {
+      const phaseElites = currentPhase() ? currentPhase().elites : 2;
+      if (state.eliteTimer <= 0 && phaseElites > 0) {
         state.eliteTimer = (state.endless ? 24 : state.time > 240 ? 32 : 42) * (state.eliteGapMult || 1);
         const eliteId = pickElite(false) || state.map.enemies[state.map.enemies.length - 1];
+        const pair = phaseElites >= 2 && (state.time > (state.eliteDoubleEarly ? 180 : 300) || state.endless);
         spawnEnemy(eliteId, true);
         // Deep into the run a single elite is not a threat any more
-        if (state.time > (state.eliteDoubleEarly ? 180 : 300) || state.endless) spawnEnemy(eliteId, true);
+        if (pair) spawnEnemy(eliteId, true);
         addToast(`精英敌方单位【${window.ARK.DATA.ENEMIES[eliteId].name}】已出现，击破掉落精英宝箱！`, '#facc15');
+      } else if (state.eliteTimer <= 0) {
+        // 该阶段还未解锁精锐，短暂等待下一阶段
+        state.eliteTimer = 6;
       }
       // Surge waves: a steady trickle reads as "no pressure" even when the numbers are
       // high, so every ~80-105s the whole ring closes in at once.
       state.surgeTimer -= dt;
       if (state.surgeTimer <= 0) {
         state.surgeTimer = (state.time > 300 ? 78 : state.time > 150 ? 90 : 105) * (state.surgeCdMult || 1);
-        const pool = state.map.enemies;
-        const tier = state.time > 240 ? pool.length : Math.min(3, pool.length);
+        const pool = phasePool();
+        const tier = currentPhase() ? pool.length : state.time > 240 ? pool.length : Math.min(3, pool.length);
         const count = Math.round((state.endless ? 20 : state.time > 300 ? 18 : state.time > 150 ? 14 : 10) * spMult * (state.surgeMult || 1));
         for (let i = 0; i < count; i++) spawnEnemy(pool[Math.floor(Math.random() * tier)], false);
         addToast(`敌军集群突入！${count} 名单位正在合围`, '#f97316');
@@ -4139,6 +4192,9 @@ window.ARK.Engine = (function () {
       relicCap: relicCap(),
       mapId: state.mapId,
       mapName: state.map.name,
+      phaseIndex: currentPhaseIndex(),
+      phaseName: (currentPhase() && currentPhase().name) || '',
+      phaseTotal: (state.map.phases && state.map.phases.length) || 0,
       hazardType: state.map.hazardType,
       yanMode: state.yanMode,
       yanTimer: Math.ceil(state.yanTimer),
@@ -5746,6 +5802,8 @@ window.ARK.Engine = (function () {
     getFpsCap,
     getPerfStats,
     getBlockingModalIds: () => BLOCKING_MODAL_IDS.slice(),
-    getHudSnapshot
+    getHudSnapshot,
+    // 只读调试入口：自动化测试用来检查当前波次 / 刷怪池，游戏逻辑不依赖它
+    getDebugState: () => state
   };
 })();

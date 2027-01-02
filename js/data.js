@@ -23,6 +23,15 @@ window.ARK.DATA = {
       hiddenReqRelic: 'patriot_emblem',
       enemies: ['slug', 'soldier', 'hound_pro', 'yeti_caster', 'snow_sniper', 'heavy_defender'],
       elites: ['shield_captain', 'elite_caster'],
+      // 分阶段波次：at = 该阶段开始的秒数，pool = 本阶段可用常规怪，batch = 每批刷怪数，elites = 本阶段每轮精锐个数（0 = 不出精锐）
+      phases: [
+        { at: 0, name: '源石虫潮', pool: ['slug'], batch: 1, elites: 0, note: '源石虫从废墟缝隙里涌出' },
+        { at: 45, name: '巡逻小队', pool: ['slug', 'soldier'], batch: 1, elites: 0, note: '整合运动巡逻队进场' },
+        { at: 95, name: '猎犬突袭', pool: ['slug', 'soldier', 'hound_pro'], batch: 2, elites: 0, note: '猎狗pro 高速扑咬' },
+        { at: 145, name: '雪原枪线', pool: ['soldier', 'hound_pro', 'yeti_caster', 'snow_sniper'], batch: 2, elites: 0, note: '雪怪术师与狙击手开始远程压制' },
+        { at: 200, name: '重装推进', pool: ['soldier', 'hound_pro', 'yeti_caster', 'snow_sniper', 'heavy_defender'], batch: 3, elites: 1, note: '重装防御者压上，精锐单位登场' },
+        { at: 300, name: '全军压上', pool: ['slug', 'soldier', 'hound_pro', 'yeti_caster', 'snow_sniper', 'heavy_defender'], batch: 4, elites: 2, note: '整合运动全线突入，精锐成对出现' }
+      ],
       summary: '整合运动徘徊的废墟雪原。可在此线通过「不期而遇」获取信物挑战隐藏强敌【爱国者】。'
     },
     iberia: {
@@ -45,6 +54,14 @@ window.ARK.DATA = {
       bossId: 'isharmla',
       enemies: ['sea_runner', 'sea_born', 'sea_floater', 'deep_tracer', 'deep_spitter', 'sea_reefer'],
       elites: ['reef_alpha', 'tide_caller'],
+      phases: [
+        { at: 0, name: '潮汐爬行体', pool: ['sea_runner'], batch: 1, elites: 0, note: '深溟猎食者贴着礁石窜上来' },
+        { at: 45, name: '溟生体浮现', pool: ['sea_runner', 'sea_born'], batch: 1, elites: 0, note: '拟态溟生体成形' },
+        { at: 95, name: '深海游弋', pool: ['sea_runner', 'sea_born', 'sea_floater'], batch: 2, elites: 0, note: '深海浮游者发射追踪弹' },
+        { at: 145, name: '引痕者入场', pool: ['sea_born', 'sea_floater', 'deep_tracer', 'deep_spitter'], batch: 2, elites: 0, note: '深溟引痕者与喷溅者压上' },
+        { at: 200, name: '裂礁者登岸', pool: ['deep_tracer', 'deep_spitter', 'sea_reefer', 'sea_floater'], batch: 3, elites: 1, note: '重甲裂礁者登岸，精锐单位出现' },
+        { at: 300, name: '海嗣倾巢', pool: ['sea_runner', 'sea_born', 'sea_floater', 'deep_tracer', 'deep_spitter', 'sea_reefer'], batch: 4, elites: 2, note: '海嗣全线涌岸，精锐成对' }
+      ],
       summary: '被海嗣与溟痕吞噬的潮湿礁岸，擅长高速突袭与精神损伤压制。'
     },
     laterano: {
@@ -67,6 +84,14 @@ window.ARK.DATA = {
       bossId: 'andoain',
       enemies: ['gunner', 'dessert_cart', 'sweet_merchant', 'nb_knight', 'notarial_knight', 'artillery_sankta'],
       elites: ['nb_knight_elite', 'fallen_angel'],
+      phases: [
+        { at: 0, name: '圣城铳线', pool: ['gunner'], batch: 1, elites: 0, note: '拉特兰铳手在回廊尽头架枪' },
+        { at: 45, name: '甜点爆破', pool: ['gunner', 'dessert_cart'], batch: 1, elites: 0, note: '甜点爆破车踩着油门冲过来' },
+        { at: 95, name: '巡礼骑士', pool: ['gunner', 'dessert_cart', 'nb_knight'], batch: 2, elites: 0, note: '圣城巡礼骑士持剑突进' },
+        { at: 145, name: '公证所介入', pool: ['nb_knight', 'notarial_knight', 'sweet_merchant'], batch: 2, elites: 0, note: '公证所骑士与甜品商混编压上' },
+        { at: 200, name: '重炮压制', pool: ['notarial_knight', 'artillery_sankta', 'sweet_merchant'], batch: 3, elites: 1, note: '重炮萨科塔红圈炮击，精锐单位登场' },
+        { at: 300, name: '圣光审判', pool: ['gunner', 'dessert_cart', 'sweet_merchant', 'nb_knight', 'notarial_knight', 'artillery_sankta'], batch: 4, elites: 2, note: '拉特兰全线出动，精锐成对' }
+      ],
       summary: '大理石与光环交织的萨科塔圣城，敌方火力密集且擅长远程炮击。'
     },
     yan: {
@@ -88,6 +113,14 @@ window.ARK.DATA = {
       bossId: 'free',
       enemies: ['ink_spirit', 'vessel_ghost', 'ink_wave', 'free_phantom', 'celadon_teapot', 'rock_crab'],
       elites: ['scroll', 'redwood_weight'],
+      phases: [
+        { at: 0, name: '墨魉群聚', pool: ['ink_spirit'], batch: 1, elites: 0, note: '墨魉像潮水一样从卷轴里渗出来' },
+        { at: 45, name: '器鬼出匣', pool: ['ink_spirit', 'vessel_ghost'], batch: 1, elites: 0, note: '器鬼吐着墨弹飘出来' },
+        { at: 95, name: '墨浪翻卷', pool: ['ink_spirit', 'vessel_ghost', 'ink_wave'], batch: 2, elites: 0, note: '墨浪成团拍击，远程火力成形' },
+        { at: 145, name: '画中之物', pool: ['ink_wave', 'free_phantom', 'celadon_teapot'], batch: 2, elites: 0, note: '自在幻影与青瓷茶器入画' },
+        { at: 200, name: '磐蟹镇场', pool: ['free_phantom', 'celadon_teapot', 'rock_crab'], batch: 3, elites: 1, note: '重甲磐蟹镇场，精锐单位出场' },
+        { at: 300, name: '墨尽天明', pool: ['ink_spirit', 'vessel_ghost', 'ink_wave', 'free_phantom', 'celadon_teapot', 'rock_crab'], batch: 4, elites: 2, note: '画中百灶全军压上，精锐成对' }
+      ],
       summary: '笔墨丹青构筑的画境世界，掌握晦明节拍即可反客为主清扫群怪。'
     }
   },

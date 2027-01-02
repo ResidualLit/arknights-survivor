@@ -32,11 +32,22 @@
 
 | 名称 | 文件名 |
 | :--- | :--- |
-| 霜星 | `frostnova.png` |
-| 爱国者（隐藏 Boss） | `patriot.png` |
-| 伊莎玛拉投影 | `isharmla.png` |
-| 殉道者·安多恩 | `andoain.png` |
-| “自在” | `free.png` |
+| 霜星（切尔诺伯格 Boss） | `frostnova.png` |
+| 爱国者（切尔诺伯格隐藏 Boss） | `patriot.png` |
+| 伊莎玛拉投影（伊比利亚 Boss） | `isharmla.png` |
+| “殉道者”，安多恩（拉特兰 Boss） | `andoain.png` |
+| “自在”（炎国 Boss） | `free.png` |
+| 切尔诺伯格常规 | `slug.png` 源石虫 · `soldier.png` 士兵 · `hound_pro.png` 猎狗 · `yeti_caster.png` 雪怪术师 · `snow_sniper.png` 雪怪狙击手 · `shield_captain.png` 机动盾兵 |
+| 切尔诺伯格精锐 | `heavy_defender.png` 重装防御者 · `elite_caster.png` 高阶术师 |
+| 伊比利亚常规 | `sea_runner.png` 壳海狂奔者 · `sea_born.png` 底海滑动者 · `sea_floater.png` 浮海飘航者 · `deep_spitter.png` 脊海喷吐者 · `deep_stalker.png` 深溟猎食者 · `deep_splasher.png` 深溟喷溅者 |
+| 伊比利亚精锐 | `deep_tracer.png` 钵海收割者 · `sea_reefer.png` 囊海爬行者 · `reef_alpha.png` 始海穿刺者 · `tide_caller.png` 首言者 |
+| 拉特兰常规 | `path_sniper.png` 寻路者狙击手 · `candy_cart.png` 糖果车 · `path_soldier.png` 寻路者战士 · `path_raider.png` 寻路者突击手 · `sanctum_knight.png` 圣堂剑士 · `path_caster.png` 寻路者术师 |
+| 拉特兰精锐 | `path_confectioner.png` 寻路者甜品商 · `sanctum_preacher.png` 圣堂布道员 · `path_envoy.png` 寻路者信使 · `path_saboteur.png` 寻路者阵地破坏者 |
+| 炎国常规 | `ink_spirit.png` “阿咬” · `vessel_ghost.png` 木制瑞印 · `scroll.png` 磨砻 · `celadon_teapot.png` 俗心 · `free_phantom.png` 小说卷轴 · `rock_crab.png` 磐蟹 |
+| 炎国精锐 | `ink_wave.png` 身观 · `ink_porcelain.png` 青花 · `ink_surge.png` 墨浪 · `ink_wrath.png` “盛怒” |
+| 卡西米尔预留（暂未开放地图） | `kz_gunner.png` · `kz_breacher.png` · `kz_drone_promo.png` · `kz_knight_free.png` · `kz_knight_shield.png` · `kz_knight_blood.png` · `kz_armorless_squad.png` · `kz_knight_helm.png` · `kz_nightmare.png` · `kz_bloodknight.png`（Boss 血骑士狄开俄波利斯） |
+
+> 精锐位只放方舟图鉴 `enemyLevel=ELITE` 的兵种，常规位只放 `NORMAL`；全部 64×64 透明 PNG，由官方 spine 模型离线渲染，一怪一张、不换色。
 
 ## 3. 关卡地图背景 (`assets/maps/`)
 

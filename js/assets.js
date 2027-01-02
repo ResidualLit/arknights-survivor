@@ -66,6 +66,13 @@ window.ARK.Assets = (function () {
     Object.keys(D.ENEMIES).forEach((id) => {
       registerSlot(`enemy_${id}`, `assets/enemies/${id}.png`);
     });
+    // 预留阵营（如卡西米尔）的立绘也登记，但当前没有地图引用它们
+    Object.values(D.RESERVED_FACTIONS || {}).forEach((fac) => {
+      Object.keys(fac.enemies || {}).forEach((id) => {
+        registerSlot(`enemy_${id}`, `assets/enemies/${id}.png`);
+      });
+      if (fac.boss) registerSlot(`boss_${fac.boss.id}`, `assets/enemies/${fac.boss.id}.png`);
+    });
     registerSlot('enemy_mon3tr', 'assets/enemies/mon3tr.png');
     Object.keys(D.MAPS).forEach((id) => {
       registerSlot(`map_${id}`, `assets/maps/${id}.png`);

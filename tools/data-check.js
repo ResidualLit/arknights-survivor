@@ -65,6 +65,49 @@ Object.entries(D.ENEMIES || {}).forEach(([id, e]) => {
   if (e.sprite && !has(D.ENEMIES, e.sprite)) problems.push(`enemy ${id}: unknown sprite base "${e.sprite}"`);
   if (!e.tier) problems.push(`enemy ${id}: missing tier`);
 });
+// 相同立绘 / 相同名字被两只不同敌人复用，说明又走回“换色/换名复用同一张图”的老路
+(function checkEnemyUniqueness() {
+  const byName = {};
+  Object.entries(D.ENEMIES || {}).forEach(([id, e]) => {
+    const key = (e.name || '').trim();
+    if (!key) problems.push(`enemy ${id}: missing name`);
+    if (byName[key]) problems.push(`enemy ${id}: duplicate name "${key}" (also ${byName[key]})`);
+    byName[key] = id;
+    if (e.sprite) problems.push(`enemy ${id}: sprite reuse "${e.sprite}" is not allowed (一怪一立绘)`);
+  });
+})();
+// 地图常规池不许出现 tier=elite 的兵种（精锐只在 MAPS.elites 里抽）
+Object.entries(D.MAPS || {}).forEach(([mid, map]) => {
+  (map.enemies || []).forEach((e) => {
+    const def = D.ENEMIES && D.ENEMIES[e];
+    if (def && def.tier === 'elite') problems.push(`map ${mid}: elite "${e}" must not sit in MAPS.enemies`);
+  });
+  const elites = map.elites || [];
+  if (elites.length && elites.length < 2) problems.push(`map ${mid}: expected at least 2 elites, got ${elites.length}`);
+});
+// 预留阵营（卡西米尔等）：必须自带前缀、不能和现役敌人 / BOSS 重名，精锐列表必须存在且 tier=elite
+(function checkReserved() {
+  const reserved = D.RESERVED_FACTIONS || {};
+  const activeNames = new Set(Object.values(D.ENEMIES || {}).map((e) => (e.name || '').trim()));
+  const activeIds = new Set(Object.keys(D.ENEMIES || {}).concat(Object.keys(D.BOSSES || {})));
+  Object.entries(reserved).forEach(([fid, fac]) => {
+    const ids = Object.keys(fac.enemies || {});
+    if (!ids.length) problems.push(`reserved ${fid}: no enemies`);
+    ids.forEach((id) => {
+      const e = fac.enemies[id];
+      if (activeIds.has(id)) problems.push(`reserved ${fid}: id "${id}" collides with an active enemy/boss`);
+      if (!e.tier) problems.push(`reserved ${fid} ${id}: missing tier`);
+      if (!e.name) problems.push(`reserved ${fid} ${id}: missing name`);
+      else if (activeNames.has(e.name.trim())) problems.push(`reserved ${fid} ${id}: name "${e.name}" already used by an active enemy`);
+    });
+    (fac.elites || []).forEach((id) => {
+      if (!fac.enemies || !fac.enemies[id]) problems.push(`reserved ${fid}: unknown elite "${id}"`);
+      else if (fac.enemies[id].tier !== 'elite') problems.push(`reserved ${fid}: elite "${id}" is not tier=elite`);
+    });
+    if (!fac.boss || !fac.boss.id) problems.push(`reserved ${fid}: missing boss`);
+    else if (activeIds.has(fac.boss.id)) problems.push(`reserved ${fid}: boss id "${fac.boss.id}" collides`);
+  });
+})();
 
 // Support level tables + evolution recipes
 Object.entries(D.SUPPORTS || {}).forEach(([id, sup]) => {

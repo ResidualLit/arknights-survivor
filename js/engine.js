@@ -1909,7 +1909,8 @@ window.ARK.Engine = (function () {
     const head = `第 ${idx + 1} 波 · ${ph.name}`;
     addToast(freshNames.length ? `${head}：新敌人【${freshNames.join(' / ')}】出现！` : head, fresh.length ? '#f97316' : '#38bdf8');
     if (ph.elites > 0 && (!state.map.phases[idx - 1] || !state.map.phases[idx - 1].elites)) {
-      addToast('精锐敌方单位即将加入战场，击破必掉精英宝箱！', '#facc15');
+      const eliteNames = elitePool().map((id) => (window.ARK.DATA.ENEMIES[id] || {}).name).filter(Boolean);
+      addToast(eliteNames.length ? `精锐单位【${eliteNames.join(' / ')}】加入战场，击破必掉精英宝箱！` : '精锐敌方单位即将加入战场，击破必掉精英宝箱！', '#facc15');
     }
     if (fresh.length || ph.elites > 0) window.ARK.Audio.bossWarn();
   }

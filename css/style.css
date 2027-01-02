@@ -1542,6 +1542,9 @@ kbd {
   font-weight: 700;
   color: #f8fafc;
   box-shadow: 0 8px 20px rgba(0,0,0,0.45);
+  max-width: min(760px, 88vw);
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 /* Modals */

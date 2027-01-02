@@ -21,16 +21,17 @@ window.ARK.DATA = {
       bossId: 'frostnova',
       hiddenBossId: 'patriot',
       hiddenReqRelic: 'patriot_emblem',
-      enemies: ['slug', 'soldier', 'hound_pro', 'yeti_caster', 'snow_sniper', 'heavy_defender'],
-      elites: ['shield_captain', 'elite_caster'],
+      enemies: ['slug', 'soldier', 'hound_pro', 'yeti_caster', 'snow_sniper', 'shield_captain'],
+      elites: ['heavy_defender', 'elite_caster'],
       // 分阶段波次：at = 该阶段开始的秒数，pool = 本阶段可用常规怪，batch = 每批刷怪数，elites = 本阶段每轮精锐个数（0 = 不出精锐）
+      // 精锐位只放官方图鉴 enemyLevel=ELITE 的兵种；普通池只放 official NORMAL 的兵种
       phases: [
         { at: 0, name: '源石虫潮', pool: ['slug'], batch: 1, elites: 0, note: '源石虫从废墟缝隙里涌出' },
         { at: 45, name: '巡逻小队', pool: ['slug', 'soldier'], batch: 1, elites: 0, note: '整合运动巡逻队进场' },
         { at: 95, name: '猎犬突袭', pool: ['slug', 'soldier', 'hound_pro'], batch: 2, elites: 0, note: '猎狗高速扑咬' },
         { at: 145, name: '雪原枪线', pool: ['soldier', 'hound_pro', 'yeti_caster', 'snow_sniper'], batch: 2, elites: 0, note: '雪怪术师与狙击手开始远程压制' },
-        { at: 200, name: '重装推进', pool: ['soldier', 'hound_pro', 'yeti_caster', 'snow_sniper', 'heavy_defender'], batch: 3, elites: 1, note: '重装防御者压上，精锐单位登场' },
-        { at: 300, name: '全军压上', pool: ['slug', 'soldier', 'hound_pro', 'yeti_caster', 'snow_sniper', 'heavy_defender'], batch: 4, elites: 2, note: '整合运动全线突入，精锐成对出现' }
+        { at: 200, name: '盾阵推进', pool: ['soldier', 'hound_pro', 'yeti_caster', 'snow_sniper', 'shield_captain'], batch: 3, elites: 1, note: '机动盾兵顶盾压上，精锐单位登场' },
+        { at: 300, name: '全军压上', pool: ['slug', 'soldier', 'hound_pro', 'yeti_caster', 'snow_sniper', 'shield_captain'], batch: 4, elites: 2, note: '整合运动全线突入，精锐成对出现' }
       ],
       summary: '整合运动徘徊的废墟雪原。可在此线通过「不期而遇」获取信物挑战隐藏强敌【爱国者】。'
     },
@@ -52,15 +53,15 @@ window.ARK.DATA = {
       hazardName: '溟痕侵蚀',
       hazardDesc: '荧光溟痕持续蔓延，踩踏会累积「神经损伤」(0→100)，满条爆发高额伤害并短暂眩晕。',
       bossId: 'isharmla',
-      enemies: ['sea_runner', 'sea_born', 'sea_floater', 'deep_tracer', 'deep_spitter', 'sea_reefer'],
-      elites: ['reef_alpha', 'tide_caller'],
+      enemies: ['sea_runner', 'sea_born', 'sea_floater', 'deep_spitter', 'deep_stalker', 'deep_splasher'],
+      elites: ['deep_tracer', 'sea_reefer', 'reef_alpha', 'tide_caller'],
       phases: [
         { at: 0, name: '潮汐爬行体', pool: ['sea_runner'], batch: 1, elites: 0, note: '壳海狂奔者贴着礁石窜上来' },
         { at: 45, name: '溟生体浮现', pool: ['sea_runner', 'sea_born'], batch: 1, elites: 0, note: '底海滑动者成形' },
         { at: 95, name: '深海游弋', pool: ['sea_runner', 'sea_born', 'sea_floater'], batch: 2, elites: 0, note: '浮海飘航者发射追踪弹' },
-        { at: 145, name: '引痕者入场', pool: ['sea_born', 'sea_floater', 'deep_tracer', 'deep_spitter'], batch: 2, elites: 0, note: '钵海收割者与喷溅者压上' },
-        { at: 200, name: '囊海爬行者登岸', pool: ['deep_tracer', 'deep_spitter', 'sea_reefer', 'sea_floater'], batch: 3, elites: 1, note: '重甲囊海爬行者登岸，精锐单位出现' },
-        { at: 300, name: '海嗣倾巢', pool: ['sea_runner', 'sea_born', 'sea_floater', 'deep_tracer', 'deep_spitter', 'sea_reefer'], batch: 4, elites: 2, note: '海嗣全线涌岸，精锐成对' }
+        { at: 145, name: '猎食者入场', pool: ['sea_born', 'sea_floater', 'deep_spitter', 'deep_stalker'], batch: 2, elites: 0, note: '脊海喷吐者与深溟猎食者压上' },
+        { at: 200, name: '深溟喷溅', pool: ['sea_floater', 'deep_spitter', 'deep_stalker', 'deep_splasher'], batch: 3, elites: 1, note: '深溟喷溅者铺开孢子，精锐单位出现' },
+        { at: 300, name: '海嗣倾巢', pool: ['sea_runner', 'sea_born', 'sea_floater', 'deep_spitter', 'deep_stalker', 'deep_splasher'], batch: 4, elites: 2, note: '海嗣全线涌岸，精锐成对' }
       ],
       summary: '被海嗣与溟痕吞噬的潮湿礁岸，擅长高速突袭与精神损伤压制。'
     },
@@ -82,15 +83,15 @@ window.ARK.DATA = {
       hazardName: '光环共振区',
       hazardDesc: '场地随机刷新金色圣光圈，站入其中可获得 +45% 攻速与 +60% 技力回复加成。',
       bossId: 'andoain',
-      enemies: ['gunner', 'dessert_cart', 'sweet_merchant', 'nb_knight', 'notarial_knight', 'artillery_sankta'],
-      elites: ['nb_knight_elite', 'fallen_angel'],
+      enemies: ['path_sniper', 'candy_cart', 'path_soldier', 'path_raider', 'sanctum_knight', 'path_caster'],
+      elites: ['path_confectioner', 'sanctum_preacher', 'path_envoy', 'path_saboteur'],
       phases: [
-        { at: 0, name: '圣城铳线', pool: ['gunner'], batch: 1, elites: 0, note: '无胄盟弩手在回廊尽头架枪' },
-        { at: 45, name: '甜点爆破', pool: ['gunner', 'dessert_cart'], batch: 1, elites: 0, note: '无人爆破艇踩着油门冲过来' },
-        { at: 95, name: '巡礼骑士', pool: ['gunner', 'dessert_cart', 'nb_knight'], batch: 2, elites: 0, note: '持盾独立骑士持剑突进' },
-        { at: 145, name: '公证所介入', pool: ['nb_knight', 'notarial_knight', 'sweet_merchant'], batch: 2, elites: 0, note: '沸血骑士团学徒与甜品商混编压上' },
-        { at: 200, name: '重炮压制', pool: ['notarial_knight', 'artillery_sankta', 'sweet_merchant'], batch: 3, elites: 1, note: '无胄盟清扫小队红圈炮击，精锐单位登场' },
-        { at: 300, name: '圣光审判', pool: ['gunner', 'dessert_cart', 'sweet_merchant', 'nb_knight', 'notarial_knight', 'artillery_sankta'], batch: 4, elites: 2, note: '拉特兰全线出动，精锐成对' }
+        { at: 0, name: '圣城铳线', pool: ['path_sniper'], batch: 1, elites: 0, note: '寻路者狙击手在回廊尽头架铳' },
+        { at: 45, name: '糖果车突入', pool: ['path_sniper', 'candy_cart'], batch: 1, elites: 0, note: '糖果车循着热气追踪而来' },
+        { at: 95, name: '寻路者列阵', pool: ['path_sniper', 'candy_cart', 'path_soldier'], batch: 2, elites: 0, note: '寻路者战士持剑推进' },
+        { at: 145, name: '术师掩护', pool: ['path_soldier', 'path_raider', 'path_caster', 'path_sniper'], batch: 2, elites: 0, note: '寻路者突击手与术师混编压上' },
+        { at: 200, name: '圣堂介入', pool: ['path_raider', 'path_caster', 'sanctum_knight', 'candy_cart'], batch: 3, elites: 1, note: '圣堂剑士列阵，精锐单位登场' },
+        { at: 300, name: '圣光审判', pool: ['path_sniper', 'candy_cart', 'path_soldier', 'path_raider', 'sanctum_knight', 'path_caster'], batch: 4, elites: 2, note: '寻路者与圣堂全线出动，精锐成对' }
       ],
       summary: '大理石与光环交织的萨科塔圣城，敌方火力密集且擅长远程炮击。'
     },
@@ -111,23 +112,25 @@ window.ARK.DATA = {
       hazardName: '晦明交替',
       hazardDesc: '每 15 秒切换「晦(暗朱)/明(青玉)」灵气；站入当前同色区域可获双倍伤害与周期墨爆。',
       bossId: 'free',
-      enemies: ['ink_spirit', 'vessel_ghost', 'ink_wave', 'free_phantom', 'celadon_teapot', 'rock_crab'],
-      elites: ['scroll', 'redwood_weight'],
+      enemies: ['ink_spirit', 'vessel_ghost', 'scroll', 'celadon_teapot', 'free_phantom', 'rock_crab'],
+      elites: ['ink_wave', 'ink_porcelain', 'ink_surge', 'ink_wrath'],
       phases: [
-        { at: 0, name: '妖怪群聚', pool: ['ink_spirit'], batch: 1, elites: 0, note: '妖怪像潮水一样从卷轴里渗出来' },
+        { at: 0, name: '墨魉群聚', pool: ['ink_spirit'], batch: 1, elites: 0, note: '墨魉“阿咬”从画卷里蹦出来' },
         { at: 45, name: '木制瑞印出匣', pool: ['ink_spirit', 'vessel_ghost'], batch: 1, elites: 0, note: '木制瑞印吐着墨弹飘出来' },
-        { at: 95, name: '身观翻卷', pool: ['ink_spirit', 'vessel_ghost', 'ink_wave'], batch: 2, elites: 0, note: '身观成团拍击，远程火力成形' },
-        { at: 145, name: '画中之物', pool: ['ink_wave', 'free_phantom', 'celadon_teapot'], batch: 2, elites: 0, note: '小说卷轴与俗心入画' },
-        { at: 200, name: '磐蟹镇场', pool: ['free_phantom', 'celadon_teapot', 'rock_crab'], batch: 3, elites: 1, note: '重甲磐蟹镇场，精锐单位出场' },
-        { at: 300, name: '墨尽天明', pool: ['ink_spirit', 'vessel_ghost', 'ink_wave', 'free_phantom', 'celadon_teapot', 'rock_crab'], batch: 4, elites: 2, note: '画中百灶全军压上，精锐成对' }
+        { at: 95, name: '磨砻入画', pool: ['ink_spirit', 'vessel_ghost', 'scroll'], batch: 2, elites: 0, note: '磨砻滚动碾压，远程火力成形' },
+        { at: 145, name: '器伥成潮', pool: ['vessel_ghost', 'scroll', 'celadon_teapot', 'free_phantom'], batch: 2, elites: 0, note: '俗心与小说卷轴入画' },
+        { at: 200, name: '磐蟹镇场', pool: ['free_phantom', 'celadon_teapot', 'rock_crab'], batch: 3, elites: 1, note: '重甲磐蟹镇场，精锐单位登场' },
+        { at: 300, name: '墨尽天明', pool: ['ink_spirit', 'vessel_ghost', 'scroll', 'celadon_teapot', 'free_phantom', 'rock_crab'], batch: 4, elites: 2, note: '画中百灶全军压上，精锐成对' }
       ],
       summary: '笔墨丹青构筑的画境世界，掌握晦明节拍即可反客为主清扫群怪。'
     }
   },
 
   // tier：fodder 杂兵 / normal 常规 / ranged 远程 / tank 重甲 / elite 精锐
-  // 每张图 6 只常规（MAPS.enemies，由弱到强）+ 2 只精锐（MAPS.elites，只给精锐波次抽）
-  // 全部使用方舟官方敌人立绘（assets/enemies/<id>.png，源自官方资源库）
+  // 每张图 6 只常规（MAPS.enemies，由弱到强）+ 精锐池（MAPS.elites，只给精锐波次抽）
+  // 阵营规则：每张图只放该地区的官方敌人；精锐池只放官方图鉴 enemyLevel=ELITE 的兵种，
+  // 官方仅仅是 NORMAL 的兵种绝不放进精锐池，也不做换色。
+  // 全部使用方舟官方敌人 Q 版小人（assets/enemies/<id>.png，由官方 spine 模型渲染）
   ENEMIES: {
     // ===== 切尔诺伯格 · 冻土废墟（整合运动 / 雪怪小队）=====
     slug: { id: 'slug', name: '源石虫', tier: 'fodder', hp: 32, atk: 8, speed: 92, radius: 13, color: '#eab308', xp: 10, res: 0, def: 0, icon: '虫' },
@@ -139,10 +142,15 @@ window.ARK.DATA = {
       hp: 78, atk: 12, speed: 66, radius: 15, color: '#67e8f9', xp: 23, res: 15, def: 4,
       ranged: true, shootCd: 1.6, projSpeed: 320, projColor: '#93c5fd', icon: '狙'
     },
-    heavy_defender: { id: 'heavy_defender', name: '重装防御者', tier: 'tank', hp: 185, atk: 18, speed: 44, radius: 21, color: '#64748b', xp: 34, res: 0, def: 32, ingotChance: 0.45, icon: '盾' },
+    // 机动盾兵在方舟图鉴里是 NORMAL，所以只能当常规重甲，不能算精锐
     shield_captain: {
-      id: 'shield_captain', name: '机动盾兵', tier: 'elite',
-      hp: 200, atk: 21, speed: 40, radius: 23, color: '#f59e0b', xp: 42, res: 10, def: 48, ingotChance: 0.55, icon: '重'
+      id: 'shield_captain', name: '机动盾兵', tier: 'tank',
+      hp: 170, atk: 16, speed: 44, radius: 20, color: '#f59e0b', xp: 32, res: 10, def: 28, ingotChance: 0.4, icon: '盾'
+    },
+    // 重装防御者在方舟图鉴里是 ELITE，精锐位当之无愧
+    heavy_defender: {
+      id: 'heavy_defender', name: '重装防御者', tier: 'elite',
+      hp: 215, atk: 20, speed: 42, radius: 22, color: '#64748b', xp: 44, res: 10, def: 40, ingotChance: 0.55, icon: '重'
     },
     elite_caster: {
       id: 'elite_caster', name: '高阶术师', tier: 'elite',
@@ -150,20 +158,34 @@ window.ARK.DATA = {
       ranged: true, shootCd: 2.4, projSpeed: 205, projColor: '#c4b5fd', ingotChance: 0.55, icon: '法'
     },
 
-    // ===== 伊比利亚 · 溟痕海岸（海嗣）=====
+    // ===== 伊比利亚 · 溟痕海岸（海嗣 / 恐鱼）=====
     sea_runner: { id: 'sea_runner', name: '壳海狂奔者', tier: 'fodder', hp: 46, atk: 11, speed: 120, radius: 14, color: '#c084fc', xp: 14, res: 10, def: 0, nervousHit: 10, icon: '猎' },
     sea_born: { id: 'sea_born', name: '底海滑动者', tier: 'normal', hp: 110, atk: 14, speed: 82, radius: 17, color: '#d8b4fe', xp: 26, res: 15, def: 8, nervousHit: 18, icon: '溟' },
     sea_floater: { id: 'sea_floater', name: '浮海飘航者', tier: 'ranged', hp: 74, atk: 12, speed: 58, radius: 15, color: '#22d3ee', xp: 22, res: 20, def: 5, ranged: true, homing: true, shootCd: 2.9, projSpeed: 150, projColor: '#a855f7', nervousHit: 14, icon: '浮' },
-    deep_tracer: {
-      id: 'deep_tracer', name: '钵海收割者', tier: 'normal',
-      hp: 96, atk: 13, speed: 78, radius: 16, color: '#818cf8', xp: 25, res: 20, def: 6, nervousHit: 14, icon: '痕'
-    },
     deep_spitter: {
       id: 'deep_spitter', name: '脊海喷吐者', tier: 'ranged',
       hp: 88, atk: 15, speed: 50, radius: 16, color: '#a78bfa', xp: 27, res: 18, def: 6,
       mortar: true, shootCd: 3.0, nervousHit: 12, icon: '溅'
     },
-    sea_reefer: { id: 'sea_reefer', name: '囊海爬行者', tier: 'tank', hp: 205, atk: 19, speed: 48, radius: 22, color: '#7e22ce', xp: 36, res: 20, def: 18, ingotChance: 0.45, icon: '礁' },
+    // 新增：愚人号时期的 NORMAL 恐鱼，补足常规池（原本误把两只 ELITE 塞进了常规位）
+    deep_stalker: {
+      id: 'deep_stalker', name: '深溟猎食者', tier: 'normal',
+      hp: 105, atk: 15, speed: 84, radius: 17, color: '#818cf8', xp: 28, res: 15, def: 10, nervousHit: 16, icon: '逐'
+    },
+    deep_splasher: {
+      id: 'deep_splasher', name: '深溟喷溅者', tier: 'ranged',
+      hp: 92, atk: 15, speed: 52, radius: 16, color: '#60a5fa', xp: 27, res: 20, def: 12,
+      mortar: true, shootCd: 2.9, nervousHit: 12, icon: '孢'
+    },
+    // 以下四只在方舟图鉴里全是 ELITE，统一进精锐池
+    deep_tracer: {
+      id: 'deep_tracer', name: '钵海收割者', tier: 'elite',
+      hp: 175, atk: 20, speed: 74, radius: 19, color: '#818cf8', xp: 44, res: 24, def: 10, nervousHit: 16, ingotChance: 0.55, icon: '痕'
+    },
+    sea_reefer: {
+      id: 'sea_reefer', name: '囊海爬行者', tier: 'elite',
+      hp: 225, atk: 22, speed: 46, radius: 23, color: '#7e22ce', xp: 46, res: 22, def: 26, nervousHit: 14, ingotChance: 0.6, icon: '礁'
+    },
     reef_alpha: {
       id: 'reef_alpha', name: '始海穿刺者', tier: 'elite',
       hp: 250, atk: 22, speed: 46, radius: 24, color: '#22d3ee', xp: 46, res: 24, def: 26, nervousHit: 16, ingotChance: 0.6, icon: '富'
@@ -174,52 +196,108 @@ window.ARK.DATA = {
       ranged: true, shootCd: 2.0, projSpeed: 190, projColor: '#a5b4fc', nervousHit: 18, ingotChance: 0.55, icon: '潮'
     },
 
-    // ===== 拉特兰 · 圣城回廊（萨科塔圣城守军）=====
-    gunner: { id: 'gunner', name: '无胄盟弩手', tier: 'fodder', hp: 64, atk: 11, speed: 64, radius: 15, color: '#fbbf24', xp: 18, res: 5, def: 5, ranged: true, shootCd: 2.1, projSpeed: 310, projColor: '#fde047', icon: '铳' },
-    dessert_cart: { id: 'dessert_cart', name: '无人爆破艇', tier: 'fodder', hp: 42, atk: 24, speed: 132, radius: 14, color: '#fb7185', xp: 16, res: 0, def: 0, explodeOnHit: true, icon: '车' },
-    notarial_knight: { id: 'notarial_knight', name: '沸血骑士团学徒', tier: 'normal', hp: 170, atk: 17, speed: 58, radius: 20, color: '#f59e0b', xp: 32, res: 15, def: 20, ingotChance: 0.45, icon: '骑' },
-    artillery_sankta: { id: 'artillery_sankta', name: '无胄盟清扫小队', tier: 'tank', hp: 115, atk: 22, speed: 42, radius: 18, color: '#f97316', xp: 30, res: 10, def: 10, mortar: true, shootCd: 3.4, icon: '炮' },
-    sweet_merchant: {
-      id: 'sweet_merchant', name: '无名独立骑士', tier: 'normal',
-      hp: 95, atk: 12, speed: 74, radius: 16, color: '#f9a8d4', xp: 26, res: 15, def: 8, icon: '甜'
+    // ===== 拉特兰 · 圣城回廊（寻路者 + 育婴圣堂，全部出自拉特兰剧情线）=====
+    path_sniper: { id: 'path_sniper', name: '寻路者狙击手', tier: 'fodder', hp: 62, atk: 11, speed: 62, radius: 15, color: '#fbbf24', xp: 18, res: 5, def: 4, ranged: true, shootCd: 2.1, projSpeed: 310, projColor: '#fde047', icon: '铳' },
+    candy_cart: { id: 'candy_cart', name: '糖果车', tier: 'fodder', hp: 42, atk: 24, speed: 132, radius: 14, color: '#fb7185', xp: 16, res: 0, def: 0, explodeOnHit: true, icon: '糖' },
+    path_soldier: { id: 'path_soldier', name: '寻路者战士', tier: 'normal', hp: 96, atk: 13, speed: 72, radius: 16, color: '#38bdf8', xp: 24, res: 10, def: 8, icon: '战' },
+    path_raider: { id: 'path_raider', name: '寻路者突击手', tier: 'normal', hp: 82, atk: 14, speed: 112, radius: 15, color: '#22d3ee', xp: 24, res: 5, def: 5, icon: '突' },
+    sanctum_knight: { id: 'sanctum_knight', name: '圣堂剑士', tier: 'normal', hp: 155, atk: 17, speed: 58, radius: 19, color: '#e0f2fe', xp: 30, res: 10, def: 22, ingotChance: 0.4, icon: '圣' },
+    path_caster: {
+      id: 'path_caster', name: '寻路者术师', tier: 'ranged',
+      hp: 84, atk: 15, speed: 54, radius: 16, color: '#c4b5fd', xp: 26, res: 26, def: 4,
+      ranged: true, shootCd: 2.5, projSpeed: 205, projColor: '#c4b5fd', icon: '术'
     },
-    nb_knight: {
-      id: 'nb_knight', name: '持盾独立骑士', tier: 'normal',
-      hp: 145, atk: 17, speed: 68, radius: 18, color: '#cbd5e1', xp: 29, res: 10, def: 18, ingotChance: 0.4, icon: '巡'
+    // 四只官方 ELITE：甜品商 / 布道员 / 信使 / 阵地破坏者
+    path_confectioner: {
+      id: 'path_confectioner', name: '寻路者甜品商', tier: 'elite',
+      hp: 185, atk: 22, speed: 66, radius: 20, color: '#f9a8d4', xp: 44, res: 15, def: 16, ingotChance: 0.55, icon: '甜'
     },
-    nb_knight_elite: {
-      id: 'nb_knight_elite', name: '锋盔骑士团学徒', tier: 'elite',
-      hp: 245, atk: 27, speed: 76, radius: 21, color: '#e2e8f0', xp: 45, res: 16, def: 28, ingotChance: 0.55, icon: '锐'
+    sanctum_preacher: {
+      id: 'sanctum_preacher', name: '圣堂布道员', tier: 'elite',
+      hp: 180, atk: 26, speed: 50, radius: 19, color: '#facc15', xp: 45, res: 30, def: 10,
+      ranged: true, shootCd: 2.2, projSpeed: 220, projColor: '#fde68a', ingotChance: 0.55, icon: '布'
     },
-    fallen_angel: {
-      id: 'fallen_angel', name: '梦魇效仿者', tier: 'elite',
-      hp: 210, atk: 25, speed: 62, radius: 20, color: '#f472b6', xp: 46, res: 28, def: 14,
-      ranged: true, shootCd: 2.1, projSpeed: 240, projColor: '#f9a8d4', ingotChance: 0.55, icon: '堕'
+    path_envoy: {
+      id: 'path_envoy', name: '寻路者信使', tier: 'elite',
+      hp: 190, atk: 25, speed: 78, radius: 19, color: '#e879f9', xp: 46, res: 28, def: 12,
+      ranged: true, shootCd: 1.9, projSpeed: 250, projColor: '#e879f9', ingotChance: 0.55, icon: '信'
+    },
+    path_saboteur: {
+      id: 'path_saboteur', name: '寻路者阵地破坏者', tier: 'elite',
+      hp: 205, atk: 24, speed: 44, radius: 21, color: '#f97316', xp: 46, res: 10, def: 22,
+      mortar: true, shootCd: 3.2, ingotChance: 0.55, icon: '炮'
     },
 
-    // ===== 炎国 · 画中百灶（画境妖魔）=====
-    ink_spirit: { id: 'ink_spirit', name: '妖怪', tier: 'fodder', hp: 38, atk: 9, speed: 104, radius: 13, color: '#10b981', xp: 11, res: 10, def: 0, icon: '墨' },
+    // ===== 炎国 · 画中百灶（墨魉 + 岁相器伥，出自「画中人」）=====
+    ink_spirit: { id: 'ink_spirit', name: '“阿咬”', tier: 'fodder', hp: 40, atk: 10, speed: 108, radius: 13, color: '#34d399', xp: 11, res: 10, def: 0, icon: '咬' },
     vessel_ghost: { id: 'vessel_ghost', name: '木制瑞印', tier: 'ranged', hp: 78, atk: 12, speed: 56, radius: 15, color: '#ef4444', xp: 22, res: 25, def: 5, ranged: true, shootCd: 2.4, projSpeed: 200, projColor: '#fca5a5', icon: '器' },
-    ink_wave: {
-      id: 'ink_wave', name: '身观', tier: 'ranged',
-      hp: 84, atk: 12, speed: 60, radius: 16, color: '#94a3b8', xp: 26, res: 20, def: 4,
-      ranged: true, shootCd: 2.2, projSpeed: 215, projColor: '#cbd5e1', icon: '浪'
+    scroll: {
+      id: 'scroll', name: '磨砻', tier: 'normal',
+      hp: 108, atk: 14, speed: 60, radius: 17, color: '#f5d0a9', xp: 27, res: 22, def: 8,
+      ranged: true, shootCd: 2.2, projSpeed: 200, projColor: '#f5d0a9', icon: '磨'
     },
-    free_phantom: { id: 'free_phantom', name: '小说卷轴', tier: 'normal', hp: 105, atk: 15, speed: 78, radius: 17, color: '#f8fafc', xp: 28, res: 25, def: 10, icon: '幻' },
     celadon_teapot: {
       id: 'celadon_teapot', name: '俗心', tier: 'tank',
-      hp: 170, atk: 16, speed: 52, radius: 20, color: '#7dd3fc', xp: 32, res: 12, def: 28, ingotChance: 0.45, icon: '瓷'
+      hp: 170, atk: 16, speed: 52, radius: 20, color: '#7dd3fc', xp: 32, res: 12, def: 28, ingotChance: 0.45, icon: '俗'
     },
+    free_phantom: { id: 'free_phantom', name: '小说卷轴', tier: 'normal', hp: 105, atk: 15, speed: 78, radius: 17, color: '#f8fafc', xp: 28, res: 25, def: 10, icon: '卷' },
     rock_crab: { id: 'rock_crab', name: '磐蟹', tier: 'tank', hp: 195, atk: 17, speed: 44, radius: 21, color: '#34d399', xp: 35, res: 10, def: 36, ingotChance: 0.5, icon: '磐' },
-    scroll: {
-      id: 'scroll', name: '磨砻', tier: 'elite',
-      hp: 200, atk: 24, speed: 56, radius: 22, color: '#f5d0a9', xp: 45, res: 30, def: 12,
-      ranged: true, shootCd: 1.9, projSpeed: 200, projColor: '#f5d0a9', ingotChance: 0.55, icon: '卷'
+    // 四只官方 ELITE：身观 / 青花 / 墨浪 / “盛怒”（磨砻原本只是 NORMAL，已降回常规位）
+    ink_wave: {
+      id: 'ink_wave', name: '身观', tier: 'elite',
+      hp: 180, atk: 24, speed: 58, radius: 19, color: '#94a3b8', xp: 44, res: 32, def: 12,
+      ranged: true, shootCd: 2.0, projSpeed: 215, projColor: '#cbd5e1', ingotChance: 0.55, icon: '观'
     },
-    redwood_weight: {
-      id: 'redwood_weight', name: '斗志昂扬无人机', tier: 'elite',
-      hp: 255, atk: 23, speed: 42, radius: 23, color: '#b45309', xp: 45, res: 18, def: 34, ingotChance: 0.55, icon: '镇'
+    ink_porcelain: {
+      id: 'ink_porcelain', name: '青花', tier: 'elite',
+      hp: 175, atk: 27, speed: 54, radius: 19, color: '#38bdf8', xp: 45, res: 34, def: 10,
+      ranged: true, shootCd: 2.1, projSpeed: 230, projColor: '#7dd3fc', ingotChance: 0.55, icon: '瓷'
     },
+    ink_surge: {
+      id: 'ink_surge', name: '墨浪', tier: 'elite',
+      hp: 235, atk: 25, speed: 50, radius: 22, color: '#2dd4bf', xp: 46, res: 22, def: 34, ingotChance: 0.6, icon: '浪'
+    },
+    ink_wrath: {
+      id: 'ink_wrath', name: '“盛怒”', tier: 'elite',
+      hp: 250, atk: 28, speed: 46, radius: 23, color: '#ef4444', xp: 46, res: 18, def: 30, ingotChance: 0.6, icon: '怒'
+    },
+  },
+
+  // 预留阵营：不参与任何现有地图与波次，等做对应地区的地图时整组挂到 MAPS 上即可。
+  // 立绘同样是官方 spine 渲染图（assets/enemies/<id>.png），命名统一 kz_ 前缀。
+  RESERVED_FACTIONS: {
+    kazimierz: {
+      id: 'kazimierz',
+      name: '卡西米尔 · 大骑士领',
+      note: '骑士竞技与商业联合会的地盘：无胄盟 + 各骑士团 + 赞助商无人机。暂未开放地图。',
+      enemies: {
+        kz_gunner: { id: 'kz_gunner', name: '无胄盟弩手', tier: 'fodder', hp: 64, atk: 11, speed: 64, radius: 15, color: '#fbbf24', xp: 18, res: 5, def: 5, ranged: true, shootCd: 2.1, projSpeed: 310, projColor: '#fde047', icon: '弩' },
+        kz_breacher: { id: 'kz_breacher', name: '无人爆破艇', tier: 'fodder', hp: 42, atk: 24, speed: 132, radius: 14, color: '#fb7185', xp: 16, res: 0, def: 0, explodeOnHit: true, icon: '艇' },
+        kz_drone_promo: { id: 'kz_drone_promo', name: '斗志昂扬无人机', tier: 'normal', hp: 100, atk: 14, speed: 70, radius: 17, color: '#b45309', xp: 24, res: 15, def: 8, ranged: true, shootCd: 2.4, projSpeed: 200, projColor: '#fbbf24', icon: '播' },
+        kz_knight_free: { id: 'kz_knight_free', name: '无名独立骑士', tier: 'normal', hp: 95, atk: 12, speed: 74, radius: 16, color: '#f9a8d4', xp: 26, res: 15, def: 8, icon: '骑' },
+        kz_knight_shield: { id: 'kz_knight_shield', name: '持盾独立骑士', tier: 'tank', hp: 145, atk: 17, speed: 68, radius: 18, color: '#cbd5e1', xp: 29, res: 10, def: 18, ingotChance: 0.4, icon: '持' },
+        kz_knight_blood: { id: 'kz_knight_blood', name: '沸血骑士团学徒', tier: 'normal', hp: 170, atk: 17, speed: 58, radius: 20, color: '#f59e0b', xp: 32, res: 15, def: 20, ingotChance: 0.45, icon: '沸' },
+        kz_armorless_squad: { id: 'kz_armorless_squad', name: '无胄盟清扫小队', tier: 'ranged', hp: 115, atk: 22, speed: 42, radius: 18, color: '#f97316', xp: 30, res: 10, def: 10, mortar: true, shootCd: 3.4, icon: '清' },
+        kz_knight_helm: { id: 'kz_knight_helm', name: '锋盔骑士团学徒', tier: 'elite', hp: 245, atk: 27, speed: 76, radius: 21, color: '#e2e8f0', xp: 45, res: 16, def: 28, ingotChance: 0.55, icon: '盔' },
+        kz_nightmare: { id: 'kz_nightmare', name: '梦魇效仿者', tier: 'elite', hp: 210, atk: 25, speed: 62, radius: 20, color: '#f472b6', xp: 46, res: 28, def: 14, ranged: true, shootCd: 2.1, projSpeed: 240, projColor: '#f9a8d4', ingotChance: 0.55, icon: '魇' },
+      },
+      elites: ['kz_knight_helm', 'kz_nightmare'],
+      boss: {
+        id: 'kz_bloodknight',
+        name: '血骑士狄开俄波利斯',
+        title: '大骑士领感染者 · 英雄',
+        hp: 10200,
+        atk: 24,
+        speed: 66,
+        radius: 34,
+        color: '#fbbf24',
+        res: 24,
+        def: 20,
+        icon: '血',
+        endingTitle: '卡西米尔结局 · 骑士的黄昏',
+        endingDesc: '血骑士的铠甲在大骑士领的灯火中碎裂，感染者们终于等来了一位肯为他们举盾的人。'
+      }
+    }
   },
 
   BOSSES: {
@@ -270,8 +348,8 @@ window.ARK.DATA = {
     },
     andoain: {
       id: 'andoain',
-      name: '血骑士狄开俄波利斯',
-      title: '光赐于苦 · 寻路者',
+      name: '“殉道者”，安多恩',
+      title: '寻路者 · 光之疑问',
       hp: 10200,
       atk: 24,
       speed: 66,
@@ -279,7 +357,7 @@ window.ARK.DATA = {
       color: '#fbbf24',
       res: 24,
       def: 20,
-      icon: '圣',
+      icon: '殉',
       endingTitle: '圣城结局 · 光之疑问',
       endingDesc: '圣城的光环归于宁静，安多恩在弹幕的余光中缓缓垂下了手中的铳。'
     },

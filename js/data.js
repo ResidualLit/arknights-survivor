@@ -969,7 +969,7 @@ window.ARK.DATA = {
       mods: { supCd: 0.94 }
     },
     lucky_coin: {
-      id: 'lucky_coin', name: '幸运硬币', rarity: 'N', color: '#fde047', price: 15, icon: '币',
+      id: 'lucky_coin', name: '幸运弹壳', rarity: 'N', color: '#fde047', price: 15, icon: '币',
       desc: '物理暴击率 +6%。',
       mods: { critC: 0.06 }
     },
@@ -1111,11 +1111,205 @@ window.ARK.DATA = {
       id: 'seraph_wing', name: '炽天使之翼', rarity: 'SR', color: '#fde68a', price: 32, icon: '翼',
       desc: '移动速度 +18%，治疗效果 +35%。',
       mods: { moveSpd: 1.18, heal: 1.35 }
+    },
+
+    // ——— 官方收藏品同源（取自集成战略「长生者宝盒」，效果移植成幸存者玩法）———
+    suppressor: {
+      id: 'suppressor', name: '特殊抑制器', rarity: 'N', color: '#7dd3fc', price: 15, icon: '抑',
+      desc: '【收藏品】最大生命值 +14。原效果：立即获得目标生命 +6。',
+      mods: { hpMax: 14 }
+    },
+    gargoyle: {
+      id: 'gargoyle', name: '石像鬼塑像', rarity: 'N', color: '#a8a29e', price: 15, icon: '像',
+      desc: '【收藏品】最大生命值 +10，受到的伤害 -3%。',
+      mods: { hpMax: 10, dmgTaken: 0.97 }
+    },
+    vampire_bed: {
+      id: 'vampire_bed', name: '血魔的寝床', rarity: 'N', color: '#dc2626', price: 17, icon: '床',
+      desc: '【收藏品】最大生命值 +20。',
+      mods: { hpMax: 20 }
+    },
+    props_box: {
+      id: 'props_box', name: '被撬开的道具箱', rarity: 'N', color: '#d6b370', price: 16, icon: '箱',
+      desc: '【收藏品】入场即获得 8 点技力。原效果：希望 +4。',
+      mods: { spInit: 8 }
+    },
+    old_score: {
+      id: 'old_score', name: '古旧乐谱残章', rarity: 'N', color: '#cbd5e1', price: 15, icon: '谱',
+      desc: '【收藏品】入场即获得 6 点技力，经验获取 +4%。',
+      mods: { spInit: 6, xp: 1.04 }
+    },
+    old_coin: {
+      id: 'old_coin', name: '古旧钱币', rarity: 'N', color: '#fbbf24', price: 16, icon: '钱',
+      desc: '【收藏品】每次拾取源石锭额外 +2 锭。原效果：源石锭 +10。',
+      mods: { ingotBonus: 2 }
+    },
+    flawless_gem: {
+      id: 'flawless_gem', name: '无瑕宝玉', rarity: 'N', color: '#93c5fd', price: 18, icon: '玉',
+      desc: '【收藏品】每次拾取源石锭额外 +3 锭。',
+      mods: { ingotBonus: 3 }
+    },
+    lucky_charm: {
+      id: 'lucky_charm', name: '幸运硬币', rarity: 'N', color: '#facc15', price: 15, icon: '运',
+      desc: '【收藏品】每次拾取源石锭额外 +1 锭，经验获取 +5%。',
+      mods: { ingotBonus: 1, xp: 1.05 }
+    },
+    scrap_medal: {
+      id: 'scrap_medal', name: '维多利亚「废铁」勋章', rarity: 'N', color: '#9ca3af', price: 18, icon: '章',
+      desc: '【收藏品】作战记录经验获取 +20%。',
+      mods: { xp: 1.20 }
+    },
+    gilded_silver: {
+      id: 'gilded_silver', name: '古高卢银币', rarity: 'N', color: '#cbd5e1', price: 17, icon: '银',
+      desc: '【收藏品】入场即获得 10 点技力。',
+      mods: { spInit: 10 }
+    },
+    alysse_purse: {
+      id: 'alysse_purse', name: '爱丽舍钱袋', rarity: 'N', color: '#f59e0b', price: 19, icon: '囊',
+      desc: '【收藏品】入场即获得 12 点技力。',
+      mods: { spInit: 12 }
+    },
+    vanilla_soda: {
+      id: 'vanilla_soda', name: '香草沙士汽水', rarity: 'N', color: '#84cc16', price: 15, icon: '汽',
+      desc: '【收藏品】技力自然回复速度 +10%。原效果：技力恢复 +0.2/s。',
+      mods: { spRegen: 1.10 }
+    },
+    ball_juice: {
+      id: 'ball_juice', name: '球球果汁', rarity: 'N', color: '#f472b6', price: 16, icon: '汁',
+      desc: '【收藏品】技力自然回复速度 +12%。',
+      mods: { spRegen: 1.12 }
+    },
+    pate: {
+      id: 'pate', name: '羽兽肝酱', rarity: 'N', color: '#fb923c', price: 19, icon: '酱',
+      desc: '【收藏品】技力自然回复速度 +15%。',
+      mods: { spRegen: 1.15 }
+    },
+    tequila: {
+      id: 'tequila', name: '荒地龙舌兰', rarity: 'N', color: '#a3e635', price: 17, icon: '龙',
+      desc: '【收藏品】技力自然回复速度 +10%，全队攻速 +3%。',
+      mods: { spRegen: 1.10, atkSpd: 1.03 }
+    },
+    morgan_brew: {
+      id: 'morgan_brew', name: '摩根队长佳酿', rarity: 'N', color: '#f59e0b', price: 19, icon: '酿',
+      desc: '【收藏品】技力自然回复速度 +14%。',
+      mods: { spRegen: 1.14 }
+    },
+    coin_toy: {
+      id: 'coin_toy', name: '投币玩具', rarity: 'N', color: '#fbbf24', price: 20, icon: '玩',
+      desc: '【收藏品】每持有 5 源石锭，全队攻速 +3%（最多 +60%）。',
+      mods: { atkSpdPerIngot: 0.03 }
+    },
+    knight_code: {
+      id: 'knight_code', name: '骑士戒律·新编', rarity: 'N', color: '#fde047', price: 20, icon: '律',
+      desc: '【收藏品】每持有 5 源石锭，全队攻速 +5%（最多 +60%）。',
+      mods: { atkSpdPerIngot: 0.05 }
+    },
+
+    skeleton_key: {
+      id: 'skeleton_key', name: '万能钥匙', rarity: 'R', color: '#cbd5e1', price: 24, icon: '钥',
+      desc: '【收藏品】支援位上限 +1。原效果：希望 +6 / 可携带干员 +1。',
+      mods: { supSlot: 1 }
+    },
+    banshee_kiss: {
+      id: 'banshee_kiss', name: '女妖之吻', rarity: 'R', color: '#c084fc', price: 26, icon: '吻',
+      desc: '【收藏品】支援位上限 +1，治疗效果 +5%。',
+      mods: { supSlot: 1, heal: 1.05 }
+    },
+    treasure_ring: {
+      id: 'treasure_ring', name: '至宝指环', rarity: 'R', color: '#fbbf24', price: 24, icon: '戒',
+      desc: '【收藏品】战斗掉落的源石锭 +50%。',
+      mods: { ingotMult: 1.5 }
+    },
+    leithanien_medal: {
+      id: 'leithanien_medal', name: '莱塔尼亚荣誉勋章', rarity: 'R', color: '#a855f7', price: 24, icon: '誉',
+      desc: '【收藏品】作战记录经验获取 +30%。',
+      mods: { xp: 1.30 }
+    },
+    rusty_hammer: {
+      id: 'rusty_hammer', name: '锈蚀的铁锤', rarity: 'R', color: '#94a3b8', price: 26, icon: '锤',
+      desc: '【收藏品】黑市采购价格 -50%。',
+      mods: { shopOff: 0.5 }
+    },
+    clover_fossil: {
+      id: 'clover_fossil', name: '四叶草化石', rarity: 'R', color: '#4ade80', price: 28, icon: '叶',
+      desc: '【收藏品】精英宝箱的候选补给提升一档（单连→三连、三连→五连）。',
+      mods: { chestBonus: 1 }
+    },
+    blue_scarf: {
+      id: 'blue_scarf', name: '蓝色丝巾', rarity: 'R', color: '#38bdf8', price: 22, icon: '巾',
+      desc: '【收藏品】支援位上限 +1。',
+      mods: { supSlot: 1 }
+    },
+    red_ribbon: {
+      id: 'red_ribbon', name: '红色蝴蝶结', rarity: 'R', color: '#ef4444', price: 22, icon: '结',
+      desc: '【收藏品】支援位上限 +1，移动速度 +4%。',
+      mods: { supSlot: 1, moveSpd: 1.04 }
+    },
+    canned_greens: {
+      id: 'canned_greens', name: '绿叶菜罐头', rarity: 'R', color: '#84cc16', price: 24, icon: '罐',
+      desc: '【收藏品】主控大招伤害 +18%。原效果：技能触发后攻击力 +60%。',
+      mods: { skill: 1.18 }
+    },
+    noble_rapier: {
+      id: 'noble_rapier', name: '贵族刺剑', rarity: 'R', color: '#e8eaed', price: 23, icon: '刺',
+      desc: '【收藏品】全队伤害 +10%。',
+      mods: { dmg: 1.10 }
+    },
+    holy_pendant: {
+      id: 'holy_pendant', name: '显圣吊坠', rarity: 'R', color: '#22d3ee', price: 24, icon: '坠',
+      desc: '【收藏品】所有法术伤害 +12%。',
+      mods: { arts: 1.12 }
+    },
+    silver_fork: {
+      id: 'silver_fork', name: '银餐叉', rarity: 'R', color: '#cbd5e1', price: 24, icon: '叉',
+      desc: '【收藏品】所有物理伤害 +12%。',
+      mods: { phys: 1.12 }
+    },
+    royal_brooch: {
+      id: 'royal_brooch', name: '皇族金胸针', rarity: 'R', color: '#f59e0b', price: 27, icon: '胸',
+      desc: '【收藏品】受到的伤害 -10%，入场获得 6 点技力。',
+      mods: { dmgTaken: 0.90, spInit: 6 }
+    },
+
+    dream_essence: {
+      id: 'dream_essence', name: '迷梦香精', rarity: 'SR', color: '#c084fc', price: 30, icon: '香',
+      desc: '【收藏品】技力自然回复速度 +20%。原效果：技力恢复 +0.5/s。',
+      mods: { spRegen: 1.20 }
+    },
+    royal_liqueur: {
+      id: 'royal_liqueur', name: '皇家利口酒', rarity: 'SR', color: '#fbbf24', price: 32, icon: '利',
+      desc: '【收藏品】技力自然回复速度 +24%。原效果：技力每 1.5 秒回复 1 点。',
+      mods: { spRegen: 1.24 }
+    },
+    siracusa_rage: {
+      id: 'siracusa_rage', name: '叙拉古人的愤怒', rarity: 'SR', color: '#dc2626', price: 32, icon: '怒',
+      desc: '【收藏品】主控大招伤害 +30%。原效果：技能触发后攻击力 +100%。',
+      mods: { skill: 1.30 }
+    },
+    old_guard_blade: {
+      id: 'old_guard_blade', name: '老近卫军之锋', rarity: 'SR', color: '#e8eaed', price: 31, icon: '锋',
+      desc: '【收藏品】全队伤害 +15%。',
+      mods: { dmg: 1.15 }
+    },
+    silent_squad: {
+      id: 'silent_squad', name: '「静音小队」', rarity: 'SR', color: '#38bdf8', price: 34, icon: '静',
+      desc: '【收藏品】全队伤害 +12%，受到的伤害 -10%。',
+      mods: { dmg: 1.12, dmgTaken: 0.90 }
+    },
+    iris_flower: {
+      id: 'iris_flower', name: '源石鸢尾花', rarity: 'SR', color: '#a78bfa', price: 34, icon: '鸢',
+      desc: '【收藏品】支援位上限 +2（编制直接扩容）。',
+      mods: { supSlot: 2 }
+    },
+    mourner_tears: {
+      id: 'mourner_tears', name: '「逝者垂泪」', rarity: 'SR', color: '#7dd3fc', price: 33, icon: '泪',
+      desc: '【收藏品】受到的伤害 -15%，被控制时额外获得庇护。',
+      mods: { dmgTaken: 0.85 }
     }
   },
 
   // 藏品抽取权重：按稀有度分档。普通物资大量铺货，稀有藏品才是真·稀有
-  RELIC_DRAW_WEIGHT: { N: 2.0, R: 1.0, SR: 0.55, KEY: 0 },
+  RELIC_DRAW_WEIGHT: { N: 1.9, R: 0.95, SR: 0.6, KEY: 0 },
 
   EVOLUTIONS: {
     exusiai: {

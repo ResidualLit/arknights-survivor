@@ -1074,10 +1074,14 @@ window.ARK.Engine = (function () {
   // 聚合结果缓存在 state.relicMods，拿到新藏品时置空重算（藏品 ≤30 件，代价可以忽略）。
   const RELIC_NEUTRAL_MODS = {
     dmg: 1, atkSpd: 1, spRegen: 1, moveSpd: 1, heal: 1, xp: 1, pickup: 1, dmgTaken: 1,
-    arts: 1, phys: 1, trueDmg: 1, skill: 1, supCd: 1, dashCd: 1,
-    critC: 0, critD: 0, hpMax: 0, dmgFlat: 0, ingotBonus: 0
+    arts: 1, phys: 1, trueDmg: 1, skill: 1, supCd: 1, dashCd: 1, shopOff: 1, ingotMult: 1,
+    critC: 0, critD: 0, hpMax: 0, dmgFlat: 0, ingotBonus: 0,
+    spInit: 0, supSlot: 0, chestBonus: 0, spOnHit: 0, atkSpdPerIngot: 0
   };
-  const RELIC_ADD_KEYS = ['critC', 'critD', 'hpMax', 'dmgFlat', 'ingotBonus'];
+  const RELIC_ADD_KEYS = [
+    'critC', 'critD', 'hpMax', 'dmgFlat', 'ingotBonus',
+    'spInit', 'supSlot', 'chestBonus', 'spOnHit', 'atkSpdPerIngot'
+  ];
 
   function computeRelicMods() {
     const mods = Object.assign({}, RELIC_NEUTRAL_MODS);
@@ -1164,6 +1168,14 @@ window.ARK.Engine = (function () {
         p.maxHp += md.hpMax;
         healPlayer(md.hpMax);
       }
+      if (md && md.spInit) {
+        p.sp = Math.min(p.spMax, p.sp + md.spInit);
+        spawnDmgNum(p.x, p.y - 26, `+${md.spInit}技力`, '#9ab3c2', false);
+      }
+      if (md && md.supSlot) {
+        state.maxSupports = Math.max(1, (state.maxSupports || 6) + md.supSlot);
+        addToast(`编制扩充 · 支援位上限 ${state.maxSupports}`, '#e8eaed');
+      }
       addToast(`获得藏品【${window.ARK.DATA.RELICS[id].name}】`, window.ARK.DATA.RELICS[id].color);
     }
     if (uiCallbacks.onHudUpdate) uiCallbacks.onHudUpdate(getHudSnapshot());
@@ -1203,7 +1215,8 @@ window.ARK.Engine = (function () {
   }
 
   function getAtkSpeedMult() {
-    let mult = relicMods().atkSpd;
+    const rm = relicMods();
+    let mult = rm.atkSpd;
     const p = state.player;
     if (p.inHaloBoost) mult *= 1.45;
     if (hasRelic('golden_chalice')) {
@@ -1218,6 +1231,10 @@ window.ARK.Engine = (function () {
     }
     if (hasRelic('black_tulip')) {
       mult *= 1.22;
+    }
+    // 「投币玩具 / 骑士戒律」系：源石锭越多攻速越高
+    if (rm.atkSpdPerIngot > 0) {
+      mult *= 1 + Math.min(0.6, Math.floor(state.ingots / 5) * rm.atkSpdPerIngot);
     }
     return mult;
   }
@@ -1502,6 +1519,8 @@ window.ARK.Engine = (function () {
     }
 
     if (nervousAdd) addNervous(nervousAdd);
+
+    if (rm.spOnHit > 0) p.sp = Math.min(p.spMax, p.sp + rm.spOnHit);
 
     p.invuln = hasRelic('therapy_tape') ? 0.78 : 0.45;
 
@@ -3549,9 +3568,11 @@ window.ARK.Engine = (function () {
           }
         } else if (pk.type === 'ingot') {
           window.ARK.Audio.ingot();
-          const bonus = (hasRelic('cursed_coin') ? 1 : 0) + relicMods().ingotBonus;
-          state.ingots += pk.val + bonus;
-          spawnDmgNum(p.x, p.y - 24, `+${pk.val + bonus}锭`, '#facc15', false);
+          const rm = relicMods();
+          const bonus = hasRelic('cursed_coin') ? 1 : 0;
+          const gained = Math.max(1, Math.round((pk.val + bonus) * rm.ingotMult + rm.ingotBonus));
+          state.ingots += gained;
+          spawnDmgNum(p.x, p.y - 24, `+${gained}锭`, '#facc15', false);
         } else if (pk.type === 'med') {
           healPlayer(pk.val);
         } else if (pk.type === 'magnet') {
@@ -3860,6 +3881,11 @@ window.ARK.Engine = (function () {
     resumeAfterModal();
   }
 
+  // 「锈蚀的铁锤」这类商店折扣：价格在进货时就算好，UI 与结算用同一个数
+  function shopPrice(def) {
+    return Math.max(4, Math.round(def.price * relicMods().shopOff));
+  }
+
   function triggerShop() {
     clearInputState();
     state.paused = true;
@@ -3868,7 +3894,7 @@ window.ARK.Engine = (function () {
     const items = [];
     while (items.length < 4 && avail.length > 0) {
       const rid = pickWeightedRelic(avail);
-      items.push(D.RELICS[rid]);
+      items.push(Object.assign({}, D.RELICS[rid], { price: shopPrice(D.RELICS[rid]) }));
       avail.splice(avail.indexOf(rid), 1);
     }
     if (uiCallbacks.onShop) uiCallbacks.onShop(items, state.ingots);
@@ -3898,12 +3924,14 @@ window.ARK.Engine = (function () {
 
   function buyShopRelic(id) {
     const def = window.ARK.DATA.RELICS[id];
-    if (!def || state.ingots < def.price || hasRelic(id)) return false;
+    if (!def || hasRelic(id)) return false;
+    const cost = shopPrice(def);
+    if (state.ingots < cost) return false;
     if (state.relics.length >= relicCap()) {
       addToast(`藏品栏已满 ${state.relics.length}/${relicCap()}，本次采购取消`, '#f87171');
       return false;
     }
-    state.ingots -= def.price;
+    state.ingots -= cost;
     addRelic(id);
     if (uiCallbacks.onHudUpdate) uiCallbacks.onHudUpdate(getHudSnapshot());
     return true;
@@ -3967,7 +3995,10 @@ window.ARK.Engine = (function () {
     } else {
       const roll = Math.random();
       const lucky = hasRelic('lucky_dice');
-      const count = roll < (lucky ? 0.22 : 0.1) ? 5 : roll < (lucky ? 0.62 : 0.35) ? 3 : 1;
+      let count = roll < (lucky ? 0.22 : 0.1) ? 5 : roll < (lucky ? 0.62 : 0.35) ? 3 : 1;
+      // 「四叶草化石」：掉落藏品时多给一个可选项（单连→三连、三连→五连）
+      const extra = relicMods().chestBonus;
+      if (extra > 0) count = count >= 5 ? 5 : count === 3 ? 5 : 3;
       // 5-link chest = pick 2 of 5, 3-link chest = pick 1 of 3, single chest grants directly
       picksNeeded = count >= 5 ? 2 : count === 3 ? 1 : 0;
       tierLabel =

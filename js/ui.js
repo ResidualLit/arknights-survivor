@@ -13,6 +13,8 @@ window.ARK = window.ARK || {};
   let selectedMapId = 'chernobog';
   let selectedLeadId = 'silverash';
   let selectedDiffId = 'normal';
+  let selectedSquadId = 'guard';
+  let selectedContracts = [];
   let isPaused = false;
   let currentShopItems = [];
   let rotateDismissed = false;
@@ -301,6 +303,74 @@ window.ARK = window.ARK || {};
     const curDiff = diffs.find((x) => x.id === selectedDiffId) || diffs[0];
     if (descEl && curDiff) descEl.textContent = curDiff.desc;
 
+    // 开局分队
+    const squadBox = el('squad-selector');
+    const squadDesc = el('squad-desc');
+    const squads = D.SQUADS || [];
+    if (squadBox) {
+      if (!squads.some((s) => s.id === selectedSquadId)) selectedSquadId = squads[0] ? squads[0].id : null;
+      squadBox.innerHTML = '';
+      squads.forEach((sq) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `chip-btn ${selectedSquadId === sq.id ? 'active' : ''}`;
+        if (selectedSquadId === sq.id) btn.style.borderColor = sq.color;
+        btn.style.setProperty('--chip-color', sq.color);
+        btn.innerHTML = `<b>${sq.name}</b><span class="mono">${sq.tag}</span>`;
+        btn.onclick = () => {
+          Audio.click();
+          selectedSquadId = sq.id;
+          renderMapStep();
+        };
+        squadBox.appendChild(btn);
+      });
+    }
+    const curSquad = squads.find((s) => s.id === selectedSquadId);
+    if (squadDesc) squadDesc.textContent = curSquad ? curSquad.desc : '';
+
+    // 危机合约（最多 2 条，每条提升结算合成玉）
+    const contractBox = el('contract-selector');
+    const contractDesc = el('contract-desc');
+    const contracts = D.CONTRACTS || [];
+    selectedContracts = selectedContracts.filter((id) => contracts.some((c) => c.id === id)).slice(0, 2);
+    if (contractBox) {
+      contractBox.innerHTML = '';
+      contracts.forEach((ct) => {
+        const on = selectedContracts.indexOf(ct.id) !== -1;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `chip-btn chip-contract ${on ? 'active' : ''}`;
+        btn.style.setProperty('--chip-color', ct.color);
+        if (on) btn.style.borderColor = ct.color;
+        btn.innerHTML = `<b>${ct.name}</b><span>${ct.desc}</span>`;
+        btn.onclick = () => {
+          const idx = selectedContracts.indexOf(ct.id);
+          if (idx !== -1) {
+            selectedContracts.splice(idx, 1);
+          } else if (selectedContracts.length >= 2) {
+            showToast('最多只能签 2 条危机合约', '#f97316');
+            return;
+          } else {
+            selectedContracts.push(ct.id);
+          }
+          Audio.click();
+          renderMapStep();
+        };
+        contractBox.appendChild(btn);
+      });
+    }
+    if (contractDesc) {
+      if (selectedContracts.length === 0) {
+        contractDesc.textContent = '未签合约 · 结算 ×1.00';
+      } else {
+        const bonus = selectedContracts.reduce((sum, id) => {
+          const c = contracts.find((x) => x.id === id);
+          return sum + (c ? c.orundum : 0);
+        }, 1);
+        contractDesc.textContent = `已签 ${selectedContracts.length} 条 · 结算合成玉 ×${bonus.toFixed(2)}`;
+      }
+    }
+
     const tabs = el('map-tabs');
     tabs.innerHTML = '';
     Object.values(D.MAPS).forEach((m) => {
@@ -487,7 +557,9 @@ window.ARK = window.ARK || {};
 
   function updateHud(snap) {
     if (!snap) return;
-    hudText('hud-map-name', snap.mapName + (snap.endless ? ' [无尽]' : snap.diffId && snap.diffId !== 'normal' ? ` [${snap.diffTag}]` : ''));
+    const squadTag = snap.squadName ? ` · ${snap.squadName.replace('分队', '')}` : '';
+    const contractTag = snap.contracts && snap.contracts.length ? ` · 合约×${snap.contracts.length}` : '';
+    hudText('hud-map-name', snap.mapName + (snap.endless ? ' [无尽]' : snap.diffId && snap.diffId !== 'normal' ? ` [${snap.diffTag}]` : '') + squadTag + contractTag);
     hudText('hud-timer', fmtTime(snap.time));
     hudText('hud-level', snap.level);
     hudText('hud-kills', snap.kills);
@@ -626,6 +698,8 @@ window.ARK = window.ARK || {};
       let badgeHtml = '';
       let pipsHtml = '';
       let hintHtml = '';
+      const trackLabel = c.track === 'support' ? `支援位 ${c.slotText || ''}` : c.track === 'tactic' ? `战术位 ${c.slotText || ''}` : '后勤补给';
+      const trackHtml = `<span class="track-tag track-${c.track || 'supply'}">${trackLabel}</span>`;
       if (c.kind === 'support') {
         const sd = D.SUPPORTS[c.id];
         iconSrc = Assets.getSrc(`op_${c.id}_avatar`);
@@ -653,7 +727,7 @@ window.ARK = window.ARK || {};
         <div class="draft-card-head">
           <div class="draft-icon-box" style="border-color:${c.color}">${iconSrc ? `<img src="${iconSrc}" alt="">` : iconFallback}</div>
           <div class="draft-head-meta">
-            <div class="draft-sub-row">${badgeHtml}<span class="draft-sub">${c.subtitle}</span></div>
+            <div class="draft-sub-row">${trackHtml}${badgeHtml}<span class="draft-sub">${c.subtitle}</span></div>
             <div class="draft-title">${c.title}</div>
             ${pipsHtml}
           </div>
@@ -674,7 +748,9 @@ window.ARK = window.ARK || {};
     const snap = Engine.getHudSnapshot();
     const curSup = snap && snap.supports ? snap.supports.length : 0;
     const maxSup = (snap && snap.maxSupports) || 6;
-    el('levelup-title').textContent = `Lv.${level} — 选择招募干员或藏品（编队 ${curSup} / ${maxSup}）`;
+    const curRelics = snap && snap.relics ? snap.relics.length : 0;
+    const relicCap = (snap && snap.relicCap) || 8;
+    el('levelup-title').textContent = `Lv.${level} — 选择升级（支援 ${curSup} / ${maxSup} · 战术 ${curRelics} / ${relicCap}）`;
     const rrBtn = el('btn-levelup-reroll');
     const fmtReroll = (cost, ing, free) => {
       if (cost === 0) return '刷新选项 (骰子免费)';
@@ -1119,7 +1195,13 @@ window.ARK = window.ARK || {};
     el('pause-modal').classList.add('hidden');
     el('hud').classList.remove('hidden');
     checkOrientationGuard();
-    Engine.startRun(selectedMapId, selectedLeadId, { diffId: selectedDiffId, challengeMode: selectedDiffId !== 'normal', meta: meta.upgrades });
+    Engine.startRun(selectedMapId, selectedLeadId, {
+      diffId: selectedDiffId,
+      challengeMode: selectedDiffId !== 'normal',
+      squadId: selectedSquadId,
+      contracts: selectedContracts.slice(),
+      meta: meta.upgrades
+    });
   }
 
   function returnHome() {
@@ -1164,9 +1246,29 @@ window.ARK = window.ARK || {};
         }).join('')
       : '<span class="build-empty">尚未获得战略藏品</span>';
 
+    // 觉醒进度：已精二（或 4 级待升精二）但还没拿到对应藏品的支援干员
+    const evoHints = snap.supports
+      .map((s) => {
+        const sd = D.SUPPORTS[s.id];
+        if (!sd || !sd.evoRelic || !D.RELICS[sd.evoRelic]) return null;
+        if (s.level < 4) return null;
+        if (snap.relics.indexOf(sd.evoRelic) !== -1) return null;
+        const ready = s.level >= 5;
+        return `<div class="evo-track-row ${ready ? 'ready' : ''}">★ <b>${sd.name}</b> 距觉醒还差【${D.RELICS[sd.evoRelic].name}】${ready ? '（升级卡池已加权）' : '（先升到精二）'}</div>`;
+      })
+      .filter(Boolean)
+      .join('');
+
+    const contractHtml = snap.contracts && snap.contracts.length
+      ? snap.contracts.map((c) => `<span class="chip-chip" style="border-color:${c.color};color:${c.color}" title="${c.desc}">${c.name}</span>`).join('')
+      : '<span class="build-empty">未签危机合约</span>';
+
     box.innerHTML = `
+      <div class="build-sub-head mono">SQUAD DOCTRINE // 开局分队${snap.squadName ? `（${snap.squadName}）` : ''}</div>
+      <div class="build-contract-row">${contractHtml}</div>
       <div class="build-sub-head mono">CURRENT SQUAD // 支援编队（${snap.supports.length} / ${maxSup}）</div>
       <div class="build-op-list">${opsHtml}</div>
+      ${evoHints ? `<div class="build-sub-head mono">MODULE AWAKENING // 觉醒进度</div><div class="evo-track-list">${evoHints}</div>` : ''}
       <div class="build-sub-head mono">OWNED RELICS // 已持有藏品（${snap.relics.length}${snap.relicCap ? ` / ${snap.relicCap}` : ''}）</div>
       <div class="build-relic-list">${relicsHtml}</div>
     `;

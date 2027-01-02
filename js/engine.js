@@ -13,7 +13,11 @@ window.ARK.Engine = (function () {
 
   // Balance knobs (see DESIGN.md §4): the run should end with a build that is strong but
   // not unkillable, so the relic pile is capped and the late wave curve stays dense.
-  const RELIC_CAP = 10;
+  // 双轨卡池：支援位 maxSupports（默认 6），战术位 RELIC_CAP（8）——两轨都满了以后
+  // 升级只出属性补给，逼玩家在"要谁上场"和"要哪件藏品"之间做取舍。
+  const RELIC_CAP = 8;
+  // 「禁疗条款」合约要拦住的支援干员（有治疗/守护职责的那些）
+  const HEALER_IDS = ['saria', 'ptilopsis', 'skalter', 'kaltsit', 'suzuran']; 
 
   let canvas = null;
   let ctx = null;
@@ -572,8 +576,18 @@ window.ARK.Engine = (function () {
     const reqDiffId = options.diffId || (options.challengeMode ? 'hard' : 'normal');
     const diffDef = diffs.find((x) => x.id === reqDiffId) || diffs[0] || { id: 'normal', name: 'N0 标准作战', shortTag: 'N0 标准', hpMult: 1, atkMult: 1, spdMult: 1, spawnMult: 1, bossCdMult: 1, orundumMult: 1 };
     const challengeMode = diffDef.id !== 'normal';
-    const maxHp = lead.hp + (meta.hp || 0) * 15;
-    const startIngots = 12 + (meta.ingot || 0) * 8;
+    // 开局分队（集成战略分队）与危机合约（局前自选词条）
+    const squadList = D.SQUADS || [];
+    const squadDef = squadList.find((x) => x.id === options.squadId) || squadList[0] || null;
+    const contractList = D.CONTRACTS || [];
+    const pickedContracts = (options.contracts || [])
+      .map((id) => contractList.find((c) => c.id === id))
+      .filter(Boolean)
+      .slice(0, 2);
+    const contractOn = (id) => pickedContracts.some((c) => c.id === id);
+    const contractOrundum = 1 + pickedContracts.reduce((sum, c) => sum + (c.orundum || 0), 0);
+    const maxHp = Math.round((lead.hp + (meta.hp || 0) * 15) * ((squadDef && squadDef.hpMult) || 1));
+    const startIngots = 12 + (meta.ingot || 0) * 8 + ((squadDef && squadDef.ingots) || 0);
 
     state = {
       running: true,
@@ -589,11 +603,33 @@ window.ARK.Engine = (function () {
       metaSpdMult: 1 + (meta.spd || 0) * 0.06,
       maxSupports: 6 + (meta.squad || 0),
       metaSpMult: 1 + (meta.sp || 0) * 0.1,
-      metaXpMult: 1 + (meta.xp || 0) * 0.1,
-      metaPickupMult: 1 + (meta.pickup || 0) * 0.22,
+      metaXpMult: (1 + (meta.xp || 0) * 0.1) * ((squadDef && squadDef.xpMult) || 1),
+      metaPickupMult: (1 + (meta.pickup || 0) * 0.22) * ((squadDef && squadDef.pickup) || 1),
       freeRerolls: meta.reroll || 0,
       revivesLeft: meta.revive || 0,
       hadEvolution: false,
+
+      // 开局分队 & 危机合约的乘区
+      squadId: squadDef ? squadDef.id : null,
+      squadDef,
+      contracts: pickedContracts.map((c) => c.id),
+      contractDefs: pickedContracts,
+      contractOrundum,
+      dmgMult: (squadDef && squadDef.dmgMult) || 1,
+      dmgTakenMult: (squadDef && squadDef.dmgTaken) || 1,
+      spMult: ((squadDef && squadDef.spMult) || 1) * (contractOn('sp_drain') ? 0.7 : 1),
+      supCdMult: ((squadDef && squadDef.supCdMult) || 1) * (contractOn('sp_drain') ? 1.15 : 1),
+      enemyHpMult: contractOn('hp_up') ? 1.25 : 1,
+      enemyAtkMult: contractOn('atk_up') ? 1.2 : 1,
+      spawnMulContract: contractOn('spawn_up') ? 1.2 : 1,
+      enemyCapBonus: contractOn('spawn_up') ? 15 : 0,
+      noMedic: contractOn('no_medic'),
+      eliteGapMult: contractOn('elite_rush') ? 0.65 : 1,
+
+      // 四路进攻：主攻方向每 30s 轮换一次
+      lanes: [0, 0, 0, 0],
+      mainLane: Math.floor(Math.random() * 4),
+      laneTimer: 30,
 
       mapId,
       map,
@@ -624,7 +660,7 @@ window.ARK.Engine = (function () {
         radius: 19,
         hp: maxHp,
         maxHp,
-        shield: 0,
+        shield: (squadDef && squadDef.shield) || 0,
         nervous: 0,
         stunTimer: 0,
         invuln: 0,
@@ -1089,7 +1125,7 @@ window.ARK.Engine = (function () {
   }
 
   function getDmgMult(isSkill) {
-    let mult = state.metaDmgMult;
+    let mult = state.metaDmgMult * (state.dmgMult || 1);
     const p = state.player;
     if (hasRelic('civilight')) mult *= 1.3;
     if (hasRelic('kings_spear') && p.hp / p.maxHp < 0.3) mult *= 1.25;
@@ -1120,6 +1156,7 @@ window.ARK.Engine = (function () {
     if (hasRelic('shattered_crown')) rate *= 1.25;
     if (p.inHaloBoost) rate *= 1.6;
     if (state.metaSpMult) rate *= state.metaSpMult;
+    if (state.spMult) rate *= state.spMult;
     return rate;
   }
 
@@ -1130,6 +1167,7 @@ window.ARK.Engine = (function () {
       mult *= [0.92, 0.88, 0.84, 0.78, 0.72][Math.min(4, pti.level - 1)];
     }
     if (hasRelic('overclock_chip')) mult *= 0.8;
+    if (state.supCdMult) mult *= state.supCdMult;
     return mult;
   }
 
@@ -1329,7 +1367,7 @@ window.ARK.Engine = (function () {
     const p = state.player;
     if (p.invuln > 0) return;
 
-    let dmg = rawDmg;
+    let dmg = rawDmg * (state.dmgTakenMult || 1);
     if (state.leadId === 'silverash' && p.skillTimer > 0) dmg *= 1.25;
     if (hasRelic('rhodes_armor')) dmg = Math.max(1, dmg - 4);
 
@@ -1566,7 +1604,7 @@ window.ARK.Engine = (function () {
     let base = Math.floor(state.kills * 0.6) + Math.floor(state.time * 0.45);
     if (victory) base += 120;
     if (state.endless) base += state.endlessBossCount * 60;
-    const mult = (state.diffDef && state.diffDef.orundumMult) || (state.challengeMode ? 1.5 : 1);
+    const mult = ((state.diffDef && state.diffDef.orundumMult) || (state.challengeMode ? 1.5 : 1)) * (state.contractOrundum || 1);
     if (mult !== 1) base = Math.round(base * mult);
     return Math.max(20, base);
   }
@@ -1606,16 +1644,59 @@ window.ARK.Engine = (function () {
     }
   }
 
+  const LANE_CENTERS = [0, Math.PI / 2, Math.PI, -Math.PI / 2]; // 东 / 南 / 西 / 北
+  const LANE_NAMES = ['东', '南', '西', '北'];
+
+  // 四路进攻：一半的敌人从"主攻方向"压上来（±35°），其余三路零星渗人（±24°），
+  // 这样怪群会形成可读的来向，而不是均匀铺满一圈。
+  function pickSpawnAngle() {
+    const main = state.mainLane || 0;
+    const fromMain = Math.random() < 0.5;
+    const lane = fromMain ? main : Math.floor(Math.random() * 4);
+    const spread = fromMain ? 0.62 : 0.42;
+    return LANE_CENTERS[lane] + (Math.random() * 2 - 1) * spread;
+  }
+
+  function updateLanes(dt) {
+    const p = state.player;
+    const lanes = [0, 0, 0, 0];
+    for (let i = 0; i < state.enemies.length; i++) {
+      const e = state.enemies[i];
+      const ang = Math.atan2(e.y - p.y, e.x - p.x);
+      const idx = ((Math.round(ang / (Math.PI / 2)) % 4) + 4) % 4;
+      lanes[idx]++;
+    }
+    state.lanes = lanes;
+    state.laneTimer -= dt;
+    if (state.laneTimer <= 0) {
+      state.laneTimer = 30;
+      const prev = state.mainLane || 0;
+      let best = prev;
+      let bestScore = -1;
+      for (let i = 0; i < 4; i++) {
+        if (i === prev) continue;
+        const score = lanes[i] + Math.random() * 8;
+        if (score > bestScore) {
+          bestScore = score;
+          best = i;
+        }
+      }
+      state.mainLane = best;
+      addToast(`敌军主攻方向转移：${LANE_NAMES[best]}路压力上升`, '#f97316');
+      window.ARK.Audio.bossWarn();
+    }
+  }
+
   function spawnEnemy(defId, isElite, eliteHpMult) {
     const def = window.ARK.DATA.ENEMIES[defId];
     if (!def) return;
     const p = state.player;
-    const a = Math.random() * Math.PI * 2;
+    const a = pickSpawnAngle();
     const d = 520 + Math.random() * 140;
     const pos = clampToWorld(p.x + Math.cos(a) * d, p.y + Math.sin(a) * d, 40);
     const dd = state.diffDef || { hpMult: 1, atkMult: 1, spdMult: 1 };
-    const hpScale = (1 + state.time / 130 + Math.pow(state.time / 330, 2)) * (dd.hpMult || 1) * (state.endless ? 1.35 : 1);
-    const atkScale = (1 + state.time / 480) * (dd.atkMult || 1) * (state.endless ? 1.2 : 1);
+    const hpScale = (1 + state.time / 130 + Math.pow(state.time / 330, 2)) * (dd.hpMult || 1) * (state.enemyHpMult || 1) * (state.endless ? 1.35 : 1);
+    const atkScale = (1 + state.time / 480) * (dd.atkMult || 1) * (state.enemyAtkMult || 1) * (state.endless ? 1.2 : 1);
     const elMult = eliteHpMult || 4.2;
     const e = {
       id: def.id,
@@ -2049,10 +2130,13 @@ window.ARK.Engine = (function () {
     // Spawn waves (8-minute escalating curve). The late curve is deliberately dense:
     // a capped relic pile means the player's power curve flattens, so pressure has to
     // come from the horde instead of from a single unkillable boss.
+    // 四路压力统计 + 主攻方向轮换（读一次敌人表，135 只量级很便宜）
+    updateLanes(dt);
+
     if (!state.boss) {
       state.spawnTimer -= dt;
-      const spMult = (state.diffDef && state.diffDef.spawnMult) || 1;
-      const enemyCap = state.endless ? 160 : 135;
+      const spMult = ((state.diffDef && state.diffDef.spawnMult) || 1) * (state.spawnMulContract || 1);
+      const enemyCap = (state.endless ? 160 : 135) + (state.enemyCapBonus || 0);
       const spawnInterval = Math.max(0.16, (1.10 - state.time / 430) / spMult) * (state.endless ? 0.75 : 1);
       if (state.spawnTimer <= 0 && state.enemies.length < enemyCap) {
         state.spawnTimer = spawnInterval;
@@ -2076,7 +2160,7 @@ window.ARK.Engine = (function () {
       }
       state.eliteTimer -= dt;
       if (state.eliteTimer <= 0) {
-        state.eliteTimer = state.endless ? 24 : state.time > 240 ? 32 : 42;
+        state.eliteTimer = (state.endless ? 24 : state.time > 240 ? 32 : 42) * (state.eliteGapMult || 1);
         const pool = state.map.enemies;
         spawnEnemy(pool[pool.length - 1], true);
         // Deep into the run a single elite is not a threat any more
@@ -3486,15 +3570,48 @@ window.ARK.Engine = (function () {
   }
 
   // Modal Triggers
+  // 战术位权重：某支援干员已经精二（或马上精二）时，把它对应的觉醒藏品权重抬上去。
+  // 这样"我要的那个进化"是可追的目标，而不是纯抽卡。
+  function relicEvoWeight(relicId) {
+    const D = window.ARK.DATA;
+    let w = 1;
+    if (hasRelic(relicId)) return 1;
+    Object.keys(state.supports).forEach((sid) => {
+      const sup = D.SUPPORTS[sid];
+      if (!sup || sup.evoRelic !== relicId) return;
+      const lv = state.supports[sid].level || 1;
+      if (lv >= 5) w = Math.max(w, 3.5);
+      else if (lv === 4) w = Math.max(w, 2.2);
+    });
+    return w;
+  }
+
+  function pickWeightedRelic(pool) {
+    let total = 0;
+    const weights = pool.map((id) => {
+      const w = relicEvoWeight(id);
+      total += w;
+      return w;
+    });
+    let r = Math.random() * total;
+    for (let i = 0; i < pool.length; i++) {
+      r -= weights[i];
+      if (r <= 0) return pool[i];
+    }
+    return pool[pool.length - 1];
+  }
+
   function buildLevelChoices() {
     const D = window.ARK.DATA;
     const choices = [];
-    const supportIds = Object.keys(D.SUPPORTS);
-    const ownedCount = Object.keys(state.supports).length;
+    const maxSup = state.maxSupports || 6;
+    const owned = Object.keys(state.supports).length;
+    const supportIds = Object.keys(D.SUPPORTS).filter((id) => !(state.noMedic && HEALER_IDS.indexOf(id) !== -1));
 
+    // 支援轨道：新招募只在编队未满时出现，已持有的只出升级卡
     const supPool = supportIds.filter((id) => {
       const cur = state.supports[id];
-      if (!cur) return ownedCount < (state.maxSupports || 6);
+      if (!cur) return owned < maxSup;
       return cur.level < 5;
     });
 
@@ -3504,6 +3621,8 @@ window.ARK.Engine = (function () {
       const nextLv = (state.supports[id] ? state.supports[id].level : 0) + 1;
       choices.push({
         kind: 'support', id, nextLv,
+        track: 'support',
+        slotText: `${owned}/${maxSup}`,
         title: nextLv === 5 ? `${def.name} · 精二质变` : `${def.name} Lv.${nextLv}`,
         subtitle: nextLv === 1 ? `招募支援干员 · ${def.role}` : `升级支援干员 · ${def.role}`,
         desc: def.levels[nextLv - 1],
@@ -3511,18 +3630,33 @@ window.ARK.Engine = (function () {
       });
     });
 
+    // 战术轨道：栏位满了就不再出藏品卡（避免"拿了也用不上"）
+    const relicRoom = state.relics.length < RELIC_CAP;
     const relicPool = Object.keys(D.RELICS).filter((id) => id !== 'patriot_emblem' && !hasRelic(id));
-    if (relicPool.length > 0 && choices.length < 3) {
-      const rid = relicPool[Math.floor(Math.random() * relicPool.length)];
+    if (relicRoom && relicPool.length > 0 && choices.length < 3) {
+      const rid = pickWeightedRelic(relicPool);
       const rdef = D.RELICS[rid];
-      choices.push({ kind: 'relic', id: rid, title: rdef.name, subtitle: `藏品 · ${rdef.rarity}`, desc: rdef.desc, color: rdef.color });
+      choices.push({
+        kind: 'relic', id: rid,
+        track: 'tactic',
+        slotText: `${state.relics.length}/${RELIC_CAP}`,
+        title: rdef.name, subtitle: `藏品 · ${rdef.rarity}`, desc: rdef.desc, color: rdef.color
+      });
     }
 
+    // 兜底：两轨都拿不出牌时给后勤补给三选（急救 / 经验 / 源石锭轮转）
+    const filler = [
+      { id: 'medkit', title: '战地急救', desc: '立即回复 45% 最大生命值，并获得 12 源石锭。', color: '#4ade80' },
+      { id: 'xp', title: '战术经验', desc: '立刻获得 140 点作战记录经验。', color: '#38bdf8' },
+      { id: 'ingot', title: '经费补充', desc: '立刻获得 30 源石锭。', color: '#facc15' }
+    ];
+    let fillIdx = Math.floor(Math.random() * filler.length);
     while (choices.length < 3) {
+      const f = filler[fillIdx % filler.length];
+      fillIdx++;
       choices.push({
-        kind: 'supply', id: 'medkit',
-        title: '应急作战补给', subtitle: '后勤支援',
-        desc: '立即回复 45% 最大生命值，并获得 12 源石锭。', color: '#4ade80'
+        kind: 'supply', id: f.id, track: 'supply', slotText: '后勤',
+        title: f.title, subtitle: '后勤支援', desc: f.desc, color: f.color
       });
     }
     return choices;
@@ -3564,6 +3698,12 @@ window.ARK.Engine = (function () {
       if (choice.nextLv === 5) addToast(`【${window.ARK.DATA.SUPPORTS[choice.id].name}】晋升精英二阶！`, '#facc15');
     } else if (choice.kind === 'relic') {
       addRelic(choice.id);
+    } else if (choice.id === 'xp') {
+      state.xp += 140;
+      addToast('获得 140 点战术经验', '#38bdf8');
+    } else if (choice.id === 'ingot') {
+      state.ingots += 30;
+      addToast('获得 30 源石锭', '#facc15');
     } else {
       healPlayer(Math.round(state.player.maxHp * 0.45));
       state.ingots += 12;
@@ -3829,6 +3969,15 @@ window.ARK.Engine = (function () {
       yanTimer: Math.ceil(state.yanTimer),
       diffId: state.diffId || 'normal',
       diffTag: (state.diffDef && state.diffDef.shortTag) || 'N0 标准',
+      squadId: state.squadId || null,
+      squadName: (state.squadDef && state.squadDef.name) || '',
+      squadTag: (state.squadDef && state.squadDef.tag) || '',
+      contracts: (state.contractDefs || []).map((c) => ({ id: c.id, name: c.name, desc: c.desc, color: c.color })),
+      contractOrundum: state.contractOrundum || 1,
+      lanes: (state.lanes || [0, 0, 0, 0]).slice(),
+      mainLane: state.mainLane || 0,
+      laneNames: LANE_NAMES.slice(),
+      noMedic: !!state.noMedic,
       challengeMode: state.challengeMode,
       endless: state.endless,
       time: state.time,
@@ -4755,6 +4904,33 @@ window.ARK.Engine = (function () {
     ctx.arc(cx, cy, 3.2, 0, Math.PI * 2);
     ctx.fill();
 
+    // 四路压力条：贴雷达四条边，长度=该方向在场敌数；主攻方向用橙色高亮。
+    const lanes = state.lanes || [0, 0, 0, 0];
+    const laneCap = 34;
+    for (let i = 0; i < 4; i++) {
+      const ratio = Math.max(0, Math.min(1, lanes[i] / laneCap));
+      const isMain = state.mainLane === i;
+      ctx.fillStyle = isMain ? 'rgba(249,115,22,0.95)' : 'rgba(232,234,237,0.45)';
+      const len = 4 + ratio * (size * 0.42);
+      if (i === 0) ctx.fillRect(mx, cy - 1.5, len, 3);
+      else if (i === 1) ctx.fillRect(cx - 1.5, my + size - len, 3, len);
+      else if (i === 2) ctx.fillRect(mx + size - len, cy - 1.5, len, 3);
+      else ctx.fillRect(cx - 1.5, my, 3, len);
+      if (isMain) {
+        // 主攻方向的三角指示，跟着雷达一起转眼里能看到"这波从哪来"
+        ctx.fillStyle = 'rgba(249,115,22,0.95)';
+        const ang = LANE_CENTERS[i];
+        const tx = cx + Math.cos(ang) * (size * 0.5 - 7);
+        const ty = cy + Math.sin(ang) * (size * 0.5 - 7);
+        ctx.beginPath();
+        ctx.moveTo(tx + Math.cos(ang) * 4, ty + Math.sin(ang) * 4);
+        ctx.lineTo(tx + Math.cos(ang + 2.4) * 5, ty + Math.sin(ang + 2.4) * 5);
+        ctx.lineTo(tx + Math.cos(ang - 2.4) * 5, ty + Math.sin(ang - 2.4) * 5);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+
     ctx.fillStyle = '#c89b3c';
     ctx.font = '700 9px "Consolas", monospace';
     ctx.fillText('PRTS RADAR', mx + 6, my + 12);
@@ -5178,6 +5354,8 @@ window.ARK.Engine = (function () {
         leadId: state.leadId,
         diffId: state.diffId || 'normal',
         challengeMode: !!state.challengeMode,
+        squadId: state.squadId || null,
+        contracts: (state.contracts || []).slice(),
         endless: !!state.endless,
         endlessBossTimer: state.endlessBossTimer,
         endlessBossCount: state.endlessBossCount,
@@ -5250,7 +5428,7 @@ window.ARK.Engine = (function () {
     const D = window.ARK.DATA;
     if (!s || !D.MAPS[s.mapId] || !D.LEADS[s.leadId]) return false;
 
-    startRun(s.mapId, s.leadId, { diffId: s.diffId || (s.challengeMode ? 'hard' : 'normal'), challengeMode: !!s.challengeMode, meta: {} });
+    startRun(s.mapId, s.leadId, { diffId: s.diffId || (s.challengeMode ? 'hard' : 'normal'), challengeMode: !!s.challengeMode, squadId: s.squadId, contracts: s.contracts, meta: {} });
     state.endless = !!s.endless;
     state.endlessBossTimer = s.endlessBossTimer != null ? s.endlessBossTimer : 80;
     state.endlessBossCount = s.endlessBossCount || 0;

@@ -1112,6 +1112,38 @@ window.ARK.DATA = {
     { id: 'endless_12m', name: '无尽行者', desc: '在无尽模式中存活满 12 分钟', reward: 280, color: '#c084fc', icon: '∞' }
   ],
 
+  SQUADS: [
+    {
+      id: 'guard', name: '近卫分队', tag: 'GUARD', color: '#38bdf8', icon: '卫',
+      desc: '全队伤害 +18%，受到伤害 -6%',
+      dmgMult: 1.18, dmgTaken: 0.94, spMult: 1.0, supCdMult: 1.0, xpMult: 1.0, pickup: 1.0, ingots: 0, shield: 0, hpMult: 1.0
+    },
+    {
+      id: 'caster', name: '术师分队', tag: 'CASTER', color: '#c084fc', icon: '术',
+      desc: '全队伤害 +10%，技力回复 +15%，支援冷却 -10%',
+      dmgMult: 1.10, dmgTaken: 1.0, spMult: 1.15, supCdMult: 0.9, xpMult: 1.0, pickup: 1.0, ingots: 0, shield: 0, hpMult: 1.0
+    },
+    {
+      id: 'defender', name: '重装分队', tag: 'DEFENDER', color: '#22c55e', icon: '盾',
+      desc: '开局 30 点护盾，受到伤害 -10%，最大生命 +10%',
+      dmgMult: 1.0, dmgTaken: 0.90, spMult: 1.0, supCdMult: 1.0, xpMult: 1.0, pickup: 1.0, ingots: 0, shield: 30, hpMult: 1.10
+    },
+    {
+      id: 'logistic', name: '后勤分队', tag: 'LOGISTIC', color: '#facc15', icon: '勤',
+      desc: '初始源石锭 +30，经验 +12%，拾取范围 +25%',
+      dmgMult: 1.0, dmgTaken: 1.0, spMult: 1.0, supCdMult: 1.0, xpMult: 1.12, pickup: 1.25, ingots: 30, shield: 0, hpMult: 1.0
+    }
+  ],
+
+  CONTRACTS: [
+    { id: 'hp_up', name: '强韧躯体', desc: '敌方生命 +25%', orundum: 0.18, color: '#ef4444' },
+    { id: 'atk_up', name: '锋锐武装', desc: '敌方攻击 +20%', orundum: 0.18, color: '#f97316' },
+    { id: 'spawn_up', name: '人海动员', desc: '敌方刷新速率 +20%，场上上限 +15', orundum: 0.20, color: '#a855f7' },
+    { id: 'no_medic', name: '禁疗条款', desc: '医疗 / 守护类支援无法编入', orundum: 0.22, color: '#22c55e' },
+    { id: 'sp_drain', name: '技力压制', desc: '技力自然回复 -30%，支援冷却 +15%', orundum: 0.18, color: '#38bdf8' },
+    { id: 'elite_rush', name: '精锐轮换', desc: '精英单位刷新间隔 -35%', orundum: 0.22, color: '#facc15' }
+  ],
+
   DIFFICULTIES: [
     { id: 'normal', name: 'N0 标准作战', shortTag: 'N0 标准', hpMult: 1.0, atkMult: 1.0, spdMult: 1.0, spawnMult: 1.0, bossCdMult: 1.0, orundumMult: 1.0, color: '#9ab3c2', desc: '均衡体验 · 适合熟悉干员与地图机制' },
     { id: 'hard', name: 'N1 突袭作战', shortTag: 'N1 突袭', hpMult: 1.35, atkMult: 1.22, spdMult: 1.06, spawnMult: 1.12, bossCdMult: 0.90, orundumMult: 1.5, color: '#c89b3c', desc: '敌血1.35x · 敌攻1.22x · 合成玉1.5x' },

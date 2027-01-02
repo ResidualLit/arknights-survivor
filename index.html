@@ -19,7 +19,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="assets/operators/amiya_avatar.png" />
   <title>泰拉突围：集成协议 | 明日方舟同人原型</title>
-  <link rel="stylesheet" href="css/style.css?v=mydu93tp" />
+  <link rel="stylesheet" href="css/style.css?v=mydxbwuu" />
 </head>
 <body>
   <!-- Fullscreen Canvas -->
@@ -217,6 +217,20 @@
 
       <div id="map-tabs" class="map-tabs"></div>
       <section id="map-briefing" class="briefing-panel"></section>
+
+      <!-- 开局分队 + 危机合约（局前自选，最多 2 条合约） -->
+      <section id="tactic-panel" class="tactic-panel">
+        <div class="tactic-block">
+          <div class="tactic-head mono">SQUAD DOCTRINE // 开局分队</div>
+          <div id="squad-selector" class="chip-row"></div>
+          <div id="squad-desc" class="tactic-desc">全队伤害 +18%，受到伤害 -6%</div>
+        </div>
+        <div class="tactic-block">
+          <div class="tactic-head mono">CONTINGENCY CONTRACT // 危机合约（最多 2 条）</div>
+          <div id="contract-selector" class="chip-row chip-row-contract"></div>
+          <div id="contract-desc" class="tactic-desc mono">未签合约 · 结算 ×1.00</div>
+        </div>
+      </section>
 
       <footer class="step-footer">
         <div id="selected-lead-pill" class="selected-lead-pill"></div>
@@ -562,11 +576,11 @@
     </div>
   </div>
 
-  <script src="js/data.js?v=mydu93tp"></script>
-  <script src="js/pixelart.js?v=mydu93tp"></script>
-  <script src="js/assets.js?v=mydu93tp"></script>
-  <script src="js/audio.js?v=mydu93tp"></script>
-  <script src="js/engine.js?v=mydu93tp"></script>
-  <script src="js/ui.js?v=mydu93tp"></script>
+  <script src="js/data.js?v=mydxbwuu"></script>
+  <script src="js/pixelart.js?v=mydxbwuu"></script>
+  <script src="js/assets.js?v=mydxbwuu"></script>
+  <script src="js/audio.js?v=mydxbwuu"></script>
+  <script src="js/engine.js?v=mydxbwuu"></script>
+  <script src="js/ui.js?v=mydxbwuu"></script>
 </body>
 </html>

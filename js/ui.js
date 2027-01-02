@@ -12,7 +12,6 @@ window.ARK = window.ARK || {};
   let prepStep = 'title'; // 'title' | 'lead' | 'map'
   let selectedMapId = 'chernobog';
   let selectedLeadId = 'silverash';
-  let selectedDiffId = 'normal';
   let selectedSquadId = 'guard';
   let selectedContracts = [];
   let isPaused = false;
@@ -278,31 +277,6 @@ window.ARK = window.ARK || {};
   }
 
   function renderMapStep() {
-    const diffs = D.DIFFICULTIES || [];
-    const selBox = el('diff-selector');
-    const descEl = el('diff-desc');
-    if (selBox) {
-      selBox.innerHTML = '';
-      diffs.forEach((df) => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = `diff-btn ${selectedDiffId === df.id ? 'active' : ''}`;
-        if (selectedDiffId === df.id) {
-          btn.style.borderColor = df.color;
-          btn.style.color = df.color;
-        }
-        btn.textContent = df.shortTag;
-        btn.onclick = () => {
-          Audio.click();
-          selectedDiffId = df.id;
-          renderMapStep();
-        };
-        selBox.appendChild(btn);
-      });
-    }
-    const curDiff = diffs.find((x) => x.id === selectedDiffId) || diffs[0];
-    if (descEl && curDiff) descEl.textContent = curDiff.desc;
-
     // 开局分队
     const squadBox = el('squad-selector');
     const squadDesc = el('squad-desc');
@@ -328,47 +302,91 @@ window.ARK = window.ARK || {};
     const curSquad = squads.find((s) => s.id === selectedSquadId);
     if (squadDesc) squadDesc.textContent = curSquad ? curSquad.desc : '';
 
-    // 危机合约（最多 2 条，每条提升结算合成玉）
+    // 危机合约：条数不限，按词条分组（每组 Ⅰ/Ⅱ/Ⅲ 档细分），难度 = 词条权重之和
     const contractBox = el('contract-selector');
     const contractDesc = el('contract-desc');
     const contracts = D.CONTRACTS || [];
-    selectedContracts = selectedContracts.filter((id) => contracts.some((c) => c.id === id)).slice(0, 2);
+    const groups = D.CONTRACT_GROUPS || [];
+    selectedContracts = selectedContracts.filter((id) => contracts.some((c) => c.id === id));
     if (contractBox) {
       contractBox.innerHTML = '';
-      contracts.forEach((ct) => {
-        const on = selectedContracts.indexOf(ct.id) !== -1;
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = `chip-btn chip-contract ${on ? 'active' : ''}`;
-        btn.style.setProperty('--chip-color', ct.color);
-        if (on) btn.style.borderColor = ct.color;
-        btn.innerHTML = `<b>${ct.name}</b><span>${ct.desc}</span>`;
-        btn.onclick = () => {
-          const idx = selectedContracts.indexOf(ct.id);
-          if (idx !== -1) {
-            selectedContracts.splice(idx, 1);
-          } else if (selectedContracts.length >= 2) {
-            showToast('最多只能签 2 条危机合约', '#f97316');
-            return;
-          } else {
-            selectedContracts.push(ct.id);
-          }
-          Audio.click();
-          renderMapStep();
-        };
-        contractBox.appendChild(btn);
+      groups.forEach((gp) => {
+        const items = contracts.filter((c) => c.group === gp.id);
+        if (!items.length) return;
+        const row = document.createElement('div');
+        row.className = 'contract-group';
+        const head = document.createElement('div');
+        head.className = 'contract-group-head';
+        head.style.setProperty('--group-color', gp.color);
+        head.innerHTML = `<span class="mono">${gp.en}</span><b>${gp.name}</b>`;
+        row.appendChild(head);
+        const chips = document.createElement('div');
+        chips.className = 'chip-row chip-row-contract';
+        items.forEach((ct) => {
+          const on = selectedContracts.indexOf(ct.id) !== -1;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `chip-btn chip-contract ${on ? 'active' : ''}`;
+          btn.style.setProperty('--chip-color', ct.color || gp.color);
+          if (on) btn.style.borderColor = ct.color || gp.color;
+          const tierTxt = ['', 'Ⅰ', 'Ⅱ', 'Ⅲ'][ct.tier || 1] || 'Ⅰ';
+          btn.innerHTML = `<b>${ct.name}<i class="chip-tier">${tierTxt}</i></b><span>${ct.desc}</span><em class="chip-weight mono">W${ct.weight || 1} · ×+${Math.round((ct.orundum || 0) * 100)}%</em>`;
+          btn.onclick = () => {
+            const idx = selectedContracts.indexOf(ct.id);
+            if (idx !== -1) selectedContracts.splice(idx, 1);
+            else selectedContracts.push(ct.id);
+            Audio.click();
+            renderMapStep();
+          };
+          chips.appendChild(btn);
+        });
+        row.appendChild(chips);
+        contractBox.appendChild(row);
       });
+      // 一键清空
+      const resetRow = document.createElement('div');
+      resetRow.className = 'contract-reset-row';
+      const resetBtn = document.createElement('button');
+      resetBtn.type = 'button';
+      resetBtn.className = 'chip-btn chip-reset';
+      resetBtn.innerHTML = `<b>全部解除</b><span>清空所有已签合约</span>`;
+      resetBtn.onclick = () => {
+        if (!selectedContracts.length) return;
+        Audio.click();
+        selectedContracts = [];
+        renderMapStep();
+      };
+      resetRow.appendChild(resetBtn);
+      contractBox.appendChild(resetRow);
+    }
+
+    const pickedWeight = selectedContracts.reduce((sum, id) => {
+      const c = contracts.find((x) => x.id === id);
+      return sum + (c ? c.weight || 1 : 0);
+    }, 0);
+    const grades = D.CONTRACT_GRADES || [];
+    let grade = grades[0] || { tag: 'CL0', name: '常规作战', color: '#9ab3c2' };
+    grades.forEach((g) => { if (pickedWeight >= (g.minWeight || 0)) grade = g; });
+    const bonus = selectedContracts.reduce((sum, id) => {
+      const c = contracts.find((x) => x.id === id);
+      return sum + (c ? c.orundum || 0 : 0);
+    }, 1);
+
+    const levelBox = el('contract-level');
+    if (levelBox) {
+      levelBox.style.borderColor = grade.color;
+      const tagEl = levelBox.querySelector('.contract-level-tag');
+      const nameEl = levelBox.querySelector('.contract-level-name');
+      if (tagEl) {
+        tagEl.textContent = grade.tag;
+        tagEl.style.color = grade.color;
+      }
+      if (nameEl) nameEl.textContent = grade.name;
     }
     if (contractDesc) {
-      if (selectedContracts.length === 0) {
-        contractDesc.textContent = '未签合约 · 结算 ×1.00';
-      } else {
-        const bonus = selectedContracts.reduce((sum, id) => {
-          const c = contracts.find((x) => x.id === id);
-          return sum + (c ? c.orundum : 0);
-        }, 1);
-        contractDesc.textContent = `已签 ${selectedContracts.length} 条 · 结算合成玉 ×${bonus.toFixed(2)}`;
-      }
+      contractDesc.textContent = selectedContracts.length === 0
+        ? '未签合约 · 结算 ×1.00'
+        : `已签 ${selectedContracts.length} 条 · 权重 ${pickedWeight} · 结算合成玉 ×${bonus.toFixed(2)}`;
     }
 
     const tabs = el('map-tabs');
@@ -559,7 +577,8 @@ window.ARK = window.ARK || {};
     if (!snap) return;
     const squadTag = snap.squadName ? ` · ${snap.squadName.replace('分队', '')}` : '';
     const contractTag = snap.contracts && snap.contracts.length ? ` · 合约×${snap.contracts.length}` : '';
-    hudText('hud-map-name', snap.mapName + (snap.endless ? ' [无尽]' : snap.diffId && snap.diffId !== 'normal' ? ` [${snap.diffTag}]` : '') + squadTag + contractTag);
+    const clTag = snap.contracts && snap.contracts.length ? `[${snap.diffTag}] ` : '';
+    hudText('hud-map-name', clTag + snap.mapName + (snap.endless ? ' [无尽]' : '') + contractTag + squadTag);
     hudText('hud-timer', fmtTime(snap.time));
     hudText('hud-level', snap.level);
     hudText('hud-kills', snap.kills);
@@ -966,7 +985,7 @@ window.ARK = window.ARK || {};
     checkMedal('slayer_500', res.kills >= 500);
     checkMedal('evo_master', !!res.hadEvolution);
     checkMedal('rob_win', !!res.victory && !!res.robbedKannott);
-    checkMedal('challenge_clear', !!res.victory && !!res.challengeMode);
+    checkMedal('challenge_clear', !!res.victory && (res.contractCount || 0) >= 3);
     checkMedal('all_maps', meta.clearedMaps.length >= Object.keys(D.MAPS).length);
     checkMedal('patriot_slayer', res.defeatedBossId === 'patriot' || meta.endings.indexOf('patriot') !== -1);
     checkMedal('endless_12m', !!res.endless && res.time >= 720);
@@ -1196,8 +1215,6 @@ window.ARK = window.ARK || {};
     el('hud').classList.remove('hidden');
     checkOrientationGuard();
     Engine.startRun(selectedMapId, selectedLeadId, {
-      diffId: selectedDiffId,
-      challengeMode: selectedDiffId !== 'normal',
       squadId: selectedSquadId,
       contracts: selectedContracts.slice(),
       meta: meta.upgrades
@@ -1260,7 +1277,8 @@ window.ARK = window.ARK || {};
       .join('');
 
     const contractHtml = snap.contracts && snap.contracts.length
-      ? snap.contracts.map((c) => `<span class="chip-chip" style="border-color:${c.color};color:${c.color}" title="${c.desc}">${c.name}</span>`).join('')
+      ? snap.contracts.slice(0, 10).map((c) => `<span class="chip-chip" style="border-color:${c.color};color:${c.color}" title="${c.desc}">${c.name}</span>`).join('') +
+        (snap.contracts.length > 10 ? `<span class="chip-chip" style="border-color:#6d747c;color:#9aa1a9">+${snap.contracts.length - 10} 条</span>` : '')
       : '<span class="build-empty">未签危机合约</span>';
 
     box.innerHTML = `

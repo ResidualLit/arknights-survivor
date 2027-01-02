@@ -16,6 +16,12 @@ window.ARK.Engine = (function () {
   // 双轨卡池：支援位 maxSupports（默认 6），战术位 RELIC_CAP（8）——两轨都满了以后
   // 升级只出属性补给，逼玩家在"要谁上场"和"要哪件藏品"之间做取舍。
   const RELIC_CAP = 8;
+
+  // 战术位上限：基础 8，危机合约「战术紧缩」等词条可以压下来
+  function relicCap() {
+    const base = RELIC_CAP + ((state && state.relicSlots) || 0);
+    return Math.max(2, base);
+  }
   // 「禁疗条款」合约要拦住的支援干员（有治疗/守护职责的那些）
   const HEALER_IDS = ['saria', 'ptilopsis', 'skalter', 'kaltsit', 'suzuran']; 
 
@@ -576,22 +582,55 @@ window.ARK.Engine = (function () {
 
     const options = opts || {};
     const meta = options.meta || {};
-    const diffs = window.ARK.DATA.DIFFICULTIES || [];
-    const reqDiffId = options.diffId || (options.challengeMode ? 'hard' : 'normal');
-    const diffDef = diffs.find((x) => x.id === reqDiffId) || diffs[0] || { id: 'normal', name: 'N0 标准作战', shortTag: 'N0 标准', hpMult: 1, atkMult: 1, spdMult: 1, spawnMult: 1, bossCdMult: 1, orundumMult: 1 };
-    const challengeMode = diffDef.id !== 'normal';
-    // 开局分队（集成战略分队）与危机合约（局前自选词条）
+    // 开局分队（集成战略分队）与危机合约（局前自选词条，条数不限）
     const squadList = D.SQUADS || [];
     const squadDef = squadList.find((x) => x.id === options.squadId) || squadList[0] || null;
     const contractList = D.CONTRACTS || [];
     const pickedContracts = (options.contracts || [])
       .map((id) => contractList.find((c) => c.id === id))
-      .filter(Boolean)
-      .slice(0, 2);
-    const contractOn = (id) => pickedContracts.some((c) => c.id === id);
-    const contractOrundum = 1 + pickedContracts.reduce((sum, c) => sum + (c.orundum || 0), 0);
-    const maxHp = Math.round((lead.hp + (meta.hp || 0) * 15) * ((squadDef && squadDef.hpMult) || 1));
-    const startIngots = 12 + (meta.ingot || 0) * 8 + ((squadDef && squadDef.ingots) || 0);
+      .filter(Boolean);
+    // 词条乘区统一汇总：所有 eff 里的同类乘区直接连乘，加法项累加
+    const MULT_KEYS = ['enemyHp', 'enemyAtk', 'enemySpd', 'spawnRate', 'eliteGap', 'bossCd', 'ourHp', 'ourDmg', 'dmgTaken', 'sp', 'supCd', 'heal', 'xp', 'pickup', 'lane', 'surgeCd', 'surgeMult'];
+    const SUM_KEYS = ['capBonus', 'bossDelay', 'ingots', 'supSlots', 'relicSlots'];
+    const eff = {};
+    MULT_KEYS.forEach((k) => { eff[k] = 1; });
+    SUM_KEYS.forEach((k) => { eff[k] = 0; });
+    eff.noMedic = false;
+    eff.noRevive = false;
+    eff.eliteDoubleEarly = false;
+    let contractWeight = 0;
+    let contractOrundumSum = 0;
+    pickedContracts.forEach((c) => {
+      contractWeight += c.weight || 1;
+      contractOrundumSum += c.orundum || 0;
+      const e = c.eff || {};
+      MULT_KEYS.forEach((k) => { if (typeof e[k] === 'number') eff[k] *= e[k]; });
+      SUM_KEYS.forEach((k) => { if (typeof e[k] === 'number') eff[k] += e[k]; });
+      if (e.noMedic) eff.noMedic = true;
+      if (e.noRevive) eff.noRevive = true;
+      if (e.eliteDoubleEarly) eff.eliteDoubleEarly = true;
+    });
+    // 威胁等级由词条权重之和推导（不再手选 N0~N3）
+    const grades = D.CONTRACT_GRADES || [];
+    let grade = grades[0] || { lv: 0, tag: 'CL0', name: '常规作战', color: '#9ab3c2' };
+    grades.forEach((g) => { if (contractWeight >= (g.minWeight || 0)) grade = g; });
+    const diffDef = {
+      id: 'cl' + grade.lv,
+      name: `${grade.tag} ${grade.name}`,
+      shortTag: grade.tag,
+      color: grade.color,
+      gradeName: grade.name,
+      hpMult: eff.enemyHp,
+      atkMult: eff.enemyAtk,
+      spdMult: eff.enemySpd,
+      spawnMult: eff.spawnRate,
+      bossCdMult: eff.bossCd,
+      orundumMult: 1
+    };
+    const challengeMode = pickedContracts.length > 0;
+    const contractOrundum = 1 + contractOrundumSum;
+    const maxHp = Math.round((lead.hp + (meta.hp || 0) * 15) * ((squadDef && squadDef.hpMult) || 1) * eff.ourHp);
+    const startIngots = Math.max(0, 12 + (meta.ingot || 0) * 8 + ((squadDef && squadDef.ingots) || 0) + eff.ingots);
 
     state = {
       running: true,
@@ -605,12 +644,12 @@ window.ARK.Engine = (function () {
       endlessBossCount: 0,
       metaDmgMult: 1 + (meta.atk || 0) * 0.08,
       metaSpdMult: 1 + (meta.spd || 0) * 0.06,
-      maxSupports: 6 + (meta.squad || 0),
+      maxSupports: Math.max(1, 6 + (meta.squad || 0) + eff.supSlots),
       metaSpMult: 1 + (meta.sp || 0) * 0.1,
-      metaXpMult: (1 + (meta.xp || 0) * 0.1) * ((squadDef && squadDef.xpMult) || 1),
-      metaPickupMult: (1 + (meta.pickup || 0) * 0.22) * ((squadDef && squadDef.pickup) || 1),
+      metaXpMult: (1 + (meta.xp || 0) * 0.1) * ((squadDef && squadDef.xpMult) || 1) * eff.xp,
+      metaPickupMult: (1 + (meta.pickup || 0) * 0.22) * ((squadDef && squadDef.pickup) || 1) * eff.pickup,
       freeRerolls: meta.reroll || 0,
-      revivesLeft: meta.revive || 0,
+      revivesLeft: eff.noRevive ? 0 : meta.revive || 0,
       hadEvolution: false,
 
       // 开局分队 & 危机合约的乘区
@@ -619,16 +658,25 @@ window.ARK.Engine = (function () {
       contracts: pickedContracts.map((c) => c.id),
       contractDefs: pickedContracts,
       contractOrundum,
-      dmgMult: (squadDef && squadDef.dmgMult) || 1,
-      dmgTakenMult: (squadDef && squadDef.dmgTaken) || 1,
-      spMult: ((squadDef && squadDef.spMult) || 1) * (contractOn('sp_drain') ? 0.7 : 1),
-      supCdMult: ((squadDef && squadDef.supCdMult) || 1) * (contractOn('sp_drain') ? 1.15 : 1),
-      enemyHpMult: contractOn('hp_up') ? 1.25 : 1,
-      enemyAtkMult: contractOn('atk_up') ? 1.2 : 1,
-      spawnMulContract: contractOn('spawn_up') ? 1.2 : 1,
-      enemyCapBonus: contractOn('spawn_up') ? 15 : 0,
-      noMedic: contractOn('no_medic'),
-      eliteGapMult: contractOn('elite_rush') ? 0.65 : 1,
+      contractWeight,
+      contractGrade: grade,
+      dmgMult: ((squadDef && squadDef.dmgMult) || 1) * eff.ourDmg,
+      dmgTakenMult: ((squadDef && squadDef.dmgTaken) || 1) * eff.dmgTaken,
+      spMult: ((squadDef && squadDef.spMult) || 1) * eff.sp,
+      supCdMult: ((squadDef && squadDef.supCdMult) || 1) * eff.supCd,
+      enemyHpMult: eff.enemyHp,
+      enemyAtkMult: eff.enemyAtk,
+      spawnMulContract: eff.spawnRate,
+      enemyCapBonus: eff.capBonus,
+      noMedic: eff.noMedic,
+      eliteGapMult: eff.eliteGap,
+      eliteDoubleEarly: eff.eliteDoubleEarly,
+      healMult: eff.heal,
+      laneMult: eff.lane,
+      surgeCdMult: eff.surgeCd,
+      surgeMult: eff.surgeMult,
+      bossDelay: eff.bossDelay,
+      relicSlots: eff.relicSlots,
 
       // 四路进攻：主攻方向每 30s 轮换一次
       lanes: [0, 0, 0, 0],
@@ -1044,11 +1092,11 @@ window.ARK.Engine = (function () {
     // Balance: an unbounded relic pile turns the late run into a no-risk power fantasy.
     // Past the cap a relic converts into currency + healing instead, so the run keeps
     // paying out without stacking another multiplicative bonus.
-    if (state.relics.length >= RELIC_CAP) {
+    if (state.relics.length >= relicCap()) {
       const def = window.ARK.DATA.RELICS[id];
       state.ingots += 25;
       healPlayer(Math.round(state.player.maxHp * 0.12));
-      addToast(`藏品栏已满 ${state.relics.length}/${RELIC_CAP}，【${def.name}】转为 +25 源石锭与 12% 生命`, '#f59e0b');
+      addToast(`藏品栏已满 ${state.relics.length}/${relicCap()}，【${def.name}】转为 +25 源石锭与 12% 生命`, '#f59e0b');
       if (uiCallbacks.onHudUpdate) uiCallbacks.onHudUpdate(getHudSnapshot());
       return;
     }
@@ -1078,7 +1126,7 @@ window.ARK.Engine = (function () {
   function healPlayer(amt) {
     if (!state || amt <= 0) return;
     const p = state.player;
-    const mult = hasRelic('white_flower') ? 1.4 : 1;
+    const mult = (hasRelic('white_flower') ? 1.4 : 1) * (state.healMult || 1);
     const before = p.hp;
     p.hp = Math.min(p.maxHp, p.hp + amt * mult);
     const real = Math.round(p.hp - before);
@@ -1576,7 +1624,7 @@ window.ARK.Engine = (function () {
     }
 
     let title = def.endingTitle;
-    if (state.diffDef && state.diffId !== 'normal') title += ` [${state.diffDef.shortTag}]`;
+    if (state.diffDef && state.diffId !== 'cl0') title += ` [${state.diffDef.shortTag}]`;
     if (state.robbedKannott) title += ' · 「行商噩梦」';
     endRun(true, 'OPERATION CLEAR', title, def.endingDesc, boss.id);
   }
@@ -1639,8 +1687,11 @@ window.ARK.Engine = (function () {
         dmgStats: buildDmgStats(),
         hadEvolution: !!state.hadEvolution,
         robbedKannott: state.robbedKannott,
-        diffId: state.diffId || 'normal',
-        diffTag: (state.diffDef && state.diffDef.shortTag) || 'N0 标准',
+        diffId: state.diffId || 'cl0',
+        diffTag: (state.diffDef && state.diffDef.shortTag) || 'CL0',
+        contractWeight: state.contractWeight || 0,
+        contractCount: (state.contracts || []).length,
+        contractGradeName: (state.contractGrade && state.contractGrade.name) || '',
         challengeMode: state.challengeMode,
         endless: state.endless,
         orundumEarned: calcOrundum(victory)
@@ -1673,7 +1724,7 @@ window.ARK.Engine = (function () {
     state.lanes = lanes;
     state.laneTimer -= dt;
     if (state.laneTimer <= 0) {
-      state.laneTimer = 30;
+      state.laneTimer = 30 * (state.laneMult || 1);
       const prev = state.mainLane || 0;
       let best = prev;
       let bestScore = -1;
@@ -1994,12 +2045,13 @@ window.ARK.Engine = (function () {
         triggerEncounter(false);
         return;
       }
-      if (!state.timelineDone.bossWarn && state.time >= TIMELINE.boss - 3) {
+      const bossAt = TIMELINE.boss + (state.bossDelay || 0);
+      if (!state.timelineDone.bossWarn && state.time >= bossAt - 3) {
         state.timelineDone.bossWarn = true;
         window.ARK.Audio.bossWarn();
         if (uiCallbacks.onBossWarning) uiCallbacks.onBossWarning(getActiveBossDef());
       }
-      if (!state.timelineDone.boss && state.time >= TIMELINE.boss) {
+      if (!state.timelineDone.boss && state.time >= bossAt) {
         state.timelineDone.boss = true;
         spawnBoss();
       }
@@ -2172,17 +2224,17 @@ window.ARK.Engine = (function () {
         const pool = state.map.enemies;
         spawnEnemy(pool[pool.length - 1], true);
         // Deep into the run a single elite is not a threat any more
-        if (state.time > 300 || state.endless) spawnEnemy(pool[pool.length - 1], true);
+        if (state.time > (state.eliteDoubleEarly ? 180 : 300) || state.endless) spawnEnemy(pool[pool.length - 1], true);
         addToast('精英敌方单位已出现，击破掉落精英宝箱！', '#facc15');
       }
       // Surge waves: a steady trickle reads as "no pressure" even when the numbers are
       // high, so every ~80-105s the whole ring closes in at once.
       state.surgeTimer -= dt;
       if (state.surgeTimer <= 0) {
-        state.surgeTimer = state.time > 300 ? 78 : state.time > 150 ? 90 : 105;
+        state.surgeTimer = (state.time > 300 ? 78 : state.time > 150 ? 90 : 105) * (state.surgeCdMult || 1);
         const pool = state.map.enemies;
         const tier = state.time > 240 ? pool.length : Math.min(3, pool.length);
-        const count = Math.round((state.endless ? 20 : state.time > 300 ? 18 : state.time > 150 ? 14 : 10) * spMult);
+        const count = Math.round((state.endless ? 20 : state.time > 300 ? 18 : state.time > 150 ? 14 : 10) * spMult * (state.surgeMult || 1));
         for (let i = 0; i < count; i++) spawnEnemy(pool[Math.floor(Math.random() * tier)], false);
         addToast(`敌军集群突入！${count} 名单位正在合围`, '#f97316');
         window.ARK.Audio.bossWarn();
@@ -3639,7 +3691,7 @@ window.ARK.Engine = (function () {
     });
 
     // 战术轨道：栏位满了就不再出藏品卡（避免"拿了也用不上"）
-    const relicRoom = state.relics.length < RELIC_CAP;
+    const relicRoom = state.relics.length < relicCap();
     const relicPool = Object.keys(D.RELICS).filter((id) => id !== 'patriot_emblem' && !hasRelic(id));
     if (relicRoom && relicPool.length > 0 && choices.length < 3) {
       const rid = pickWeightedRelic(relicPool);
@@ -3647,7 +3699,7 @@ window.ARK.Engine = (function () {
       choices.push({
         kind: 'relic', id: rid,
         track: 'tactic',
-        slotText: `${state.relics.length}/${RELIC_CAP}`,
+        slotText: `${state.relics.length}/${relicCap()}`,
         title: rdef.name, subtitle: `藏品 · ${rdef.rarity}`, desc: rdef.desc, color: rdef.color
       });
     }
@@ -3782,8 +3834,8 @@ window.ARK.Engine = (function () {
   function buyShopRelic(id) {
     const def = window.ARK.DATA.RELICS[id];
     if (!def || state.ingots < def.price || hasRelic(id)) return false;
-    if (state.relics.length >= RELIC_CAP) {
-      addToast(`藏品栏已满 ${state.relics.length}/${RELIC_CAP}，本次采购取消`, '#f87171');
+    if (state.relics.length >= relicCap()) {
+      addToast(`藏品栏已满 ${state.relics.length}/${relicCap()}，本次采购取消`, '#f87171');
       return false;
     }
     state.ingots -= def.price;
@@ -3861,7 +3913,7 @@ window.ARK.Engine = (function () {
           : '罗德岛精英补给箱';
       const usedSup = Object.create(null);
       const usedRelic = Object.create(null);
-      const relicsFull = state.relics.length >= RELIC_CAP;
+      const relicsFull = state.relics.length >= relicCap();
       for (let i = 0; i < count; i++) {
         const supPool = Object.keys(state.supports).filter((id) => state.supports[id].level < 5 && !usedSup[id]);
         const relicPool = relicsFull
@@ -3969,14 +4021,16 @@ window.ARK.Engine = (function () {
       renderScale: Math.round(currentDpr * 100) / 100,
       renderPixels: canvas ? canvas.width * canvas.height : 0,
       perfCap: fpsCap,
-      relicCap: RELIC_CAP,
+      relicCap: relicCap(),
       mapId: state.mapId,
       mapName: state.map.name,
       hazardType: state.map.hazardType,
       yanMode: state.yanMode,
       yanTimer: Math.ceil(state.yanTimer),
-      diffId: state.diffId || 'normal',
-      diffTag: (state.diffDef && state.diffDef.shortTag) || 'N0 标准',
+      diffId: state.diffId || 'cl0',
+      diffTag: (state.diffDef && state.diffDef.shortTag) || 'CL0',
+      contractWeight: state.contractWeight || 0,
+      contractGrade: state.contractGrade ? { tag: state.contractGrade.tag, name: state.contractGrade.name, color: state.contractGrade.color } : null,
       squadId: state.squadId || null,
       squadName: (state.squadDef && state.squadDef.name) || '',
       squadTag: (state.squadDef && state.squadDef.tag) || '',
@@ -3989,7 +4043,7 @@ window.ARK.Engine = (function () {
       challengeMode: state.challengeMode,
       endless: state.endless,
       time: state.time,
-      timeToBoss: state.endless ? Math.max(0, Math.ceil(state.endlessBossTimer)) : Math.max(0, Math.ceil(TIMELINE.boss - state.time)),
+      timeToBoss: state.endless ? Math.max(0, Math.ceil(state.endlessBossTimer)) : Math.max(0, Math.ceil(TIMELINE.boss + (state.bossDelay || 0) - state.time)),
       kills: state.kills,
       ingots: state.ingots,
       level: state.level,
@@ -5360,7 +5414,7 @@ window.ARK.Engine = (function () {
         savedAt: Date.now(),
         mapId: state.mapId,
         leadId: state.leadId,
-        diffId: state.diffId || 'normal',
+        diffId: state.diffId || 'cl0',
         challengeMode: !!state.challengeMode,
         squadId: state.squadId || null,
         contracts: (state.contracts || []).slice(),
@@ -5436,7 +5490,7 @@ window.ARK.Engine = (function () {
     const D = window.ARK.DATA;
     if (!s || !D.MAPS[s.mapId] || !D.LEADS[s.leadId]) return false;
 
-    startRun(s.mapId, s.leadId, { diffId: s.diffId || (s.challengeMode ? 'hard' : 'normal'), challengeMode: !!s.challengeMode, squadId: s.squadId, contracts: s.contracts, meta: {} });
+    startRun(s.mapId, s.leadId, { squadId: s.squadId, contracts: s.contracts, meta: {} });
     state.endless = !!s.endless;
     state.endlessBossTimer = s.endlessBossTimer != null ? s.endlessBossTimer : 80;
     state.endlessBossCount = s.endlessBossCount || 0;

@@ -1106,7 +1106,7 @@ window.ARK.DATA = {
     { id: 'slayer_500', name: '千军横扫', desc: '单局击破数达到 500 名敌人', reward: 160, color: '#9ab3c2', icon: '斩' },
     { id: 'evo_master', name: '模组觉醒', desc: '单局内首次开启模组觉醒进化宝箱', reward: 180, color: '#c89b3c', icon: '★' },
     { id: 'rob_win', name: '行商噩梦', desc: '抢劫坎诺特并最终通关该局', reward: 240, color: '#f87171', icon: '劫' },
-    { id: 'challenge_clear', name: '突袭精锐', desc: '在突袭模式 [CHALLENGE] 下通关', reward: 260, color: '#fb923c', icon: '突' },
+    { id: 'challenge_clear', name: '合约精锐', desc: '签约至少 3 条危机合约并通关', reward: 260, color: '#fb923c', icon: '约' },
     { id: 'all_maps', name: '泰拉踏破', desc: '通关全部 4 张作战区域', reward: 320, color: '#facc15', icon: '冠' },
     { id: 'patriot_slayer', name: '不朽之盾', desc: '击败隐藏强敌「爱国者」', reward: 300, color: '#f59e0b', icon: '盾' },
     { id: 'endless_12m', name: '无尽行者', desc: '在无尽模式中存活满 12 分钟', reward: 280, color: '#c084fc', icon: '∞' }
@@ -1135,20 +1135,65 @@ window.ARK.DATA = {
     }
   ],
 
-  CONTRACTS: [
-    { id: 'hp_up', name: '强韧躯体', desc: '敌方生命 +25%', orundum: 0.18, color: '#ef4444' },
-    { id: 'atk_up', name: '锋锐武装', desc: '敌方攻击 +20%', orundum: 0.18, color: '#f97316' },
-    { id: 'spawn_up', name: '人海动员', desc: '敌方刷新速率 +20%，场上上限 +15', orundum: 0.20, color: '#a855f7' },
-    { id: 'no_medic', name: '禁疗条款', desc: '医疗 / 守护类支援无法编入', orundum: 0.22, color: '#22c55e' },
-    { id: 'sp_drain', name: '技力压制', desc: '技力自然回复 -30%，支援冷却 +15%', orundum: 0.18, color: '#38bdf8' },
-    { id: 'elite_rush', name: '精锐轮换', desc: '精英单位刷新间隔 -35%', orundum: 0.22, color: '#facc15' }
+  // 危机合约：不再限制签约条数，难度完全由签约词条的「权重」决定（见 CONTRACT_GRADES）。
+  // 每条词条按 Ⅰ/Ⅱ/Ⅲ 档细分，eff 里的乘区由 engine 统一结算。
+  CONTRACT_GROUPS: [
+    { id: 'life', name: '生存强化', en: 'VITALITY', color: '#ef4444' },
+    { id: 'atk', name: '火力强化', en: 'FIREPOWER', color: '#f97316' },
+    { id: 'mass', name: '数量压制', en: 'MASS', color: '#a855f7' },
+    { id: 'elite', name: '精锐调度', en: 'ELITE', color: '#facc15' },
+    { id: 'mobility', name: '机动施压', en: 'MOBILITY', color: '#38bdf8' },
+    { id: 'ban', name: '禁制条款', en: 'EMBARGO', color: '#94a3b8' }
   ],
 
-  DIFFICULTIES: [
-    { id: 'normal', name: 'N0 标准作战', shortTag: 'N0 标准', hpMult: 1.0, atkMult: 1.0, spdMult: 1.0, spawnMult: 1.0, bossCdMult: 1.0, orundumMult: 1.0, color: '#9ab3c2', desc: '均衡体验 · 适合熟悉干员与地图机制' },
-    { id: 'hard', name: 'N1 突袭作战', shortTag: 'N1 突袭', hpMult: 1.35, atkMult: 1.22, spdMult: 1.06, spawnMult: 1.12, bossCdMult: 0.90, orundumMult: 1.5, color: '#c89b3c', desc: '敌血1.35x · 敌攻1.22x · 合成玉1.5x' },
-    { id: 'extreme', name: 'N2 灾厄契约', shortTag: 'N2 灾厄', hpMult: 1.85, atkMult: 1.45, spdMult: 1.12, spawnMult: 1.24, bossCdMult: 0.82, orundumMult: 2.1, color: '#fb923c', desc: '敌血1.85x · 敌攻1.45x · 合成玉2.1x' },
-    { id: 'catastrophe', name: 'N3 绝境天灾', shortTag: 'N3 天灾', hpMult: 2.60, atkMult: 1.75, spdMult: 1.18, spawnMult: 1.36, bossCdMult: 0.75, orundumMult: 2.8, color: '#c94a44', desc: '敌血2.6x · 敌攻1.75x · 合成玉2.8x' }
+  CONTRACTS: [
+    // —— 生存强化 ——
+    { id: 'hp_1', group: 'life', tier: 1, weight: 1, name: '强韧躯体', desc: '敌方生命 +18%', orundum: 0.10, color: '#ef4444', eff: { enemyHp: 1.18 } },
+    { id: 'hp_2', group: 'life', tier: 2, weight: 2, name: '装甲重铸', desc: '敌方生命 +35%', orundum: 0.20, color: '#ef4444', eff: { enemyHp: 1.35 } },
+    { id: 'hp_3', group: 'life', tier: 3, weight: 3, name: '血肉壁垒', desc: '敌方生命 +60%', orundum: 0.32, color: '#ef4444', eff: { enemyHp: 1.60 } },
+    // —— 火力强化 ——
+    { id: 'atk_1', group: 'atk', tier: 1, weight: 1, name: '锋锐武装', desc: '敌方攻击 +15%', orundum: 0.10, color: '#f97316', eff: { enemyAtk: 1.15 } },
+    { id: 'atk_2', group: 'atk', tier: 2, weight: 2, name: '破甲弹头', desc: '敌方攻击 +30%', orundum: 0.18, color: '#f97316', eff: { enemyAtk: 1.30 } },
+    { id: 'atk_3', group: 'atk', tier: 3, weight: 3, name: '处刑指令', desc: '敌方攻击 +55%', orundum: 0.30, color: '#f97316', eff: { enemyAtk: 1.55 } },
+    // —— 数量压制 ——
+    { id: 'spawn_1', group: 'mass', tier: 1, weight: 1, name: '人海动员', desc: '刷新速率 +15%，场上上限 +12', orundum: 0.12, color: '#a855f7', eff: { spawnRate: 1.15, capBonus: 12 } },
+    { id: 'spawn_2', group: 'mass', tier: 2, weight: 2, name: '集群增援', desc: '刷新速率 +30%，场上上限 +25', orundum: 0.22, color: '#a855f7', eff: { spawnRate: 1.30, capBonus: 25 } },
+    { id: 'spawn_3', group: 'mass', tier: 3, weight: 3, name: '无尽潮汐', desc: '刷新速率 +50%，场上上限 +40', orundum: 0.34, color: '#a855f7', eff: { spawnRate: 1.50, capBonus: 40 } },
+    { id: 'surge_1', group: 'mass', tier: 2, weight: 2, name: '怪潮加压', desc: '怪潮间隔 -20%', orundum: 0.18, color: '#a855f7', eff: { surgeCd: 0.80 } },
+    { id: 'surge_2', group: 'mass', tier: 3, weight: 3, name: '怪潮连环', desc: '怪潮间隔 -35%，每波规模 +60%', orundum: 0.28, color: '#a855f7', eff: { surgeCd: 0.65, surgeMult: 1.60 } },
+    // —— 精锐调度 ——
+    { id: 'elite_1', group: 'elite', tier: 1, weight: 1, name: '精锐轮换', desc: '精英刷新间隔 -20%', orundum: 0.12, color: '#facc15', eff: { eliteGap: 0.80 } },
+    { id: 'elite_2', group: 'elite', tier: 2, weight: 2, name: '精锐密度', desc: '精英刷新间隔 -35%', orundum: 0.22, color: '#facc15', eff: { eliteGap: 0.65 } },
+    { id: 'elite_3', group: 'elite', tier: 3, weight: 3, name: '精锐常驻', desc: '精英间隔 -50%，双精英提前至 3 分钟', orundum: 0.32, color: '#facc15', eff: { eliteGap: 0.50, eliteDoubleEarly: 1 } },
+    { id: 'boss_1', group: 'elite', tier: 2, weight: 2, name: '战术压制', desc: 'Boss 技能冷却 -20%', orundum: 0.18, color: '#facc15', eff: { bossCd: 0.80 } },
+    { id: 'boss_2', group: 'elite', tier: 2, weight: 2, name: '提前接触', desc: 'Boss 提前 40 秒登场', orundum: 0.20, color: '#facc15', eff: { bossDelay: -40 } },
+    // —— 机动施压 ——
+    { id: 'spd_1', group: 'mobility', tier: 1, weight: 1, name: '疾行步频', desc: '敌方移速 +8%', orundum: 0.10, color: '#38bdf8', eff: { enemySpd: 1.08 } },
+    { id: 'spd_2', group: 'mobility', tier: 2, weight: 2, name: '冲锋号令', desc: '敌方移速 +16%', orundum: 0.18, color: '#38bdf8', eff: { enemySpd: 1.16 } },
+    { id: 'lane_1', group: 'mobility', tier: 2, weight: 2, name: '多线施压', desc: '主攻方向轮换加快 50%', orundum: 0.16, color: '#38bdf8', eff: { lane: 0.66 } },
+    // —— 禁制条款 ——
+    { id: 'no_medic', group: 'ban', tier: 2, weight: 2, name: '禁疗条款', desc: '医疗 / 守护类支援无法编入', orundum: 0.22, color: '#94a3b8', eff: { noMedic: 1 } },
+    { id: 'no_revive', group: 'ban', tier: 1, weight: 1, name: '孤注一掷', desc: '复活次数归零', orundum: 0.14, color: '#94a3b8', eff: { noRevive: 1 } },
+    { id: 'heal_cut', group: 'ban', tier: 2, weight: 2, name: '治疗抑制', desc: '自身治疗量 -40%', orundum: 0.18, color: '#94a3b8', eff: { heal: 0.60 } },
+    { id: 'sp_drain', group: 'ban', tier: 2, weight: 2, name: '技力压制', desc: '技力回复 -30%，支援冷却 +15%', orundum: 0.20, color: '#94a3b8', eff: { sp: 0.70, supCd: 1.15 } },
+    { id: 'sup_cut', group: 'ban', tier: 2, weight: 2, name: '编制压缩', desc: '支援位 -1', orundum: 0.18, color: '#94a3b8', eff: { supSlots: -1 } },
+    { id: 'relic_cut', group: 'ban', tier: 2, weight: 2, name: '战术紧缩', desc: '战术位 -2', orundum: 0.20, color: '#94a3b8', eff: { relicSlots: -2 } },
+    { id: 'hp_cut', group: 'ban', tier: 1, weight: 1, name: '体质削弱', desc: '最大生命 -12%', orundum: 0.12, color: '#94a3b8', eff: { ourHp: 0.88 } },
+    { id: 'dmg_cut', group: 'ban', tier: 2, weight: 2, name: '火力压制', desc: '我方伤害 -12%', orundum: 0.16, color: '#94a3b8', eff: { ourDmg: 0.88 } },
+    { id: 'ingot_cut', group: 'ban', tier: 1, weight: 1, name: '财政紧缩', desc: '初始源石锭 -8', orundum: 0.10, color: '#94a3b8', eff: { ingots: -8 } },
+    { id: 'xp_cut', group: 'ban', tier: 1, weight: 1, name: '经验抑制', desc: '经验获取 -20%', orundum: 0.10, color: '#94a3b8', eff: { xp: 0.80 } },
+    { id: 'pickup_cut', group: 'ban', tier: 1, weight: 1, name: '视野收束', desc: '拾取范围 -25%', orundum: 0.10, color: '#94a3b8', eff: { pickup: 0.75 } }
+  ],
+
+  // 威胁等级：由签约词条的 weight 之和推导，不再手动选 N0~N3
+  CONTRACT_GRADES: [
+    { lv: 0, minWeight: 0, tag: 'CL0', name: '常规作战', color: '#9ab3c2' },
+    { lv: 1, minWeight: 1, tag: 'CL1', name: '轻度封锁', color: '#38bdf8' },
+    { lv: 2, minWeight: 3, tag: 'CL2', name: '高压封锁', color: '#c89b3c' },
+    { lv: 3, minWeight: 6, tag: 'CL3', name: '灾厄契约', color: '#fb923c' },
+    { lv: 4, minWeight: 10, tag: 'CL4', name: '绝境天灾', color: '#f97316' },
+    { lv: 5, minWeight: 15, tag: 'CL5', name: '无解协议', color: '#ef4444' },
+    { lv: 6, minWeight: 21, tag: 'CL6', name: '湮灭阈值', color: '#c084fc' }
   ],
 
   ENCOUNTERS: [

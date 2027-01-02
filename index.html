@@ -19,7 +19,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="assets/operators/amiya_avatar.png" />
   <title>泰拉突围：集成协议 | 明日方舟同人原型</title>
-  <link rel="stylesheet" href="css/style.css?v=mydxwch0" />
+  <link rel="stylesheet" href="css/style.css?v=mydyjxu2" />
 </head>
 <body>
   <!-- Fullscreen Canvas -->
@@ -218,7 +218,7 @@
       <div id="map-tabs" class="map-tabs"></div>
       <section id="map-briefing" class="briefing-panel"></section>
 
-      <!-- 开局分队 + 危机合约（局前自选，最多 2 条合约） -->
+      <!-- 开局分队 + 危机合约（局前自选，合约条数不限，难度由词条权重推导） -->
       <section id="tactic-panel" class="tactic-panel">
         <div class="tactic-block">
           <div class="tactic-head mono">SQUAD DOCTRINE // 开局分队</div>
@@ -226,8 +226,8 @@
           <div id="squad-desc" class="tactic-desc">全队伤害 +18%，受到伤害 -6%</div>
         </div>
         <div class="tactic-block">
-          <div class="tactic-head mono">CONTINGENCY CONTRACT // 危机合约（最多 2 条）</div>
-          <div id="contract-selector" class="chip-row chip-row-contract"></div>
+          <div class="tactic-head mono">CONTINGENCY CONTRACT // 危机合约（条数不限 · 难度由词条决定）</div>
+          <div id="contract-selector" class="contract-groups"></div>
           <div id="contract-desc" class="tactic-desc mono">未签合约 · 结算 ×1.00</div>
         </div>
       </section>
@@ -236,8 +236,10 @@
         <div id="selected-lead-pill" class="selected-lead-pill"></div>
         <div class="prep-start-group">
           <div class="diff-wrap">
-            <div id="diff-selector" class="diff-selector"></div>
-            <div id="diff-desc" class="diff-desc mono">均衡体验 · 适合熟悉干员与地图机制</div>
+            <div id="contract-level" class="contract-level" title="威胁等级由已签危机合约的词条权重推导">
+              <span class="contract-level-tag mono">CL0</span>
+              <span class="contract-level-name">常规作战</span>
+            </div>
           </div>
           <button id="btn-start-run" class="btn btn-primary btn-lg btn-launch">
             MISSION START // 开始行动
@@ -576,11 +578,11 @@
     </div>
   </div>
 
-  <script src="js/data.js?v=mydxwch0"></script>
-  <script src="js/pixelart.js?v=mydxwch0"></script>
-  <script src="js/assets.js?v=mydxwch0"></script>
-  <script src="js/audio.js?v=mydxwch0"></script>
-  <script src="js/engine.js?v=mydxwch0"></script>
-  <script src="js/ui.js?v=mydxwch0"></script>
+  <script src="js/data.js?v=mydyjxu2"></script>
+  <script src="js/pixelart.js?v=mydyjxu2"></script>
+  <script src="js/assets.js?v=mydyjxu2"></script>
+  <script src="js/audio.js?v=mydyjxu2"></script>
+  <script src="js/engine.js?v=mydyjxu2"></script>
+  <script src="js/ui.js?v=mydyjxu2"></script>
 </body>
 </html>

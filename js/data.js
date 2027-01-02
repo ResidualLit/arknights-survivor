@@ -18,9 +18,8 @@ window.ARK.DATA = {
       hazardType: 'frost',
       hazardName: '源石冰晶',
       hazardDesc: '场地周期性浮现寒气扩散圈，踩入后移动速度降低 40%，需及时规避。',
-      bossId: 'frostnova',
-      hiddenBossId: 'patriot',
-      hiddenReqRelic: 'patriot_emblem',
+      // 双 Boss 随机路线：每把开局从池中随机锁定一位关底 Boss（无需信物解锁）
+      bossIds: ['frostnova', 'patriot'],
       enemies: ['slug', 'soldier', 'hound_pro', 'yeti_caster', 'snow_sniper', 'shield_captain'],
       elites: ['heavy_defender', 'elite_caster'],
       // 分阶段波次：at = 该阶段开始的秒数，pool = 本阶段可用常规怪，batch = 每批刷怪数，elites = 本阶段每轮精锐个数（0 = 不出精锐）
@@ -33,7 +32,7 @@ window.ARK.DATA = {
         { at: 200, name: '盾阵推进', pool: ['soldier', 'hound_pro', 'yeti_caster', 'snow_sniper', 'shield_captain'], batch: 3, elites: 1, note: '机动盾兵顶盾压上，精锐单位登场' },
         { at: 300, name: '全军压上', pool: ['slug', 'soldier', 'hound_pro', 'yeti_caster', 'snow_sniper', 'shield_captain'], batch: 4, elites: 2, note: '整合运动全线突入，精锐成对出现' }
       ],
-      summary: '整合运动徘徊的废墟雪原。可在此线通过「不期而遇」获取信物挑战隐藏强敌【爱国者】。'
+      summary: '整合运动徘徊的废墟雪原。关底强敌每把随机：或将迎战雪怪小队队长【霜星】，或直面温迪戈老兵【爱国者】。'
     },
     iberia: {
       id: 'iberia',
@@ -82,7 +81,8 @@ window.ARK.DATA = {
       hazardType: 'halo',
       hazardName: '光环共振区',
       hazardDesc: '场地随机刷新金色圣光圈，站入其中可获得 +45% 攻速与 +60% 技力回复加成。',
-      bossId: 'andoain',
+      // 双 Boss 随机路线：寻路者领袖或育婴圣堂的“圣徒”，每把随机其一压阵
+      bossIds: ['andoain', 'pope'],
       enemies: ['path_sniper', 'candy_cart', 'path_soldier', 'path_raider', 'sanctum_knight', 'path_caster'],
       elites: ['path_confectioner', 'sanctum_preacher', 'path_envoy', 'path_saboteur'],
       phases: [
@@ -93,7 +93,7 @@ window.ARK.DATA = {
         { at: 200, name: '圣堂介入', pool: ['path_raider', 'path_caster', 'sanctum_knight', 'candy_cart'], batch: 3, elites: 1, note: '圣堂剑士列阵，精锐单位登场' },
         { at: 300, name: '圣光审判', pool: ['path_sniper', 'candy_cart', 'path_soldier', 'path_raider', 'sanctum_knight', 'path_caster'], batch: 4, elites: 2, note: '寻路者与圣堂全线出动，精锐成对' }
       ],
-      summary: '大理石与光环交织的萨科塔圣城，敌方火力密集且擅长远程炮击。'
+      summary: '大理石与光环交织的萨科塔圣城，敌方火力密集且擅长远程炮击。关底强敌每把随机：寻路者【“殉道者”，安多恩】或育婴圣堂的【“圣徒”】。'
     },
     yan: {
       id: 'yan',
@@ -321,7 +321,7 @@ window.ARK.DATA = {
       res: 32,
       def: 18,
       icon: '霜',
-      endingTitle: '常规结局 · 凛冬的余温',
+      endingTitle: '雪原结局 · 凛冬的余温',
       endingDesc: '你在切尔诺伯格的寒风中击破了霜星，雪花静静覆盖了战场的痕迹。'
     },
     patriot: {
@@ -336,8 +336,8 @@ window.ARK.DATA = {
       res: 40,
       def: 42,
       icon: '博',
-      endingTitle: '隐藏结局 · 不屈的盾徽',
-      endingDesc: '凭着「破碎的盾徽」，你正面迎战并击败了温迪戈老兵博卓卡替。'
+      endingTitle: '冻土结局 · 不屈的盾徽',
+      endingDesc: '你在切尔诺伯格的风雪中正面击败了温迪戈老兵博卓卡替，残破的盾徽随他一同长眠雪原。'
     },
     isharmla: {
       id: 'isharmla',
@@ -368,6 +368,21 @@ window.ARK.DATA = {
       icon: '殉',
       endingTitle: '圣城结局 · 光之疑问',
       endingDesc: '圣城的光环归于宁静，安多恩在弹幕的余光中缓缓垂下了手中的铳。'
+    },
+    pope: {
+      id: 'pope',
+      name: '“圣徒”',
+      title: '拉特兰最初的圣徒 · 律法之始',
+      hp: 12400,
+      atk: 29,
+      speed: 54,
+      radius: 38,
+      color: '#f8fafc',
+      res: 42,
+      def: 34,
+      icon: '圣',
+      endingTitle: '圣堂结局 · 律法初启',
+      endingDesc: '育婴圣堂的钟声回荡，拉特兰最初的圣徒在圣光中归于沉寂，律法重归宁静。'
     },
     free: {
       id: 'free',
@@ -962,7 +977,7 @@ window.ARK.DATA = {
       color: '#f59e0b',
       price: 999,
       icon: '徽',
-      desc: '【剧情信物】生命上限 +25。切尔诺伯格关底 Boss 替换为隐藏强敌「爱国者」！'
+      desc: '【剧情信物】生命上限 +25。温迪戈老兵遗落的盾徽，持之如负其志。'
     },
     abyssal_compass: {
       id: 'abyssal_compass',
@@ -1728,7 +1743,7 @@ window.ARK.DATA = {
     { id: 'rob_win', name: '行商噩梦', desc: '抢劫坎诺特并最终通关该局', reward: 240, color: '#f87171', icon: '劫' },
     { id: 'challenge_clear', name: '合约精锐', desc: '签约至少 3 条危机合约并通关', reward: 260, color: '#fb923c', icon: '约' },
     { id: 'all_maps', name: '泰拉踏破', desc: '通关全部 4 张作战区域', reward: 320, color: '#facc15', icon: '冠' },
-    { id: 'patriot_slayer', name: '不朽之盾', desc: '击败隐藏强敌「爱国者」', reward: 300, color: '#f59e0b', icon: '盾' },
+    { id: 'patriot_slayer', name: '不朽之盾', desc: '击败冻土强敌「爱国者」', reward: 300, color: '#f59e0b', icon: '盾' },
     { id: 'endless_12m', name: '无尽行者', desc: '在无尽模式中存活满 12 分钟', reward: 280, color: '#c084fc', icon: '∞' }
   ],
 
@@ -1822,11 +1837,11 @@ window.ARK.DATA = {
       maps: ['chernobog'],
       title: '雪境的残响',
       badge: '不期而遇 · 关键事件',
-      text: '暴风雪停歇的瞬间，你在残破的铁盾旁发现了一枚刻着温迪戈纹章的金属盾徽。远处隐约传来沉重的行军脚步声……',
+      text: '暴风雪停歇的瞬间，你在残破的铁盾旁发现了一枚刻着温迪戈纹章的金属盾徽。风雪深处，沉重的行军脚步声与冰晶碎裂声交错回响……',
       choices: [
         {
           label: '拾取「破碎的盾徽」',
-          desc: '获得信物（生命+25），切尔诺伯格关底变为隐藏强敌【爱国者】',
+          desc: '获得信物（生命上限 +25），并回复 25% 生命值',
           effect: { relic: 'patriot_emblem', healPct: 0.25 }
         },
         {

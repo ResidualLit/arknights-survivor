@@ -412,11 +412,20 @@ window.ARK = window.ARK || {};
     });
 
     const m = D.MAPS[selectedMapId];
-    const boss = D.BOSSES[m.bossId];
+    const bossIds = (Array.isArray(m.bossIds) && m.bossIds.length) ? m.bossIds : [m.bossId];
+    const bosses = bossIds.map((id) => D.BOSSES[id]).filter(Boolean);
+    const boss = bosses[0];
+    const multiBoss = bosses.length > 1;
     const cleared = meta.clearedMaps.indexOf(m.id) !== -1;
     // 地图 PNG 还在加载时先不画像素底图，免得又是"旧素材闪一下再换新图"
     const mapPending = Assets.isPending ? Assets.isPending(`map_${m.id}`) : false;
     const mapBgSrc = Assets.getSrc(`map_${m.id}`) || (mapPending ? '' : (window.ARK.PixelArt && window.ARK.PixelArt.getMapTile(m.id) ? window.ARK.PixelArt.getMapTile(m.id).toDataURL() : ''));
+    const bossBoxInner = multiBoss
+      ? bosses.map((b) => {
+          const bsrc = Assets.getSrc(`boss_${b.id}`) || `assets/enemies/${b.id}.png`;
+          return `<span class="briefing-boss-slot" title="${b.title}"><img class="briefing-boss-img" src="${bsrc}" alt="${b.name}" onerror="this.style.visibility='hidden'"></span>`;
+        }).join('<i class="briefing-boss-or">或</i>')
+      : '';
     const bossSrc = Assets.getSrc(`boss_${boss.id}`) || `assets/enemies/${boss.id}.png`;
     // 敌人图统一尺寸的固定框：立绘未加载完也保留同样的 28px 图标位（img 直接指向资源路径，
     // 加载完成后浏览器自己补上画面；加载失败才显示首字占位），避免"有时候没有立绘、框随名字长短变形"
@@ -442,7 +451,7 @@ window.ARK = window.ARK || {};
             ${cleared ? '<span class="briefing-badge cleared">✓ 已通关</span>' : ''}
           </div>
         </div>
-        <div class="briefing-boss-box" style="border-color:${boss.color}"><img class="briefing-boss-img" src="${bossSrc}" alt="${boss.name}" onerror="this.style.visibility='hidden'"></div>
+        <div class="briefing-boss-box${multiBoss ? ' multi' : ''}" style="border-color:${boss.color}">${multiBoss ? `<em class="briefing-boss-tag">随机其一</em>${bossBoxInner}` : `<img class="briefing-boss-img" src="${bossSrc}" alt="${boss.name}" onerror="this.style.visibility='hidden'">`}</div>
       </div>
       <div class="briefing-grid">
         <div class="info-block" style="border-left-color:${m.accent}">
@@ -450,7 +459,7 @@ window.ARK = window.ARK || {};
           <span>${m.hazardDesc}</span>
         </div>
         <div class="info-block talent">
-          <b>关底强敌 · ${boss.name}${m.hiddenBossId ? ' / 隐藏：爱国者' : ''}</b>
+          <b>关底强敌 · ${multiBoss ? `随机其一：${bosses.map((b) => b.name).join(' / ')}` : boss.name}</b>
           <span>${m.summary}</span>
         </div>
       </div>

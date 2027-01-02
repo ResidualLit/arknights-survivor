@@ -32,10 +32,11 @@
 
 | 名称 | 文件名 |
 | :--- | :--- |
-| 霜星（切尔诺伯格 Boss） | `frostnova.png` |
-| 爱国者（切尔诺伯格隐藏 Boss） | `patriot.png` |
+| 霜星（切尔诺伯格 Boss 之一，随机池） | `frostnova.png` |
+| 爱国者（切尔诺伯格 Boss 之一，随机池） | `patriot.png` |
 | 伊莎玛拉投影（伊比利亚 Boss） | `isharmla.png` |
-| “殉道者”，安多恩（拉特兰 Boss） | `andoain.png` |
+| “殉道者”，安多恩（拉特兰 Boss 之一，随机池） | `andoain.png` |
+| “圣徒”（拉特兰 Boss 之一，随机池，官方 spine `1567_pope`） | `pope.png` |
 | “自在”（炎国 Boss） | `free.png` |
 | 切尔诺伯格常规 | `slug.png` 源石虫 · `soldier.png` 士兵 · `hound_pro.png` 猎狗 · `yeti_caster.png` 雪怪术师 · `snow_sniper.png` 雪怪狙击手 · `shield_captain.png` 机动盾兵 |
 | 切尔诺伯格精锐 | `heavy_defender.png` 重装防御者 · `elite_caster.png` 高阶术师 |

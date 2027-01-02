@@ -44,8 +44,17 @@ Object.entries(D.MAPS || {}).forEach(([id, map]) => {
     if (!has(D.ENEMIES, e)) problems.push(`map ${id}: unknown elite "${e}"`);
     else if (D.ENEMIES[e].tier !== 'elite') problems.push(`map ${id}: elite "${e}" is not tier=elite`);
   });
-  if (map.boss && !has(D.BOSSES, map.boss)) problems.push(`map ${id}: unknown boss "${map.boss}"`);
-  if (map.hiddenBoss && !has(D.BOSSES, map.hiddenBoss)) problems.push(`map ${id}: unknown hiddenBoss "${map.hiddenBoss}"`);
+  // 关底 Boss：支持单 Boss（bossId）或双 Boss 随机池（bossIds，每把开局随机锁定一位）
+  const bossPool = Array.isArray(map.bossIds) && map.bossIds.length ? map.bossIds : (map.bossId ? [map.bossId] : []);
+  if (!bossPool.length) problems.push(`map ${id}: missing bossId / bossIds`);
+  bossPool.forEach((bid) => {
+    if (!has(D.BOSSES, bid)) problems.push(`map ${id}: unknown boss "${bid}"`);
+  });
+  if (Array.isArray(map.bossIds)) {
+    if (map.bossIds.length < 2) problems.push(`map ${id}: bossIds pool needs at least 2 bosses`);
+    if (new Set(map.bossIds).size !== map.bossIds.length) problems.push(`map ${id}: duplicate bossIds entry`);
+  }
+  if (map.hiddenBossId || map.hiddenReqRelic) problems.push(`map ${id}: legacy hiddenBossId/hiddenReqRelic is no longer supported (use bossIds pool)`);
   if (!map.bg) problems.push(`map ${id}: missing bg colour`);
   // 分阶段波次：时间必须递增、池子里的兵种必须存在、且不能包含精锐
   let lastAt = -1;
@@ -79,6 +88,18 @@ Object.entries(D.ENEMIES || {}).forEach(([id, e]) => {
   if (!target.summonedOnly) problems.push(`enemy ${id}: splitOnDeath target "${sp.id}" must be marked summonedOnly`);
   if (target.splitOnDeath) problems.push(`enemy ${id}: splitOnDeath target "${sp.id}" must not split again`);
 });
+// Boss 完整性：每个 Boss 都要有结局文案，并且仓库里必须有对应的官方 Q 版立绘 PNG
+(function checkBosses() {
+  Object.entries(D.BOSSES || {}).forEach(([id, b]) => {
+    if (b.id !== id) problems.push(`boss ${id}: id field "${b.id}" mismatch`);
+    if (!b.name || !b.title) problems.push(`boss ${id}: missing name/title`);
+    if (!b.endingTitle || !b.endingDesc) problems.push(`boss ${id}: missing endingTitle/endingDesc`);
+    const png = path.join(__dirname, '..', 'assets', 'enemies', `${id}.png`);
+    if (!fs.existsSync(png)) problems.push(`boss ${id}: missing sprite assets/enemies/${id}.png`);
+    else if (fs.statSync(png).size < 500) problems.push(`boss ${id}: sprite assets/enemies/${id}.png looks empty`);
+  });
+})();
+
 // 相同立绘 / 相同名字被两只不同敌人复用，说明又走回“换色/换名复用同一张图”的老路
 (function checkEnemyUniqueness() {
   const byName = {};

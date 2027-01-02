@@ -633,6 +633,9 @@ window.ARK.Engine = (function () {
     const contractOrundum = 1 + contractOrundumSum;
     const maxHp = Math.round((lead.hp + (meta.hp || 0) * 15) * ((squadDef && squadDef.hpMult) || 1) * eff.ourHp);
     const startIngots = Math.max(0, 12 + (meta.ingot || 0) * 8 + ((squadDef && squadDef.ingots) || 0) + eff.ingots);
+    // 双 Boss 随机路线：开局即从地图 Boss 池里随机锁定本把关底（中途不回滚，Boss 警告/血条/结局都认这一位）
+    const bossPool = (Array.isArray(map.bossIds) && map.bossIds.length) ? map.bossIds : [map.bossId];
+    const runBossId = bossPool[Math.floor(Math.random() * bossPool.length)] || bossPool[0];
 
     state = {
       running: true,
@@ -690,6 +693,7 @@ window.ARK.Engine = (function () {
 
       mapId,
       map,
+      runBossId,
       leadId,
       leadDef: lead,
       time: 0,
@@ -1160,7 +1164,7 @@ window.ARK.Engine = (function () {
     } else if (id === 'patriot_emblem') {
       p.maxHp += 25;
       healPlayer(25);
-      addToast('获得信物【破碎的盾徽】· 隐藏强敌已锁定！', '#f59e0b');
+      addToast('获得信物【破碎的盾徽】· 生命上限 +25！', '#f59e0b');
     } else {
       const md = def.mods;
       if (md && md.hpMax) {
@@ -2045,8 +2049,7 @@ window.ARK.Engine = (function () {
       const id = ids[state.endlessBossCount % ids.length];
       return window.ARK.DATA.BOSSES[id];
     }
-    const useHidden = map.hiddenBossId && map.hiddenReqRelic && hasRelic(map.hiddenReqRelic);
-    const bossId = useHidden ? map.hiddenBossId : map.bossId;
+    const bossId = state.runBossId || map.bossId;
     return window.ARK.DATA.BOSSES[bossId];
   }
 
@@ -3497,6 +3500,16 @@ window.ARK.Engine = (function () {
             p.inHazardSlow = true;
           }
         }
+      } else if (z.type === 'holy_ritual') {
+        // 启圣仪式：站在仪式区内持续受到真实伤害（无需敌方命中判定，直接扣血）
+        z.tick -= dt;
+        if (z.life > 0 && z.tick <= 0) {
+          z.tick = 0.5;
+          if (dist(p.x, p.y, z.x, z.y) < z.r) {
+            hurtPlayer(z.dmg || 7, 0);
+            spawnBurst(p.x, p.y, '#fde047', 6, 90);
+          }
+        }
       }
 
       if (z.life <= 0) state.zones.splice(i, 1);
@@ -3665,6 +3678,13 @@ window.ARK.Engine = (function () {
         addToast('【安多恩 · 二阶段】“圣光裁决！”——弹幕圣环展开！', '#facc15');
         fireRing(b.x, b.y, 20, 250, '#fde047', 16);
         for (let k = 0; k < 3; k++) state.zones.push({ type: 'mortar', x: p.x + (Math.random() - 0.5) * 180, y: p.y + (Math.random() - 0.5) * 180, r: 80, life: 1.15, maxLife: 1.15, dmg: 22, color: '#c89b3c' });
+      } else if (b.id === 'pope') {
+        addToast('【“圣徒” · 二阶段】“寻根圣事！”——圣光仪式覆盖战场！', '#fde047');
+        fireRing(b.x, b.y, 20, 215, '#fef9c3', 15);
+        for (let k = 0; k < 3; k++) {
+          const ang = (k * Math.PI * 2) / 3 + state.time * 0.3;
+          state.zones.push({ type: 'holy_ritual', x: p.x + Math.cos(ang) * 96, y: p.y + Math.sin(ang) * 96, r: 88, life: 3.0, maxLife: 3.0, dmg: 7, tick: 0.35, color: '#fde047' });
+        }
       } else if (b.id === 'free') {
         state.yanMode = state.yanMode === 'bright' ? 'dark' : 'bright';
         addToast(`【自在 · 二阶段】“晦明颠倒！”——阵势切换为【${state.yanMode === 'bright' ? '明' : '晦'}】！`, '#e8eaed');
@@ -3723,6 +3743,29 @@ window.ARK.Engine = (function () {
             state.zones.push({ type: 'mortar', x: p.x + (Math.random() - 0.5) * 160, y: p.y + (Math.random() - 0.5) * 160, r: 78, life: 1.2, maxLife: 1.2, dmg: 22, color: '#f59e0b' });
           }
           fireAimedFan(b.x, b.y, p.x, p.y, 5, 0.14, 340, '#fbbf24', 16);
+        }
+      } else if (b.id === 'pope') {
+        if (b.patternIdx === 0) {
+          // 启圣仪式：在玩家脚下及周边降下 3×3 格金色仪式区，持续造成真实伤害
+          const n = b.phase === 2 ? 3 : 2;
+          for (let k = 0; k < n; k++) {
+            const ox = k === 0 ? 0 : (Math.random() - 0.5) * 210;
+            const oy = k === 0 ? 0 : (Math.random() - 0.5) * 210;
+            const life = b.phase === 2 ? 3.0 : 2.5;
+            state.zones.push({ type: 'holy_ritual', x: p.x + ox, y: p.y + oy, r: 86, life, maxLife: life, dmg: 7, tick: 0.45, color: '#fde047' });
+          }
+        } else if (b.patternIdx === 1) {
+          // 三重圣光：二阶段三道不同弹速的法术散射，连续命中同一目标
+          if (b.phase === 2) {
+            fireAimedFan(b.x, b.y, p.x, p.y, 3, 0.12, 340, '#fef9c3', 16);
+            fireAimedFan(b.x, b.y, p.x, p.y, 3, 0.12, 290, '#fde68a', 16);
+            fireAimedFan(b.x, b.y, p.x, p.y, 3, 0.12, 240, '#fef08a', 16);
+          } else {
+            fireAimedFan(b.x, b.y, p.x, p.y, 5, 0.16, 290, '#fef9c3', 18);
+          }
+        } else {
+          fireRing(b.x, b.y, b.phase === 2 ? 22 : 14, 205, '#fde68a', 15);
+          if (b.phase === 2) fireRing(b.x, b.y, 14, 150, '#ffffff', 14);
         }
       } else if (b.id === 'free') {
         const col1 = b.patternIdx % 2 === 0 ? '#10b981' : '#ef4444';
@@ -4943,6 +4986,33 @@ window.ARK.Engine = (function () {
       bob: state.playerMoving ? Math.sin(state.time * 14) * 2.5 : Math.sin(state.time * 4) * 1
     });
 
+    // 主控干员头顶常驻绿色血条（黑边 + 暗绿底槽 + 亮绿血量，护盾存在时上方叠青色护盾条）
+    {
+      const hpRatio = Math.max(0, Math.min(1, p.hp / p.maxHp));
+      const barW = Math.max(44, p.radius * 2.6);
+      const barH = 5;
+      const barX = p.x - barW / 2;
+      const barY = p.y - p.radius - 26;
+      ctx.save();
+      ctx.fillStyle = 'rgba(0,0,0,0.72)';
+      ctx.fillRect(barX - 1.5, barY - 1.5, barW + 3, barH + 3);
+      ctx.fillStyle = '#14532d';
+      ctx.fillRect(barX, barY, barW, barH);
+      ctx.fillStyle = '#22c55e';
+      ctx.fillRect(barX, barY, barW * hpRatio, barH);
+      ctx.fillStyle = 'rgba(134,239,172,0.85)';
+      ctx.fillRect(barX, barY, barW * hpRatio, 1.5);
+      if (p.shield > 0) {
+        const shRatio = Math.max(0, Math.min(1, p.shield / p.maxHp));
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(barX, barY - 3.5, barW * shRatio, 2.5);
+      }
+      ctx.strokeStyle = 'rgba(240,253,244,0.8)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(barX - 0.5, barY - 0.5, barW + 1, barH + 1);
+      ctx.restore();
+    }
+
     if (p.shield > 0) {
       ctx.beginPath();
       ctx.arc(p.x, p.y, p.radius + 8, 0, Math.PI * 2);
@@ -5663,6 +5733,52 @@ window.ARK.Engine = (function () {
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
+      } else if (z.type === 'holy_ritual') {
+        // 启圣仪式：3×3 格金色圣光区，四角圣徽 + 中心脉动圣环与旋转菱形印记
+        const s = z.r * 0.86;
+        const br = Math.min(20, s * 0.34);
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, z.life / 0.5) * (0.82 + 0.18 * Math.sin(state.time * 8 + i));
+        // 橙红警示底 + 白金边框：在拉特兰金色地砖/红色长廊上也能一眼辨认出危险区
+        ctx.fillStyle = 'rgba(255, 196, 54, 0.20)';
+        ctx.fillRect(-s, -s, s * 2, s * 2);
+        ctx.strokeStyle = 'rgba(0, 0, 0, 0.55)';
+        ctx.lineWidth = 7;
+        ctx.strokeRect(-s, -s, s * 2, s * 2);
+        ctx.strokeStyle = '#fff7ed';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(-s, -s, s * 2, s * 2);
+        ctx.strokeStyle = '#fb923c';
+        ctx.lineWidth = 5.5;
+        const hcorners = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+        ctx.beginPath();
+        for (let k = 0; k < 4; k++) {
+          const sx = hcorners[k][0], sy = hcorners[k][1];
+          ctx.moveTo(sx * s, sy * (s - br));
+          ctx.lineTo(sx * s, sy * s);
+          ctx.lineTo(sx * (s - br), sy * s);
+        }
+        ctx.stroke();
+        // 斜十字警示纹
+        ctx.strokeStyle = 'rgba(255, 247, 237, 0.42)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-s * 0.56, -s * 0.56); ctx.lineTo(s * 0.56, s * 0.56);
+        ctx.moveTo(s * 0.56, -s * 0.56); ctx.lineTo(-s * 0.56, s * 0.56);
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(255, 247, 237, 0.92)';
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(0, 0, s * 0.46, 0, Math.PI * 2); ctx.stroke();
+        ctx.save();
+        ctx.rotate(state.time * 1.4 + i);
+        const ds = s * 0.3;
+        ctx.fillStyle = 'rgba(251, 146, 60, 0.55)';
+        ctx.strokeStyle = '#fff7ed';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(0, -ds); ctx.lineTo(ds, 0); ctx.lineTo(0, ds); ctx.lineTo(-ds, 0); ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        ctx.restore();
+        ctx.restore();
       } else if (z.type === 'mortar') {
         const mainCol = z.color || '#ef4444';
         ctx.fillStyle = 'rgba(239,68,68,0.14)';
@@ -5777,6 +5893,7 @@ window.ARK.Engine = (function () {
         v: 1,
         savedAt: Date.now(),
         mapId: state.mapId,
+        runBossId: state.runBossId,
         leadId: state.leadId,
         diffId: state.diffId || 'cl0',
         challengeMode: !!state.challengeMode,
@@ -5856,6 +5973,7 @@ window.ARK.Engine = (function () {
     if (!s || !D.MAPS[s.mapId] || !D.LEADS[s.leadId]) return false;
 
     startRun(s.mapId, s.leadId, { squadId: s.squadId, contracts: s.contracts, meta: {} });
+    if (s.runBossId && D.BOSSES[s.runBossId] && (!Array.isArray(state.map.bossIds) || state.map.bossIds.indexOf(s.runBossId) >= 0 || state.map.bossId === s.runBossId)) state.runBossId = s.runBossId;
     state.endless = !!s.endless;
     state.endlessBossTimer = s.endlessBossTimer != null ? s.endlessBossTimer : 80;
     state.endlessBossCount = s.endlessBossCount || 0;

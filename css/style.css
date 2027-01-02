@@ -2842,6 +2842,43 @@ kbd {
   justify-content: center;
   padding: 4px;
 }
+.briefing-boss-box.multi {
+  position: relative;
+  width: auto;
+  gap: 2px;
+  padding: 10px 6px 4px;
+}
+.briefing-boss-box.multi .briefing-boss-img {
+  width: 56px;
+  height: 56px;
+}
+.briefing-boss-slot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.briefing-boss-or {
+  font-style: normal;
+  font-size: 10px;
+  color: var(--muted);
+  margin: 0 1px;
+}
+.briefing-boss-tag {
+  position: absolute;
+  top: -9px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 16px;
+  padding: 0 6px;
+  white-space: nowrap;
+  color: #facc15;
+  background: #1c1917;
+  border: 1px solid rgba(250, 204, 21, 0.75);
+  border-radius: 2px;
+}
 .briefing-boss-img {
   width: 68px;
   height: 68px;

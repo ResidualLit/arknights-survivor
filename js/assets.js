@@ -190,13 +190,13 @@ window.ARK.Assets = (function () {
       let drawMult;
       let yLift;
       if (isBoss) {
-        drawMult = isHiImg ? 2.95 : 2.75;
+        drawMult = isHiImg ? 3.4 : 3.1;
         yLift = 0.36;
       } else if (key.startsWith('op_')) {
         drawMult = isHiImg ? (img.naturalWidth <= 128 ? 3.05 : 3.2) : 2.75;
         yLift = isHiImg ? 0.42 : 0.22;
       } else if (key.startsWith('enemy_')) {
-        drawMult = isHiImg ? 2.75 : (isHiRes ? 2.75 : 2.25);
+        drawMult = isHiImg ? 3.3 : (isHiRes ? 3.3 : 2.6);
         yLift = isHiImg ? 0.30 : 0.22;
       } else {
         drawMult = isHiRes ? 2.75 : 2.25;

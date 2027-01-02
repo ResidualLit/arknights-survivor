@@ -27,7 +27,7 @@ window.ARK.DATA = {
       phases: [
         { at: 0, name: '源石虫潮', pool: ['slug'], batch: 1, elites: 0, note: '源石虫从废墟缝隙里涌出' },
         { at: 45, name: '巡逻小队', pool: ['slug', 'soldier'], batch: 1, elites: 0, note: '整合运动巡逻队进场' },
-        { at: 95, name: '猎犬突袭', pool: ['slug', 'soldier', 'hound_pro'], batch: 2, elites: 0, note: '猎狗pro 高速扑咬' },
+        { at: 95, name: '猎犬突袭', pool: ['slug', 'soldier', 'hound_pro'], batch: 2, elites: 0, note: '猎狗高速扑咬' },
         { at: 145, name: '雪原枪线', pool: ['soldier', 'hound_pro', 'yeti_caster', 'snow_sniper'], batch: 2, elites: 0, note: '雪怪术师与狙击手开始远程压制' },
         { at: 200, name: '重装推进', pool: ['soldier', 'hound_pro', 'yeti_caster', 'snow_sniper', 'heavy_defender'], batch: 3, elites: 1, note: '重装防御者压上，精锐单位登场' },
         { at: 300, name: '全军压上', pool: ['slug', 'soldier', 'hound_pro', 'yeti_caster', 'snow_sniper', 'heavy_defender'], batch: 4, elites: 2, note: '整合运动全线突入，精锐成对出现' }
@@ -55,11 +55,11 @@ window.ARK.DATA = {
       enemies: ['sea_runner', 'sea_born', 'sea_floater', 'deep_tracer', 'deep_spitter', 'sea_reefer'],
       elites: ['reef_alpha', 'tide_caller'],
       phases: [
-        { at: 0, name: '潮汐爬行体', pool: ['sea_runner'], batch: 1, elites: 0, note: '深溟猎食者贴着礁石窜上来' },
-        { at: 45, name: '溟生体浮现', pool: ['sea_runner', 'sea_born'], batch: 1, elites: 0, note: '拟态溟生体成形' },
-        { at: 95, name: '深海游弋', pool: ['sea_runner', 'sea_born', 'sea_floater'], batch: 2, elites: 0, note: '深海浮游者发射追踪弹' },
-        { at: 145, name: '引痕者入场', pool: ['sea_born', 'sea_floater', 'deep_tracer', 'deep_spitter'], batch: 2, elites: 0, note: '深溟引痕者与喷溅者压上' },
-        { at: 200, name: '裂礁者登岸', pool: ['deep_tracer', 'deep_spitter', 'sea_reefer', 'sea_floater'], batch: 3, elites: 1, note: '重甲裂礁者登岸，精锐单位出现' },
+        { at: 0, name: '潮汐爬行体', pool: ['sea_runner'], batch: 1, elites: 0, note: '壳海狂奔者贴着礁石窜上来' },
+        { at: 45, name: '溟生体浮现', pool: ['sea_runner', 'sea_born'], batch: 1, elites: 0, note: '底海滑动者成形' },
+        { at: 95, name: '深海游弋', pool: ['sea_runner', 'sea_born', 'sea_floater'], batch: 2, elites: 0, note: '浮海飘航者发射追踪弹' },
+        { at: 145, name: '引痕者入场', pool: ['sea_born', 'sea_floater', 'deep_tracer', 'deep_spitter'], batch: 2, elites: 0, note: '钵海收割者与喷溅者压上' },
+        { at: 200, name: '囊海爬行者登岸', pool: ['deep_tracer', 'deep_spitter', 'sea_reefer', 'sea_floater'], batch: 3, elites: 1, note: '重甲囊海爬行者登岸，精锐单位出现' },
         { at: 300, name: '海嗣倾巢', pool: ['sea_runner', 'sea_born', 'sea_floater', 'deep_tracer', 'deep_spitter', 'sea_reefer'], batch: 4, elites: 2, note: '海嗣全线涌岸，精锐成对' }
       ],
       summary: '被海嗣与溟痕吞噬的潮湿礁岸，擅长高速突袭与精神损伤压制。'
@@ -85,11 +85,11 @@ window.ARK.DATA = {
       enemies: ['gunner', 'dessert_cart', 'sweet_merchant', 'nb_knight', 'notarial_knight', 'artillery_sankta'],
       elites: ['nb_knight_elite', 'fallen_angel'],
       phases: [
-        { at: 0, name: '圣城铳线', pool: ['gunner'], batch: 1, elites: 0, note: '拉特兰铳手在回廊尽头架枪' },
-        { at: 45, name: '甜点爆破', pool: ['gunner', 'dessert_cart'], batch: 1, elites: 0, note: '甜点爆破车踩着油门冲过来' },
-        { at: 95, name: '巡礼骑士', pool: ['gunner', 'dessert_cart', 'nb_knight'], batch: 2, elites: 0, note: '圣城巡礼骑士持剑突进' },
-        { at: 145, name: '公证所介入', pool: ['nb_knight', 'notarial_knight', 'sweet_merchant'], batch: 2, elites: 0, note: '公证所骑士与甜品商混编压上' },
-        { at: 200, name: '重炮压制', pool: ['notarial_knight', 'artillery_sankta', 'sweet_merchant'], batch: 3, elites: 1, note: '重炮萨科塔红圈炮击，精锐单位登场' },
+        { at: 0, name: '圣城铳线', pool: ['gunner'], batch: 1, elites: 0, note: '无胄盟弩手在回廊尽头架枪' },
+        { at: 45, name: '甜点爆破', pool: ['gunner', 'dessert_cart'], batch: 1, elites: 0, note: '无人爆破艇踩着油门冲过来' },
+        { at: 95, name: '巡礼骑士', pool: ['gunner', 'dessert_cart', 'nb_knight'], batch: 2, elites: 0, note: '持盾独立骑士持剑突进' },
+        { at: 145, name: '公证所介入', pool: ['nb_knight', 'notarial_knight', 'sweet_merchant'], batch: 2, elites: 0, note: '沸血骑士团学徒与甜品商混编压上' },
+        { at: 200, name: '重炮压制', pool: ['notarial_knight', 'artillery_sankta', 'sweet_merchant'], batch: 3, elites: 1, note: '无胄盟清扫小队红圈炮击，精锐单位登场' },
         { at: 300, name: '圣光审判', pool: ['gunner', 'dessert_cart', 'sweet_merchant', 'nb_knight', 'notarial_knight', 'artillery_sankta'], batch: 4, elites: 2, note: '拉特兰全线出动，精锐成对' }
       ],
       summary: '大理石与光环交织的萨科塔圣城，敌方火力密集且擅长远程炮击。'
@@ -114,10 +114,10 @@ window.ARK.DATA = {
       enemies: ['ink_spirit', 'vessel_ghost', 'ink_wave', 'free_phantom', 'celadon_teapot', 'rock_crab'],
       elites: ['scroll', 'redwood_weight'],
       phases: [
-        { at: 0, name: '墨魉群聚', pool: ['ink_spirit'], batch: 1, elites: 0, note: '墨魉像潮水一样从卷轴里渗出来' },
-        { at: 45, name: '器鬼出匣', pool: ['ink_spirit', 'vessel_ghost'], batch: 1, elites: 0, note: '器鬼吐着墨弹飘出来' },
-        { at: 95, name: '墨浪翻卷', pool: ['ink_spirit', 'vessel_ghost', 'ink_wave'], batch: 2, elites: 0, note: '墨浪成团拍击，远程火力成形' },
-        { at: 145, name: '画中之物', pool: ['ink_wave', 'free_phantom', 'celadon_teapot'], batch: 2, elites: 0, note: '自在幻影与青瓷茶器入画' },
+        { at: 0, name: '妖怪群聚', pool: ['ink_spirit'], batch: 1, elites: 0, note: '妖怪像潮水一样从卷轴里渗出来' },
+        { at: 45, name: '木制瑞印出匣', pool: ['ink_spirit', 'vessel_ghost'], batch: 1, elites: 0, note: '木制瑞印吐着墨弹飘出来' },
+        { at: 95, name: '身观翻卷', pool: ['ink_spirit', 'vessel_ghost', 'ink_wave'], batch: 2, elites: 0, note: '身观成团拍击，远程火力成形' },
+        { at: 145, name: '画中之物', pool: ['ink_wave', 'free_phantom', 'celadon_teapot'], batch: 2, elites: 0, note: '小说卷轴与俗心入画' },
         { at: 200, name: '磐蟹镇场', pool: ['free_phantom', 'celadon_teapot', 'rock_crab'], batch: 3, elites: 1, note: '重甲磐蟹镇场，精锐单位出场' },
         { at: 300, name: '墨尽天明', pool: ['ink_spirit', 'vessel_ghost', 'ink_wave', 'free_phantom', 'celadon_teapot', 'rock_crab'], batch: 4, elites: 2, note: '画中百灶全军压上，精锐成对' }
       ],
@@ -131,8 +131,8 @@ window.ARK.DATA = {
   ENEMIES: {
     // ===== 切尔诺伯格 · 冻土废墟（整合运动 / 雪怪小队）=====
     slug: { id: 'slug', name: '源石虫', tier: 'fodder', hp: 32, atk: 8, speed: 92, radius: 13, color: '#eab308', xp: 10, res: 0, def: 0, icon: '虫' },
-    soldier: { id: 'soldier', name: '整合运动士兵', tier: 'fodder', hp: 62, atk: 12, speed: 70, radius: 15, color: '#94a3b8', xp: 15, res: 0, def: 5, icon: '兵' },
-    hound_pro: { id: 'hound_pro', name: '猎狗pro', tier: 'fodder', hp: 46, atk: 10, speed: 138, radius: 13, color: '#f97316', xp: 12, res: 0, def: 0, icon: '犬' },
+    soldier: { id: 'soldier', name: '士兵', tier: 'fodder', hp: 62, atk: 12, speed: 70, radius: 15, color: '#94a3b8', xp: 15, res: 0, def: 5, icon: '兵' },
+    hound_pro: { id: 'hound_pro', name: '猎狗', tier: 'fodder', hp: 46, atk: 10, speed: 138, radius: 13, color: '#f97316', xp: 12, res: 0, def: 0, icon: '犬' },
     yeti_caster: { id: 'yeti_caster', name: '雪怪术师', tier: 'ranged', hp: 85, atk: 13, speed: 54, radius: 16, color: '#38bdf8', xp: 24, res: 25, def: 4, ranged: true, shootCd: 2.6, projSpeed: 210, projColor: '#7dd3fc', icon: '术' },
     snow_sniper: {
       id: 'snow_sniper', name: '雪怪狙击手', tier: 'ranged',
@@ -141,7 +141,7 @@ window.ARK.DATA = {
     },
     heavy_defender: { id: 'heavy_defender', name: '重装防御者', tier: 'tank', hp: 185, atk: 18, speed: 44, radius: 21, color: '#64748b', xp: 34, res: 0, def: 32, ingotChance: 0.45, icon: '盾' },
     shield_captain: {
-      id: 'shield_captain', name: '重装防御组长', tier: 'elite',
+      id: 'shield_captain', name: '机动盾兵', tier: 'elite',
       hp: 200, atk: 21, speed: 40, radius: 23, color: '#f59e0b', xp: 42, res: 10, def: 48, ingotChance: 0.55, icon: '重'
     },
     elite_caster: {
@@ -151,73 +151,73 @@ window.ARK.DATA = {
     },
 
     // ===== 伊比利亚 · 溟痕海岸（海嗣）=====
-    sea_runner: { id: 'sea_runner', name: '深溟猎食者', tier: 'fodder', hp: 46, atk: 11, speed: 120, radius: 14, color: '#c084fc', xp: 14, res: 10, def: 0, nervousHit: 10, icon: '猎' },
-    sea_born: { id: 'sea_born', name: '拟态溟生体', tier: 'normal', hp: 110, atk: 14, speed: 82, radius: 17, color: '#d8b4fe', xp: 26, res: 15, def: 8, nervousHit: 18, icon: '溟' },
-    sea_floater: { id: 'sea_floater', name: '深海浮游者', tier: 'ranged', hp: 74, atk: 12, speed: 58, radius: 15, color: '#22d3ee', xp: 22, res: 20, def: 5, ranged: true, homing: true, shootCd: 2.9, projSpeed: 150, projColor: '#a855f7', nervousHit: 14, icon: '浮' },
+    sea_runner: { id: 'sea_runner', name: '壳海狂奔者', tier: 'fodder', hp: 46, atk: 11, speed: 120, radius: 14, color: '#c084fc', xp: 14, res: 10, def: 0, nervousHit: 10, icon: '猎' },
+    sea_born: { id: 'sea_born', name: '底海滑动者', tier: 'normal', hp: 110, atk: 14, speed: 82, radius: 17, color: '#d8b4fe', xp: 26, res: 15, def: 8, nervousHit: 18, icon: '溟' },
+    sea_floater: { id: 'sea_floater', name: '浮海飘航者', tier: 'ranged', hp: 74, atk: 12, speed: 58, radius: 15, color: '#22d3ee', xp: 22, res: 20, def: 5, ranged: true, homing: true, shootCd: 2.9, projSpeed: 150, projColor: '#a855f7', nervousHit: 14, icon: '浮' },
     deep_tracer: {
-      id: 'deep_tracer', name: '深溟引痕者', tier: 'normal',
+      id: 'deep_tracer', name: '钵海收割者', tier: 'normal',
       hp: 96, atk: 13, speed: 78, radius: 16, color: '#818cf8', xp: 25, res: 20, def: 6, nervousHit: 14, icon: '痕'
     },
     deep_spitter: {
-      id: 'deep_spitter', name: '深溟喷溅者', tier: 'ranged',
+      id: 'deep_spitter', name: '脊海喷吐者', tier: 'ranged',
       hp: 88, atk: 15, speed: 50, radius: 16, color: '#a78bfa', xp: 27, res: 18, def: 6,
       mortar: true, shootCd: 3.0, nervousHit: 12, icon: '溅'
     },
-    sea_reefer: { id: 'sea_reefer', name: '裂礁者', tier: 'tank', hp: 205, atk: 19, speed: 48, radius: 22, color: '#7e22ce', xp: 36, res: 20, def: 18, ingotChance: 0.45, icon: '礁' },
+    sea_reefer: { id: 'sea_reefer', name: '囊海爬行者', tier: 'tank', hp: 205, atk: 19, speed: 48, radius: 22, color: '#7e22ce', xp: 36, res: 20, def: 18, ingotChance: 0.45, icon: '礁' },
     reef_alpha: {
-      id: 'reef_alpha', name: '富营养的裂礁者', tier: 'elite',
+      id: 'reef_alpha', name: '始海穿刺者', tier: 'elite',
       hp: 250, atk: 22, speed: 46, radius: 24, color: '#22d3ee', xp: 46, res: 24, def: 26, nervousHit: 16, ingotChance: 0.6, icon: '富'
     },
     tide_caller: {
-      id: 'tide_caller', name: '领潮员', tier: 'elite',
+      id: 'tide_caller', name: '首言者', tier: 'elite',
       hp: 180, atk: 24, speed: 52, radius: 19, color: '#a5b4fc', xp: 45, res: 32, def: 10,
       ranged: true, shootCd: 2.0, projSpeed: 190, projColor: '#a5b4fc', nervousHit: 18, ingotChance: 0.55, icon: '潮'
     },
 
     // ===== 拉特兰 · 圣城回廊（萨科塔圣城守军）=====
-    gunner: { id: 'gunner', name: '拉特兰铳手', tier: 'fodder', hp: 64, atk: 11, speed: 64, radius: 15, color: '#fbbf24', xp: 18, res: 5, def: 5, ranged: true, shootCd: 2.1, projSpeed: 310, projColor: '#fde047', icon: '铳' },
-    dessert_cart: { id: 'dessert_cart', name: '甜点爆破车', tier: 'fodder', hp: 42, atk: 24, speed: 132, radius: 14, color: '#fb7185', xp: 16, res: 0, def: 0, explodeOnHit: true, icon: '车' },
-    notarial_knight: { id: 'notarial_knight', name: '公证所骑士', tier: 'normal', hp: 170, atk: 17, speed: 58, radius: 20, color: '#f59e0b', xp: 32, res: 15, def: 20, ingotChance: 0.45, icon: '骑' },
-    artillery_sankta: { id: 'artillery_sankta', name: '重炮萨科塔', tier: 'tank', hp: 115, atk: 22, speed: 42, radius: 18, color: '#f97316', xp: 30, res: 10, def: 10, mortar: true, shootCd: 3.4, icon: '炮' },
+    gunner: { id: 'gunner', name: '无胄盟弩手', tier: 'fodder', hp: 64, atk: 11, speed: 64, radius: 15, color: '#fbbf24', xp: 18, res: 5, def: 5, ranged: true, shootCd: 2.1, projSpeed: 310, projColor: '#fde047', icon: '铳' },
+    dessert_cart: { id: 'dessert_cart', name: '无人爆破艇', tier: 'fodder', hp: 42, atk: 24, speed: 132, radius: 14, color: '#fb7185', xp: 16, res: 0, def: 0, explodeOnHit: true, icon: '车' },
+    notarial_knight: { id: 'notarial_knight', name: '沸血骑士团学徒', tier: 'normal', hp: 170, atk: 17, speed: 58, radius: 20, color: '#f59e0b', xp: 32, res: 15, def: 20, ingotChance: 0.45, icon: '骑' },
+    artillery_sankta: { id: 'artillery_sankta', name: '无胄盟清扫小队', tier: 'tank', hp: 115, atk: 22, speed: 42, radius: 18, color: '#f97316', xp: 30, res: 10, def: 10, mortar: true, shootCd: 3.4, icon: '炮' },
     sweet_merchant: {
-      id: 'sweet_merchant', name: '寻路者甜品商', tier: 'normal',
+      id: 'sweet_merchant', name: '无名独立骑士', tier: 'normal',
       hp: 95, atk: 12, speed: 74, radius: 16, color: '#f9a8d4', xp: 26, res: 15, def: 8, icon: '甜'
     },
     nb_knight: {
-      id: 'nb_knight', name: '圣城巡礼骑士', tier: 'normal',
+      id: 'nb_knight', name: '持盾独立骑士', tier: 'normal',
       hp: 145, atk: 17, speed: 68, radius: 18, color: '#cbd5e1', xp: 29, res: 10, def: 18, ingotChance: 0.4, icon: '巡'
     },
     nb_knight_elite: {
-      id: 'nb_knight_elite', name: '精锐圣城巡礼骑士', tier: 'elite',
+      id: 'nb_knight_elite', name: '锋盔骑士团学徒', tier: 'elite',
       hp: 245, atk: 27, speed: 76, radius: 21, color: '#e2e8f0', xp: 45, res: 16, def: 28, ingotChance: 0.55, icon: '锐'
     },
     fallen_angel: {
-      id: 'fallen_angel', name: '堕天使·福尔图娜', tier: 'elite',
+      id: 'fallen_angel', name: '梦魇效仿者', tier: 'elite',
       hp: 210, atk: 25, speed: 62, radius: 20, color: '#f472b6', xp: 46, res: 28, def: 14,
       ranged: true, shootCd: 2.1, projSpeed: 240, projColor: '#f9a8d4', ingotChance: 0.55, icon: '堕'
     },
 
     // ===== 炎国 · 画中百灶（画境妖魔）=====
-    ink_spirit: { id: 'ink_spirit', name: '墨魉', tier: 'fodder', hp: 38, atk: 9, speed: 104, radius: 13, color: '#10b981', xp: 11, res: 10, def: 0, icon: '墨' },
-    vessel_ghost: { id: 'vessel_ghost', name: '器鬼', tier: 'ranged', hp: 78, atk: 12, speed: 56, radius: 15, color: '#ef4444', xp: 22, res: 25, def: 5, ranged: true, shootCd: 2.4, projSpeed: 200, projColor: '#fca5a5', icon: '器' },
+    ink_spirit: { id: 'ink_spirit', name: '妖怪', tier: 'fodder', hp: 38, atk: 9, speed: 104, radius: 13, color: '#10b981', xp: 11, res: 10, def: 0, icon: '墨' },
+    vessel_ghost: { id: 'vessel_ghost', name: '木制瑞印', tier: 'ranged', hp: 78, atk: 12, speed: 56, radius: 15, color: '#ef4444', xp: 22, res: 25, def: 5, ranged: true, shootCd: 2.4, projSpeed: 200, projColor: '#fca5a5', icon: '器' },
     ink_wave: {
-      id: 'ink_wave', name: '墨浪', tier: 'ranged',
+      id: 'ink_wave', name: '身观', tier: 'ranged',
       hp: 84, atk: 12, speed: 60, radius: 16, color: '#94a3b8', xp: 26, res: 20, def: 4,
       ranged: true, shootCd: 2.2, projSpeed: 215, projColor: '#cbd5e1', icon: '浪'
     },
-    free_phantom: { id: 'free_phantom', name: '自在幻影', tier: 'normal', hp: 105, atk: 15, speed: 78, radius: 17, color: '#f8fafc', xp: 28, res: 25, def: 10, icon: '幻' },
+    free_phantom: { id: 'free_phantom', name: '小说卷轴', tier: 'normal', hp: 105, atk: 15, speed: 78, radius: 17, color: '#f8fafc', xp: 28, res: 25, def: 10, icon: '幻' },
     celadon_teapot: {
-      id: 'celadon_teapot', name: '青瓷茶器', tier: 'tank',
+      id: 'celadon_teapot', name: '俗心', tier: 'tank',
       hp: 170, atk: 16, speed: 52, radius: 20, color: '#7dd3fc', xp: 32, res: 12, def: 28, ingotChance: 0.45, icon: '瓷'
     },
     rock_crab: { id: 'rock_crab', name: '磐蟹', tier: 'tank', hp: 195, atk: 17, speed: 44, radius: 21, color: '#34d399', xp: 35, res: 10, def: 36, ingotChance: 0.5, icon: '磐' },
     scroll: {
-      id: 'scroll', name: '诗画卷轴', tier: 'elite',
+      id: 'scroll', name: '磨砻', tier: 'elite',
       hp: 200, atk: 24, speed: 56, radius: 22, color: '#f5d0a9', xp: 45, res: 30, def: 12,
       ranged: true, shootCd: 1.9, projSpeed: 200, projColor: '#f5d0a9', ingotChance: 0.55, icon: '卷'
     },
     redwood_weight: {
-      id: 'redwood_weight', name: '红木镇纸', tier: 'elite',
+      id: 'redwood_weight', name: '斗志昂扬无人机', tier: 'elite',
       hp: 255, atk: 23, speed: 42, radius: 23, color: '#b45309', xp: 45, res: 18, def: 34, ingotChance: 0.55, icon: '镇'
     },
   },
@@ -255,7 +255,7 @@ window.ARK.DATA = {
     },
     isharmla: {
       id: 'isharmla',
-      name: '伊莎玛拉投影',
+      name: '盐风主教昆图斯',
       title: '溟痕母体 · 群星之泪',
       hp: 10800,
       atk: 26,
@@ -270,7 +270,7 @@ window.ARK.DATA = {
     },
     andoain: {
       id: 'andoain',
-      name: '殉道者·安多恩',
+      name: '血骑士狄开俄波利斯',
       title: '光赐于苦 · 寻路者',
       hp: 10200,
       atk: 24,
@@ -1898,3 +1898,5 @@ window.ARK.DATA = {
     }
   ]
 };
+
+

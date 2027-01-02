@@ -484,6 +484,7 @@ window.ARK.Engine = (function () {
   let lastDownscaleAt = 0;
   let fpsCap = 0;
   let pendingDt = 0;
+  let redrawRequested = false; // canvas 被 resize/改画质清空后，需要补画一帧
   const intervalSamples = [];
 
   function qualityPreset() {
@@ -511,6 +512,9 @@ window.ARK.Engine = (function () {
     if (canvas.width !== pxW || canvas.height !== pxH) {
       canvas.width = pxW;
       canvas.height = pxH;
+      // 改 backing store 会把画布清成空白。若此时正停在设置/暂停面板上（渲染被 modal 跳过），
+      // 画面就会一直黑着，所以这里强制补一帧。
+      redrawRequested = true;
     }
     canvas.style.width = w + 'px';
     canvas.style.height = h + 'px';
@@ -1860,7 +1864,11 @@ window.ARK.Engine = (function () {
         }
       }
       // Nothing underneath changes while a blocking modal is up: keep the last frame
-      if (!blocked) render();
+      // (unless the canvas was just resized/cleared, then we owe exactly one frame)
+      if (!blocked || redrawRequested) {
+        render();
+        redrawRequested = false;
+      }
     } catch (err) {
       console.error('[ARK loop error]', err);
     }

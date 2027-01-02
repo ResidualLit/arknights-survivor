@@ -47,6 +47,8 @@ body.in-battle {
   overscroll-behavior: none !important;
   overscroll-behavior-x: none !important;
   overscroll-behavior-y: none !important;
+  /* 战斗中不允许出现滚动条：滚动条出现会让 innerHeight 变化，触发画布重建（黑屏） */
+  overflow: hidden !important;
 }
 
 /* Buttons */

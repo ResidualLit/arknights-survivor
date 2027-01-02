@@ -1276,9 +1276,14 @@ window.ARK = window.ARK || {};
 
   function togglePause() {
     if (!inBattle) return;
-    // Single source of truth for "blocking modal" ids lives in the engine
+    // Single source of truth for "blocking modal" ids lives in the engine.
+    // pause-modal 自己不算阻塞：否则按 Esc 或点「继续行动」都会被自己挡住，永远关不掉。
     const blocking = (Engine.getBlockingModalIds && Engine.getBlockingModalIds()) || ['levelup-modal', 'shop-modal', 'encounter-modal', 'chest-modal', 'result-modal'];
-    if (blocking.some((id) => { const node = el(id); return node && !node.classList.contains('hidden'); })) {
+    if (blocking.some((id) => {
+      if (id === 'pause-modal') return false;
+      const node = el(id);
+      return node && !node.classList.contains('hidden');
+    })) {
       return;
     }
     isPaused = !isPaused;
